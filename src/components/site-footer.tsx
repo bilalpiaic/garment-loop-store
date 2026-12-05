@@ -4,10 +4,10 @@ import type { Category } from "@/lib/catalog";
 
 export function SiteFooter({ categories }: { categories: Category[] }) {
   return (
-    <footer className="ink-band mt-auto">
+    <footer className="ink-band mt-auto pb-[4.5rem] md:pb-0">
       <div className="gold-rule opacity-70" />
-      <div className="page-shell grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-3">
+      <div className="page-shell grid gap-8 py-10 sm:grid-cols-2 sm:gap-10 sm:py-12 md:grid-cols-4 lg:py-14">
+        <div className="space-y-3 sm:col-span-2 md:col-span-1">
           <p className="font-serif text-2xl tracking-tight text-ink">GarmentLoop</p>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             {site.tagline} Designed in Lahore. Built for winters at home and abroad.

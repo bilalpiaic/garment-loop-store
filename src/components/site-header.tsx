@@ -46,17 +46,25 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
   return (
     <>
       <div className="bg-[color:var(--olive-deep)] text-cream">
-        <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.18em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
-          Winter collection now live · Free delivery over PKR 8,000
+        <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
+          <span className="sm:hidden">Winter live · Free delivery PKR 8,000+</span>
+          <span className="hidden sm:inline">
+            Winter collection now live · Free delivery over PKR 8,000
+          </span>
         </p>
       </div>
       <header className="glass-header sticky top-0 z-40">
         <div className="page-shell flex h-14 items-center justify-between gap-2 sm:h-[4.25rem] sm:gap-3">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
                 render={
-                  <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 shrink-0 md:hidden"
+                    aria-label="Open menu"
+                  />
                 }
               >
                 <Menu className="size-5" />
@@ -81,7 +89,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                           key={item.href}
                           href={item.href}
                           onClick={() => setMobileOpen(false)}
-                          className="nav-link block px-2 py-2.5 text-[15px] text-ink"
+                          className="nav-link block px-2 py-3 text-[15px] text-ink"
                         >
                           {item.label}
                         </Link>
@@ -89,7 +97,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                       <Link
                         href="/collection/winter-collection"
                         onClick={() => setMobileOpen(false)}
-                        className="mt-1 block border border-olive/25 bg-olive/5 px-3 py-2.5 text-sm font-medium text-olive"
+                        className="mt-1 block border border-olive/25 bg-olive/5 px-3 py-3 text-sm font-medium text-olive"
                       >
                         Shop winter collection
                       </Link>
@@ -103,7 +111,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                           key={category.slug}
                           href={`/category/${category.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="block px-2 py-2 text-sm text-foreground/90 hover:text-olive"
+                          className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
                         >
                           {category.name}
                         </Link>
@@ -118,7 +126,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                           key={collection.slug}
                           href={`/collection/${collection.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="block px-2 py-2 text-sm text-foreground/90 hover:text-olive"
+                          className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
                         >
                           {collection.name}
                         </Link>
@@ -156,12 +164,12 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
             </Sheet>
             <Link
               href="/"
-              className="font-serif text-[1.35rem] tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]"
+              className="truncate font-serif text-[1.35rem] tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]"
             >
               GarmentLoop
             </Link>
           </div>
-          <nav className="hidden items-center gap-8 text-sm md:flex">
+          <nav className="hidden items-center gap-6 text-sm lg:gap-8 md:flex">
             {nav.map((item) => (
               <Link key={item.href} href={item.href} className="nav-link text-foreground/85 hover:text-ink">
                 {item.label}
@@ -193,15 +201,15 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
               </div>
             </div>
           </nav>
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            <div className="mr-1 hidden overflow-hidden border text-[11px] font-medium sm:flex">
+          <div className="flex shrink-0 items-center gap-0 sm:gap-0.5">
+            <div className="mr-1 hidden overflow-hidden border text-[11px] font-medium md:flex">
               {(["PKR", "USD"] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setCurrency(code)}
                   className={cn(
-                    "px-2.5 py-1",
+                    "px-2.5 py-1.5",
                     currency === code ? "bg-primary text-primary-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -212,7 +220,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
             <button
               type="button"
               aria-label="Search"
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 sm:size-9")}
               onClick={() => setSearchOpen(true)}
             >
               <Search className="size-5" />
@@ -220,26 +228,32 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
             <Link
               href="/wishlist"
               aria-label="Wishlist"
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 sm:size-9")}
             >
               <Heart className="size-5" />
             </Link>
             <Link
               href={customerEmail ? "/account" : "/account/login"}
               aria-label={customerEmail ? "Account" : "Sign in"}
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "hidden sm:inline-flex")}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "hidden size-11 sm:inline-flex sm:size-9",
+              )}
             >
               <User className="size-5" />
             </Link>
             <button
               type="button"
               aria-label="Cart"
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "relative size-11 sm:size-9",
+              )}
               onClick={() => setCartOpen(true)}
             >
               <ShoppingBag className="size-5" />
               {hydrated && count > 0 ? (
-                <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-champagne text-[10px] font-semibold text-ink">
+                <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-champagne text-[10px] font-semibold text-ink sm:top-1 sm:right-1">
                   {count}
                 </span>
               ) : null}

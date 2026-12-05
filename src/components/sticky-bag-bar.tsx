@@ -39,17 +39,17 @@ export function StickyBagBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-champagne/30 bg-[color:var(--olive-deep)] px-3 py-2.5 text-cream shadow-[0_-8px_24px_-12px_rgba(14,22,18,0.45)] md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-champagne/30 bg-[color:var(--olive-deep)] px-4 pt-3 text-cream shadow-[0_-8px_24px_-12px_rgba(14,22,18,0.45)] safe-pb-bar md:hidden",
         className,
       )}
     >
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center justify-between gap-3"
+        className="flex min-h-11 w-full items-center justify-between gap-3"
         aria-label="Open bag"
       >
-        <span className="inline-flex items-center gap-2 text-sm font-medium">
+        <span className="inline-flex items-center gap-2.5 text-sm font-medium">
           <span className="relative">
             <ShoppingBag className="size-5" />
             <span className="absolute -top-1.5 -right-2 flex size-4 items-center justify-center rounded-full bg-champagne text-[10px] font-semibold text-ink">

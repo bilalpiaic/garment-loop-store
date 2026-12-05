@@ -1,10 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { SlidersHorizontal } from "lucide-react";
 import { allColors, allSizes } from "@/lib/catalog";
 import { useCatalog } from "@/components/catalog-provider";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 function parseList(value: string | null) {
@@ -28,11 +38,17 @@ export function ShopFilters({
   const router = useRouter();
   const params = useSearchParams();
   const { products, categories } = useCatalog();
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const selectedColors = parseList(params.get("color"));
   const selectedSizes = parseList(params.get("size"));
   const selectedCategories = parseList(params.get("category"));
   const hasFilters = Boolean(params.toString());
+  const facetCount =
+    selectedColors.length +
+    selectedSizes.length +
+    selectedCategories.length +
+    (params.get("maxPrice") ? 1 : 0);
 
   function push(next: URLSearchParams) {
     const query = next.toString();
@@ -59,7 +75,7 @@ export function ShopFilters({
 
   const sortSelect = (
     <select
-      className="h-9 border-0 border-b border-border/70 bg-transparent px-0 pr-6 text-sm focus:outline-none"
+      className="h-10 min-w-0 border-0 border-b border-border/70 bg-transparent px-0 pr-6 text-sm focus:outline-none"
       value={params.get("sort") ?? ""}
       onChange={(event) => setSingle("sort", event.target.value)}
       aria-label="Sort products"
@@ -73,7 +89,7 @@ export function ShopFilters({
 
   const priceSelect = (
     <select
-      className="h-9 border-0 border-b border-border/70 bg-transparent px-0 pr-6 text-sm focus:outline-none"
+      className="h-10 min-w-0 border-0 border-b border-border/70 bg-transparent px-0 pr-6 text-sm focus:outline-none"
       value={params.get("maxPrice") ?? ""}
       onChange={(event) => setSingle("maxPrice", event.target.value)}
       aria-label="Filter by price"
@@ -140,7 +156,7 @@ export function ShopFilters({
           {hasFilters ? (
             <Button
               variant="ghost"
-              className="h-7 px-1.5 text-[10px] uppercase tracking-[0.14em] sm:h-8 sm:px-2 sm:text-xs"
+              className="h-9 min-h-9 px-2 text-[10px] uppercase tracking-[0.14em] sm:px-2.5 sm:text-xs"
               onClick={() => router.push(basePath)}
             >
               Clear
@@ -154,22 +170,82 @@ export function ShopFilters({
 
   return (
     <div className="lg:contents">
-      <div className="sticky top-14 z-20 -mx-3 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-3 backdrop-blur-md sm:top-[4.25rem] sm:-mx-4 sm:px-4 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 py-2.5 lg:border-b lg:border-border/55 lg:py-3">
-          <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
+      <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-4 backdrop-blur-md sm:top-[4.25rem] sm:-mx-5 sm:px-5 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/40 py-2.5 lg:border-b lg:border-border/55 lg:py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             {typeof resultCount === "number" ? (
-              <p className="text-xs text-muted-foreground sm:text-sm">
+              <p className="shrink-0 text-xs tabular-nums text-muted-foreground sm:text-sm">
                 {resultCount} result{resultCount === 1 ? "" : "s"}
               </p>
             ) : null}
+            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <SheetTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    className="h-10 gap-1.5 rounded-none border-border/80 px-3 text-xs font-medium uppercase tracking-[0.12em] lg:hidden"
+                  />
+                }
+              >
+                <SlidersHorizontal className="size-3.5" />
+                Filters
+                {facetCount > 0 ? (
+                  <span className="ml-0.5 inline-flex size-5 items-center justify-center bg-olive text-[10px] font-semibold text-cream">
+                    {facetCount}
+                  </span>
+                ) : null}
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                className="flex w-[min(100%,22rem)] flex-col border-r border-champagne/30 bg-[color:var(--cream)] p-0 sm:max-w-sm"
+              >
+                <SheetHeader className="border-b border-border/50 px-5 py-4 text-left">
+                  <SheetTitle className="font-serif text-xl font-normal tracking-tight">
+                    Filters
+                  </SheetTitle>
+                  <p className="text-[11px] text-muted-foreground">
+                    Refine the product wall
+                  </p>
+                </SheetHeader>
+                <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+                  <FacetGroup label="Price">
+                    <div className="w-full">{priceSelect}</div>
+                  </FacetGroup>
+                  {facets}
+                </div>
+                <SheetFooter className="border-t border-border/55 px-4 py-3">
+                  <div className="flex w-full gap-2">
+                    {hasFilters ? (
+                      <Button
+                        variant="outline"
+                        className="h-11 flex-1 rounded-none"
+                        onClick={() => {
+                          router.push(basePath);
+                          setFiltersOpen(false);
+                        }}
+                      >
+                        Clear
+                      </Button>
+                    ) : null}
+                    <Button
+                      className="h-11 flex-[1.4] rounded-none bg-primary text-primary-foreground"
+                      onClick={() => setFiltersOpen(false)}
+                    >
+                      Show results
+                      {typeof resultCount === "number" ? ` · ${resultCount}` : ""}
+                    </Button>
+                  </div>
+                </SheetFooter>
+              </SheetContent>
+            </Sheet>
           </div>
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
             {sortSelect}
-            {priceSelect}
+            <span className="hidden sm:inline-flex">{priceSelect}</span>
             {hasFilters ? (
               <Button
                 variant="ghost"
-                className="h-7 px-1.5 text-[10px] uppercase tracking-[0.14em] sm:h-8 sm:px-2 sm:text-xs"
+                className="hidden h-9 px-2 text-[10px] uppercase tracking-[0.14em] lg:inline-flex sm:text-xs"
                 onClick={() => router.push(basePath)}
               >
                 Clear
@@ -177,9 +253,6 @@ export function ShopFilters({
             ) : null}
           </div>
         </div>
-
-        {/* Mobile / tablet: compact facet strip */}
-        <div className="max-h-[38vh] space-y-2.5 overflow-y-auto py-2.5 lg:hidden">{facets}</div>
       </div>
 
       {/* Desktop left rail */}
@@ -187,7 +260,12 @@ export function ShopFilters({
         <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
           Filters
         </p>
-        <div className="space-y-5 border-r border-border/45 pr-5 xl:pr-6">{facets}</div>
+        <div className="space-y-5 border-r border-border/45 pr-5 xl:pr-6">
+          <FacetGroup label="Price">
+            <div className="w-full">{priceSelect}</div>
+          </FacetGroup>
+          {facets}
+        </div>
       </aside>
     </div>
   );
@@ -196,10 +274,10 @@ export function ShopFilters({
 function FacetGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
         {label}
       </p>
-      <div className="flex flex-wrap gap-1 sm:gap-1.5">{children}</div>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
 }
@@ -218,7 +296,7 @@ function FacetChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "border px-2 py-0.5 text-[10px] tracking-wide transition sm:px-2.5 sm:py-1 sm:text-[11px]",
+        "min-h-9 border px-3 py-1.5 text-[11px] tracking-wide transition sm:text-xs",
         active
           ? "border-foreground bg-foreground text-background"
           : "border-border/70 bg-transparent text-foreground hover:border-foreground/50",

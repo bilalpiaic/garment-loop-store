@@ -77,11 +77,11 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <div className="absolute top-1.5 right-1.5 z-10">
+        <div className="absolute top-1.5 right-1.5 z-10 sm:top-2 sm:right-2">
           <WishlistButton
             productId={product.id}
             variant="ghost"
-            className="size-8 rounded-none border-0 bg-cream/85 text-ink shadow-none hover:bg-cream hover:text-olive"
+            className="size-9 rounded-none border-0 bg-cream/85 text-ink shadow-none hover:bg-cream hover:text-olive sm:size-8"
           />
         </div>
 
@@ -97,13 +97,13 @@ export function ProductCard({
 
       <Link
         href={`/product/${product.slug}`}
-        className="mt-1.5 block space-y-0.5"
+        className="mt-2 block space-y-0.5 sm:mt-1.5"
         onClick={onSelect}
       >
-        <h3 className="line-clamp-2 min-h-[2.4em] text-[11px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive sm:text-[12px]">
+        <h3 className="line-clamp-2 min-h-[2.5em] text-[12px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive md:text-[13px]">
           {product.title}
         </h3>
-        <p className="text-[12px] font-semibold tabular-nums tracking-tight sm:text-[13px]">
+        <p className="text-[13px] font-semibold tabular-nums tracking-tight md:text-sm">
           <Price amountPkr={price} compareAtPkr={compare} />
         </p>
         {colors.length > 1 ? (
@@ -153,9 +153,9 @@ export function ProductGrid({
       <ViewItemListTracker products={products} listId={listId} listName={listName} />
       <div
         className={cn(
-          /* Khaddi-style dense product wall */
-          "grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 sm:gap-x-2.5 sm:gap-y-6 md:grid-cols-3 lg:grid-cols-4",
-          denser && "lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 xl:gap-x-2 xl:gap-y-5",
+          /* Khaddi-style dense product wall — 2 phone / 3 tablet / 4+ desktop */
+          "grid grid-cols-2 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-7 md:grid-cols-3 md:gap-x-3 md:gap-y-8 lg:grid-cols-4 lg:gap-x-3 lg:gap-y-8",
+          denser && "xl:grid-cols-5 2xl:grid-cols-6 xl:gap-x-2.5 xl:gap-y-6",
         )}
       >
         {products.map((product) => (

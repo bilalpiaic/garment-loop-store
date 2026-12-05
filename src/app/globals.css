@@ -209,9 +209,11 @@
   html {
     @apply font-sans;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    overflow-x: clip;
     background-color: var(--cream);
     background-image:
       radial-gradient(ellipse 95% 65% at 6% -10%, color-mix(in oklab, var(--olive-deep) 18%, transparent), transparent 54%),
@@ -303,10 +305,27 @@
     text-wrap: balance;
   }
   .page-shell {
-    @apply mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6;
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-5 lg:px-6;
   }
   .page-shell-wide {
-    @apply mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-6;
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-5 lg:px-6;
+  }
+  .safe-pb {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  }
+  .safe-pb-bar {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+  }
+  .touch-target {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .rail-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rail-scroll::-webkit-scrollbar {
+    display: none;
   }
   .section-kicker {
     @apply text-[10px] font-medium uppercase tracking-[0.2em] text-sage sm:text-[11px] sm:tracking-[0.22em];
