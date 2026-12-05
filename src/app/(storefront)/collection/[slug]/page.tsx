@@ -49,24 +49,30 @@ export default async function CollectionPage({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
+    <div className="page-shell py-8 sm:py-10">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Shop", path: "/shop" },
           { name: collection.name, path: `/collection/${slug}` },
         ])}
       />
-      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Collection</p>
-      <h1 className="mt-2 font-serif text-4xl">{collection.name}</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">{collection.description}</p>
-      <div className="mt-10">
+      <p className="section-kicker">Collection</p>
+      <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">{collection.name}</h1>
+      <p className="mt-2 max-w-xl text-sm text-muted-foreground">{collection.description}</p>
+      <div className="mt-6">
         <Suspense>
-          <ShopFilters basePath={`/collection/${slug}`} hideCategory />
+          <ShopFilters
+            basePath={`/collection/${slug}`}
+            hideCategory
+            resultCount={products.length}
+            layout="stacked"
+          />
         </Suspense>
         <ProductGrid
           products={products}
           listId={`collection-${slug}`}
           listName={collection.name}
+          denser
         />
       </div>
     </div>

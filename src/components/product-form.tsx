@@ -61,13 +61,13 @@ export function ProductForm({ product }: { product: Product }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <p className="text-2xl font-medium">
+        <p className="text-xl font-medium tabular-nums tracking-tight sm:text-2xl">
           <Price amountPkr={price} compareAtPkr={compare} />
         </p>
         {selected && variant ? (
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {inStock
               ? variant.stock <= 5
                 ? `Only ${variant.stock} left`
@@ -75,12 +75,14 @@ export function ProductForm({ product }: { product: Product }) {
               : "Out of stock"}
           </p>
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Select a size to check availability.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Select a size to check availability.</p>
         )}
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Color{color ? ` · ${color}` : ""}</legend>
+        <legend className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Color{color ? ` · ${color}` : ""}
+        </legend>
         <div className="flex flex-wrap gap-2">
           {colors.map((item) => (
             <button
@@ -88,13 +90,13 @@ export function ProductForm({ product }: { product: Product }) {
               type="button"
               onClick={() => setColor(item.color)}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
-                color === item.color ? "border-foreground" : "border-border",
+                "flex items-center gap-2 border px-3 py-1.5 text-sm",
+                color === item.color ? "border-foreground" : "border-border hover:border-foreground/40",
               )}
               aria-pressed={color === item.color}
             >
               <span
-                className="size-3.5 rounded-full border"
+                className="size-3.5 rounded-full border border-border/80"
                 style={{ backgroundColor: item.hex }}
               />
               {item.color}
@@ -104,7 +106,9 @@ export function ProductForm({ product }: { product: Product }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Size{size ? ` · ${size}` : ""}</legend>
+        <legend className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Size{size ? ` · ${size}` : ""}
+        </legend>
         <div className="flex flex-wrap gap-2">
           {sizes.map((item) => {
             const option = product.variants.find((v) => v.color === color && v.size === item);
@@ -116,8 +120,8 @@ export function ProductForm({ product }: { product: Product }) {
                 onClick={() => setSize(item)}
                 disabled={soldOut}
                 className={cn(
-                  "min-w-12 rounded-md border px-3 py-2 text-sm",
-                  size === item ? "border-foreground bg-foreground text-background" : "border-border",
+                  "min-w-11 border px-3 py-2 text-sm",
+                  size === item ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
                   soldOut && "cursor-not-allowed opacity-40 line-through",
                 )}
               >
@@ -128,12 +132,12 @@ export function ProductForm({ product }: { product: Product }) {
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-stretch">
         <button
           type="button"
           data-testid="add-to-bag"
           className={cn(
-            "btn-lux btn-shimmer h-11 flex-1 rounded-lg px-6 text-sm font-medium",
+            "btn-lux btn-shimmer h-12 flex-[1.4] rounded-sm px-6 text-sm font-medium",
             bagPulse && "bag-pulse",
             selected && inStock
               ? "bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)]"
@@ -146,7 +150,7 @@ export function ProductForm({ product }: { product: Product }) {
         <button
           type="button"
           data-testid="buy-now"
-          className="btn-lux h-11 flex-1 rounded-lg border border-champagne/40 bg-background px-6 text-sm font-medium hover:border-olive hover:bg-secondary"
+          className="btn-lux h-12 flex-1 rounded-sm border border-border bg-background px-6 text-sm font-medium hover:border-olive hover:bg-secondary"
           onClick={() => addToCart(true)}
         >
           Buy now

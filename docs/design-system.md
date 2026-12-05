@@ -51,7 +51,7 @@ Supporting neutrals: champagne-tinted borders (`#D4C7B2`), muted moss-gray for s
 
 1. **Hero:** parallax media (`HeroParallax`) + staggered fade-up for brand / headline / CTAs  
 2. **Scroll reveal:** `Reveal` (up / slide) on trust strip, grids, story  
-3. **Product / category hover:** image scale ~6% + quick-look affordance  
+3. **Product / category hover:** second-image crossfade (or subtle scale) + Quick look PLP overlay  
 4. **Buttons:** `.btn-lux` lift + `.btn-shimmer` champagne sheen  
 5. **Nav:** `.nav-link` champagne underline grow  
 6. **Modals / drawers:** ink-tinted backdrop + atelier cart sheet / newsletter invite / product quick look  
@@ -64,9 +64,11 @@ Respect `prefers-reduced-motion` (parallax, reveals, shimmer, pulse disabled).
 | Pattern | Guidance |
 | --- | --- |
 | Buttons | Jewel Olive → Olive Jewel hover; champagne outline accents |
-| Product cards | Image-led; Quick look modal; New = cream; Sale = Copper |
+| Product cards | Dense PLP: 3/4 media, minimal radius, hover image swap, price-first, color dots; Quick look overlay; New = cream corner; Sale = Copper corner |
+| Shop / PLP | Filters \| results: sticky sort + count; desktop left facet rail; hairline chips (not card panels) |
+| PDP | Gallery \| sticky buy box; clear price → variants → ATC hierarchy |
 | Newsletter | Delayed atelier invite (localStorage dismiss); not spammy |
-| Cart drawer | Ivory panel, champagne eyebrow, ink overlay |
+| Cart drawer | Dense line items, clear totals; ivory panel, ink overlay |
 | Admin | Ink sidebar, champagne role labels; dense tables unchanged |
 
 ## Hero composition

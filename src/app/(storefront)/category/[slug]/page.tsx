@@ -31,21 +31,27 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const products = productsByCategory(slug, catalog.products);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
+    <div className="page-shell py-8 sm:py-10">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Shop", path: "/shop" },
           { name: category.name, path: `/category/${slug}` },
         ])}
       />
-      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Category</p>
-      <h1 className="mt-2 font-serif text-4xl">{category.name}</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">{category.description}</p>
-      <div className="mt-10">
+      <p className="section-kicker">Category</p>
+      <div className="mt-1 flex flex-wrap items-baseline gap-3">
+        <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">{category.name}</h1>
+        <p className="text-sm text-muted-foreground">
+          {products.length} result{products.length === 1 ? "" : "s"}
+        </p>
+      </div>
+      <p className="mt-2 max-w-xl text-sm text-muted-foreground">{category.description}</p>
+      <div className="mt-8">
         <ProductGrid
           products={products}
           listId={`category-${slug}`}
           listName={category.name}
+          denser
         />
       </div>
     </div>
