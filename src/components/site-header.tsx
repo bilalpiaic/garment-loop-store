@@ -17,6 +17,7 @@ import { useCartStore, usePreferenceStore } from "@/store/store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { SearchDialog } from "@/components/search-dialog";
 import { CartDrawer } from "@/components/cart-drawer";
+import { StickyBagBar } from "@/components/sticky-bag-bar";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -248,6 +249,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
       </header>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
+      <StickyBagBar onOpen={() => setCartOpen(true)} />
     </>
   );
 }
