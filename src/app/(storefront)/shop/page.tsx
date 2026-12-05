@@ -38,20 +38,18 @@ export default async function ShopPage({
   );
 
   return (
-    <div className="page-shell-wide py-5 sm:py-8 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/50 pb-4">
+    <div className="page-shell-wide pb-20 pt-4 sm:py-6 lg:py-8 md:pb-8">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border/50 pb-3 sm:pb-4">
         <div>
           <p className="section-kicker">Shop</p>
-          <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl lg:text-4xl">
-            All products
-          </h1>
+          <h1 className="mt-0.5 font-serif text-2xl tracking-tight sm:text-3xl">All products</h1>
         </div>
-        <p className="hidden text-sm text-muted-foreground sm:block">
+        <p className="text-xs tabular-nums text-muted-foreground sm:text-sm">
           {products.length} piece{products.length === 1 ? "" : "s"}
         </p>
       </div>
 
-      <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="mt-3 grid gap-4 sm:mt-5 lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <Suspense>
           <ShopFilters resultCount={products.length} layout="rail" />
         </Suspense>
@@ -60,7 +58,7 @@ export default async function ShopPage({
         </div>
       </div>
 
-      <RecentlyViewedShelf className="mt-12 px-0 py-0 sm:mt-16" />
+      <RecentlyViewedShelf className="mt-10 px-0 py-0 sm:mt-14" />
     </div>
   );
 }
