@@ -126,11 +126,11 @@ export function ShopFilters({
 
   if (layout === "stacked") {
     return (
-      <div className="mb-6 space-y-4 border-y border-border/60 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
+      <div className="mb-5 space-y-3 border-y border-border/55 py-3 sm:mb-6 sm:space-y-4 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {typeof resultCount === "number" ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground sm:text-sm">
                 {resultCount} result{resultCount === 1 ? "" : "s"}
               </p>
             ) : null}
@@ -140,36 +140,36 @@ export function ShopFilters({
           {hasFilters ? (
             <Button
               variant="ghost"
-              className="h-8 px-2 text-xs uppercase tracking-[0.12em]"
+              className="h-7 px-1.5 text-[10px] uppercase tracking-[0.14em] sm:h-8 sm:px-2 sm:text-xs"
               onClick={() => router.push(basePath)}
             >
               Clear
             </Button>
           ) : null}
         </div>
-        <div className="space-y-4">{facets}</div>
+        <div className="space-y-3 sm:space-y-4">{facets}</div>
       </div>
     );
   }
 
   return (
     <div className="lg:contents">
-      <div className="sticky top-16 z-20 -mx-4 mb-6 border-b border-border/60 bg-[color:var(--cream)]/95 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 py-3 lg:border-b lg:border-border/60">
-          <div className="flex flex-wrap items-baseline gap-3">
+      <div className="sticky top-[4.25rem] z-20 -mx-3 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-3 backdrop-blur-md sm:-mx-4 sm:px-4 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 py-2.5 lg:border-b lg:border-border/55 lg:py-3">
+          <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
             {typeof resultCount === "number" ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground sm:text-sm">
                 {resultCount} result{resultCount === 1 ? "" : "s"}
               </p>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {sortSelect}
             {priceSelect}
             {hasFilters ? (
               <Button
                 variant="ghost"
-                className="h-8 px-2 text-xs uppercase tracking-[0.12em]"
+                className="h-7 px-1.5 text-[10px] uppercase tracking-[0.14em] sm:h-8 sm:px-2 sm:text-xs"
                 onClick={() => router.push(basePath)}
               >
                 Clear
@@ -178,16 +178,16 @@ export function ShopFilters({
           </div>
         </div>
 
-        {/* Mobile / tablet: horizontal facet strip */}
-        <div className="space-y-3 py-3 lg:hidden">{facets}</div>
+        {/* Mobile / tablet: compact facet strip */}
+        <div className="max-h-[38vh] space-y-2.5 overflow-y-auto py-2.5 lg:hidden">{facets}</div>
       </div>
 
       {/* Desktop left rail */}
       <aside className="hidden lg:block lg:sticky lg:top-28 lg:self-start">
-        <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
           Filters
         </p>
-        <div className="space-y-6 border-r border-border/50 pr-6">{facets}</div>
+        <div className="space-y-5 border-r border-border/45 pr-5 xl:pr-6">{facets}</div>
       </aside>
     </div>
   );
@@ -196,10 +196,10 @@ export function ShopFilters({
 function FacetGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
         {label}
       </p>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      <div className="flex flex-wrap gap-1 sm:gap-1.5">{children}</div>
     </div>
   );
 }
@@ -218,10 +218,10 @@ function FacetChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "border px-2.5 py-1 text-[11px] tracking-wide transition",
+        "border px-2 py-0.5 text-[10px] tracking-wide transition sm:px-2.5 sm:py-1 sm:text-[11px]",
         active
           ? "border-foreground bg-foreground text-background"
-          : "border-border/80 bg-transparent text-foreground hover:border-foreground/50",
+          : "border-border/70 bg-transparent text-foreground hover:border-foreground/50",
       )}
       aria-pressed={active}
     >

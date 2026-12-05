@@ -61,13 +61,13 @@ export function ProductForm({ product }: { product: Product }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div>
-        <p className="text-xl font-medium tabular-nums tracking-tight sm:text-2xl">
+        <p className="text-lg font-medium tabular-nums tracking-tight sm:text-xl lg:text-2xl">
           <Price amountPkr={price} compareAtPkr={compare} />
         </p>
         {selected && variant ? (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
             {inStock
               ? variant.stock <= 5
                 ? `Only ${variant.stock} left`
@@ -75,28 +75,30 @@ export function ProductForm({ product }: { product: Product }) {
               : "Out of stock"}
           </p>
         ) : (
-          <p className="mt-1 text-xs text-muted-foreground">Select a size to check availability.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
+            Select a size to check availability.
+          </p>
         )}
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+      <fieldset className="space-y-1.5 sm:space-y-2">
+        <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
           Color{color ? ` · ${color}` : ""}
         </legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {colors.map((item) => (
             <button
               key={item.color}
               type="button"
               onClick={() => setColor(item.color)}
               className={cn(
-                "flex items-center gap-2 border px-3 py-1.5 text-sm",
+                "flex items-center gap-1.5 border px-2.5 py-1.5 text-xs sm:gap-2 sm:px-3 sm:text-sm",
                 color === item.color ? "border-foreground" : "border-border hover:border-foreground/40",
               )}
               aria-pressed={color === item.color}
             >
               <span
-                className="size-3.5 rounded-full border border-border/80"
+                className="size-3 rounded-full border border-border/80 sm:size-3.5"
                 style={{ backgroundColor: item.hex }}
               />
               {item.color}
@@ -105,11 +107,11 @@ export function ProductForm({ product }: { product: Product }) {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+      <fieldset className="space-y-1.5 sm:space-y-2">
+        <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
           Size{size ? ` · ${size}` : ""}
         </legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {sizes.map((item) => {
             const option = product.variants.find((v) => v.color === color && v.size === item);
             const soldOut = (option?.stock ?? 0) <= 0;
@@ -120,7 +122,7 @@ export function ProductForm({ product }: { product: Product }) {
                 onClick={() => setSize(item)}
                 disabled={soldOut}
                 className={cn(
-                  "min-w-11 border px-3 py-2 text-sm",
+                  "min-w-10 border px-2.5 py-1.5 text-xs sm:min-w-11 sm:px-3 sm:py-2 sm:text-sm",
                   size === item ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
                   soldOut && "cursor-not-allowed opacity-40 line-through",
                 )}
@@ -132,12 +134,12 @@ export function ProductForm({ product }: { product: Product }) {
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-stretch">
+      <div className="grid grid-cols-[1fr_auto] gap-2 pt-1 sm:flex sm:flex-row sm:items-stretch">
         <button
           type="button"
           data-testid="add-to-bag"
           className={cn(
-            "btn-lux btn-shimmer h-12 flex-[1.4] rounded-sm px-6 text-sm font-medium",
+            "btn-lux btn-shimmer col-span-2 h-11 w-full rounded-none px-5 text-sm font-medium sm:col-auto sm:h-12 sm:flex-[1.6] sm:rounded-sm sm:px-6",
             bagPulse && "bag-pulse",
             selected && inStock
               ? "bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)]"
@@ -150,14 +152,17 @@ export function ProductForm({ product }: { product: Product }) {
         <button
           type="button"
           data-testid="buy-now"
-          className="btn-lux h-12 flex-1 rounded-sm border border-border bg-background px-6 text-sm font-medium hover:border-olive hover:bg-secondary"
+          className="btn-lux h-11 rounded-none border border-border bg-background px-4 text-sm font-medium hover:border-olive hover:bg-secondary sm:h-12 sm:flex-1 sm:rounded-sm sm:px-6"
           onClick={() => addToCart(true)}
         >
           Buy now
         </button>
-        <WishlistButton productId={product.id} />
+        <WishlistButton
+          productId={product.id}
+          className="size-11 shrink-0 rounded-none border-border sm:size-12 sm:rounded-sm"
+        />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
         Cash on delivery available in Pakistan. Questions? Message us on WhatsApp after you order.
       </p>
     </div>

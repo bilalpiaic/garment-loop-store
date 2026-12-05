@@ -14,8 +14,8 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
   }
 
   return (
-    <div className="flex flex-col gap-2 lg:flex-row-reverse lg:gap-3">
-      <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/50">
+    <div className="flex flex-col gap-1.5 sm:gap-2 lg:flex-row-reverse lg:gap-3">
+      <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/40 sm:aspect-[4/5] lg:aspect-[3/4]">
         <Image
           src={current.src}
           alt={current.alt || title}
@@ -31,15 +31,15 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
         />
       </div>
       {images.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto lg:w-16 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:gap-2 lg:w-14 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden xl:w-16">
           {images.map((image, index) => (
             <button
               key={image.src}
               type="button"
               onClick={() => setActive(index)}
               className={cn(
-                "relative aspect-square size-16 shrink-0 overflow-hidden border lg:w-full lg:size-auto",
-                index === active ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100",
+                "relative aspect-square size-14 shrink-0 overflow-hidden border sm:size-16 lg:w-full lg:size-auto",
+                index === active ? "border-foreground" : "border-transparent opacity-65 hover:opacity-100",
               )}
               aria-label={`View image ${index + 1}`}
             >
