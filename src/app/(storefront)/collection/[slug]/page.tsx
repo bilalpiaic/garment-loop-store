@@ -49,7 +49,7 @@ export default async function CollectionPage({
   );
 
   return (
-    <div className="page-shell py-8 sm:py-10">
+    <div className="page-shell-wide py-5 sm:py-8 lg:py-10">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Shop", path: "/shop" },
@@ -57,9 +57,13 @@ export default async function CollectionPage({
         ])}
       />
       <p className="section-kicker">Collection</p>
-      <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">{collection.name}</h1>
-      <p className="mt-2 max-w-xl text-sm text-muted-foreground">{collection.description}</p>
-      <div className="mt-6">
+      <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl lg:text-4xl">
+        {collection.name}
+      </h1>
+      <p className="mt-1.5 max-w-xl text-sm text-muted-foreground sm:mt-2">
+        {collection.description}
+      </p>
+      <div className="mt-5 sm:mt-6">
         <Suspense>
           <ShopFilters
             basePath={`/collection/${slug}`}

@@ -30,19 +30,19 @@ export function ProductCard({
 
   return (
     <div className="group block">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-none bg-secondary/60 sm:rounded-sm">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-none bg-secondary/50">
         <Link href={`/product/${product.slug}`} className="absolute inset-0" onClick={onSelect}>
           {primary ? (
             <Image
               src={primary.src}
               alt={primary.alt ?? product.title}
               fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 20vw"
               className={cn(
                 "object-cover transition duration-500 ease-out",
                 secondary
                   ? "opacity-100 group-hover:opacity-0"
-                  : "group-hover:scale-[1.04]",
+                  : "group-hover:scale-[1.03]",
               )}
             />
           ) : null}
@@ -51,54 +51,54 @@ export function ProductCard({
               src={secondary.src}
               alt={secondary.alt ?? product.title}
               fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 20vw"
               className="object-cover opacity-0 transition duration-500 ease-out group-hover:opacity-100"
             />
           ) : null}
         </Link>
 
-        <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
+        <div className="absolute top-1.5 left-1.5 z-10 flex flex-col gap-1 sm:top-2 sm:left-2">
           {product.isNew ? (
-            <span className="bg-cream/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-charcoal">
+            <span className="bg-cream/95 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-charcoal">
               New
             </span>
           ) : null}
           {compare ? (
-            <span className="bg-copper px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-cream">
+            <span className="bg-copper px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-cream">
               Sale
             </span>
           ) : null}
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 z-10">
+        <div className="absolute inset-x-0 bottom-0 z-10 hidden sm:block">
           <ProductQuickView product={product} />
         </div>
       </div>
 
       <Link
         href={`/product/${product.slug}`}
-        className="mt-2.5 block space-y-1"
+        className="mt-2 block space-y-0.5 sm:mt-2.5 sm:space-y-1"
         onClick={onSelect}
       >
-        <h3 className="text-[13px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive sm:text-sm">
+        <h3 className="line-clamp-2 text-[12px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive sm:text-[13px]">
           {product.title}
         </h3>
-        <p className="text-sm font-medium tabular-nums tracking-tight">
+        <p className="text-[12px] font-medium tabular-nums tracking-tight sm:text-sm">
           <Price amountPkr={price} compareAtPkr={compare} />
         </p>
         {colors.length > 0 ? (
-          <div className="flex items-center gap-1.5 pt-0.5">
+          <div className="flex items-center gap-1 pt-0.5 sm:gap-1.5">
             {colors.length <= 5 ? (
               colors.map((item) => (
                 <span
                   key={item.color}
                   title={item.color}
-                  className="size-2.5 rounded-full border border-border/80"
+                  className="size-2 rounded-full border border-border/70 sm:size-2.5"
                   style={{ backgroundColor: item.hex }}
                 />
               ))
             ) : (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[10px] text-muted-foreground sm:text-[11px]">
                 {colors.length} colors
               </span>
             )}
@@ -138,8 +138,8 @@ export function ProductGrid({
       <ViewItemListTracker products={products} listId={listId} listName={listName} />
       <div
         className={cn(
-          "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4",
-          denser && "xl:grid-cols-5 xl:gap-x-3",
+          "grid grid-cols-2 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-4",
+          denser && "xl:grid-cols-5 xl:gap-x-2.5 xl:gap-y-7",
         )}
       >
         {products.map((product) => (

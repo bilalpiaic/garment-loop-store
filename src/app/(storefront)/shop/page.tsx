@@ -38,22 +38,29 @@ export default async function ShopPage({
   );
 
   return (
-    <div className="page-shell py-8 sm:py-10">
-      <div className="mb-2 flex items-baseline gap-3">
-        <p className="section-kicker">Shop</p>
+    <div className="page-shell-wide py-5 sm:py-8 lg:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/50 pb-4">
+        <div>
+          <p className="section-kicker">Shop</p>
+          <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl lg:text-4xl">
+            All products
+          </h1>
+        </div>
+        <p className="hidden text-sm text-muted-foreground sm:block">
+          {products.length} piece{products.length === 1 ? "" : "s"}
+        </p>
       </div>
-      <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">All products</h1>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[14rem_minmax(0,1fr)]">
         <Suspense>
           <ShopFilters resultCount={products.length} layout="rail" />
         </Suspense>
         <div className="min-w-0">
-          <ShopPersonalizedGrid products={products} listId="shop" listName="Shop" />
+          <ShopPersonalizedGrid products={products} listId="shop" listName="Shop" denser />
         </div>
       </div>
 
-      <RecentlyViewedShelf className="mt-16 px-0 py-0" />
+      <RecentlyViewedShelf className="mt-12 px-0 py-0 sm:mt-16" />
     </div>
   );
 }
