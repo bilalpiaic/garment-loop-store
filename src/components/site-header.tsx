@@ -46,8 +46,11 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
   return (
     <>
       <div className="bg-[color:var(--olive-deep)] text-cream">
-        <p className="page-shell truncate py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
-          Winter collection now live · Free delivery over PKR 8,000
+        <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
+          <span className="sm:hidden">Winter live · Free delivery PKR 8,000+</span>
+          <span className="hidden sm:inline">
+            Winter collection now live · Free delivery over PKR 8,000
+          </span>
         </p>
       </div>
       <header className="glass-header sticky top-0 z-40">
