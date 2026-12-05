@@ -38,22 +38,21 @@ export default async function ShopPage({
   );
 
   return (
-    <div className="page-shell py-12">
-      <p className="section-kicker">Catalog</p>
-      <h1 className="mt-2 font-serif text-4xl tracking-tight sm:text-5xl">Shop</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground leading-relaxed">
-        Circular wardrobe essentials. Combine filters for color, size, and category — guest checkout
-        stays available.
-      </p>
-      <div className="mt-8">
-        <Suspense>
-          <ShopFilters />
-        </Suspense>
-        <p className="mb-6 text-sm text-muted-foreground">
-          {products.length} piece{products.length === 1 ? "" : "s"}
-        </p>
-        <ShopPersonalizedGrid products={products} listId="shop" listName="Shop" />
+    <div className="page-shell py-8 sm:py-10">
+      <div className="mb-2 flex items-baseline gap-3">
+        <p className="section-kicker">Shop</p>
       </div>
+      <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">All products</h1>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
+        <Suspense>
+          <ShopFilters resultCount={products.length} layout="rail" />
+        </Suspense>
+        <div className="min-w-0">
+          <ShopPersonalizedGrid products={products} listId="shop" listName="Shop" />
+        </div>
+      </div>
+
       <RecentlyViewedShelf className="mt-16 px-0 py-0" />
     </div>
   );

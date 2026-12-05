@@ -90,43 +90,47 @@ export function CartLines({
   }
 
   return (
-    <ul className={compact ? "flex-1 space-y-4 overflow-y-auto px-4" : "space-y-6"}>
+    <ul className={compact ? "flex-1 space-y-3 overflow-y-auto px-4" : "space-y-4"}>
       {items.map((item) => {
         const match = getVariant(item.variantId, products);
         if (!match) return null;
         const { product, variant } = match;
         const unit = variant.salePricePkr ?? variant.pricePkr;
         return (
-          <li key={item.variantId} className="flex gap-3">
+          <li key={item.variantId} className="flex gap-3 border-b border-border/40 pb-3 last:border-0 last:pb-0">
             <Link
               href={`/product/${product.slug}`}
               onClick={onNavigate}
-              className="relative size-24 shrink-0 overflow-hidden rounded-md bg-muted"
+              className="relative size-20 shrink-0 overflow-hidden bg-muted sm:size-[5.5rem]"
             >
               <Image
                 src={product.images[0]?.src ?? ""}
                 alt={product.title}
                 fill
                 className="object-cover"
-                sizes="96px"
+                sizes="88px"
               />
             </Link>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <Link href={`/product/${product.slug}`} onClick={onNavigate} className="text-sm font-medium">
+                  <Link
+                    href={`/product/${product.slug}`}
+                    onClick={onNavigate}
+                    className="text-sm font-medium leading-snug"
+                  >
                     {product.title}
                   </Link>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {variant.color} · {variant.size}
                   </p>
                 </div>
-                <p className="text-sm">
+                <p className="text-sm font-medium tabular-nums">
                   <Price amountPkr={unit * item.quantity} />
                 </p>
               </div>
-              <div className="mt-3 flex items-center justify-between">
-                <div className="inline-flex items-center rounded-md border">
+              <div className="mt-2 flex items-center justify-between">
+                <div className="inline-flex items-center border border-border/70">
                   <button
                     type="button"
                     className="p-1.5"
@@ -135,7 +139,7 @@ export function CartLines({
                   >
                     <Minus className="size-3.5" />
                   </button>
-                  <span className="w-8 text-center text-sm">{item.quantity}</span>
+                  <span className="w-7 text-center text-sm tabular-nums">{item.quantity}</span>
                   <button
                     type="button"
                     className="p-1.5"
@@ -187,16 +191,24 @@ export function CartSummary({
   }
 
   return (
-    <SheetFooter className="border-t">
-      <div className="space-y-1 text-sm">
+    <SheetFooter className="border-t border-border/60">
+      <div className="space-y-1.5 text-sm">
         <div className="flex justify-between">
-          <span>Subtotal</span>
-          <Price amountPkr={totals.subtotal} />
+          <span className="text-muted-foreground">Subtotal</span>
+          <span className="font-medium tabular-nums">
+            <Price amountPkr={totals.subtotal} />
+          </span>
         </div>
         <div className="flex justify-between text-muted-foreground">
           <span>Est. standard delivery (PK)</span>
-          <span>
+          <span className="tabular-nums">
             {totals.shipping === 0 ? "Free" : <Price amountPkr={totals.shipping} />}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-border/50 pt-2 text-base font-medium">
+          <span>Total</span>
+          <span className="tabular-nums">
+            <Price amountPkr={totals.total} />
           </span>
         </div>
         {totals.subtotal < site.freeShippingThresholdPkr ? (
@@ -211,7 +223,7 @@ export function CartSummary({
         )}
       </div>
       <Button
-        className="btn-lux btn-shimmer h-11 w-full bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)]"
+        className="btn-lux btn-shimmer h-11 w-full rounded-sm bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)]"
         render={<Link href={checkoutHref} onClick={onNavigate} />}
       >
         Checkout

@@ -75,10 +75,12 @@ export function ShopPersonalizedGrid({
   products,
   listId = "shop",
   listName = "Shop",
+  denser = true,
 }: {
   products: Product[];
   listId?: string;
   listName?: string;
+  denser?: boolean;
 }) {
   const hydrated = useHydrated();
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -102,5 +104,7 @@ export function ShopPersonalizedGrid({
     [products, recentIds, hydrated],
   );
 
-  return <ProductGrid products={ordered} listId={listId} listName={listName} />;
+  return (
+    <ProductGrid products={ordered} listId={listId} listName={listName} denser={denser} />
+  );
 }

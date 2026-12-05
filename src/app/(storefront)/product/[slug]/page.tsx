@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const catalog = await getPublishedCatalog();
   const product = getProductBySlug(slug, catalog.products);
   if (!product) notFound();
-  const related = relatedProducts(product, 4, catalog.products);
+  const related = relatedProducts(product, 8, catalog.products);
   const [reviews, questions] = await Promise.all([
     listApprovedReviews(product.id),
     listApprovedQuestions(product.id),
@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const categoryLabel = product.category.replaceAll("-", " ");
 
   return (
-    <div className="page-shell py-10">
+    <div className="page-shell py-6 sm:py-8">
       <ViewItemTracker key={product.id} product={product} />
       <RecentlyViewedTracker key={`rv-${product.id}`} product={product} />
       <JsonLd
@@ -106,27 +106,35 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
-      <nav className="mb-6 text-xs text-muted-foreground">
+      <nav className="mb-4 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
         <Link href="/shop" className="hover:text-olive">
           Shop
         </Link>
-        <span className="mx-2">/</span>
+        <span className="mx-2 normal-case tracking-normal">/</span>
         <Link href={`/category/${product.category}`} className="capitalize hover:text-olive">
           {product.category}
         </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">{product.title}</span>
+        <span className="mx-2 normal-case tracking-normal">/</span>
+        <span className="normal-case tracking-normal text-foreground">{product.title}</span>
       </nav>
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
         <ProductGallery images={product.images} title={product.title} />
-        <div>
-          {product.isNew ? <p className="section-kicker">New arrival</p> : null}
-          <h1 className="mt-2 font-serif text-4xl tracking-tight text-ink sm:text-5xl">{product.title}</h1>
-          <p className="mt-3 text-muted-foreground leading-relaxed">{product.subtitle}</p>
-          <div className="mt-8">
+
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          {product.isNew ? (
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-olive">
+              New arrival
+            </p>
+          ) : null}
+          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">
+            {product.title}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">{product.subtitle}</p>
+          <div className="mt-6">
             <ProductForm product={product} />
           </div>
-          <Accordion className="mt-10" defaultValue={["description"]}>
+          <Accordion className="mt-8 border-t border-border/60" defaultValue={["description"]}>
             <AccordionItem value="description">
               <AccordionTrigger>Description</AccordionTrigger>
               <AccordionContent>
@@ -164,16 +172,33 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </Accordion>
         </div>
       </div>
+
       <ProductReviews productId={product.id} productSlug={product.slug} initialReviews={reviews} />
       <ProductQa productId={product.id} productSlug={product.slug} initialQuestions={questions} />
+
       {related.length > 0 ? (
-        <section className="mt-16">
-          <p className="section-kicker mb-2">More from the floor</p>
-          <h2 className="mb-6 font-serif text-3xl">You may also like</h2>
-          <ProductGrid products={related} listId="related" listName="You may also like" />
+        <section className="mt-14 border-t border-border/50 pt-12">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <p className="section-kicker">Related</p>
+              <h2 className="mt-1 font-serif text-2xl sm:text-3xl">You may also like</h2>
+            </div>
+            <Link
+              href={`/category/${product.category}`}
+              className="nav-link hidden text-sm text-olive sm:inline-flex"
+            >
+              Shop {categoryLabel}
+            </Link>
+          </div>
+          <ProductGrid
+            products={related}
+            listId="related"
+            listName="You may also like"
+            denser
+          />
         </section>
       ) : null}
-      <RecentlyViewedShelf excludeProductId={product.id} className="mt-16 px-0 py-0" />
+      <RecentlyViewedShelf excludeProductId={product.id} className="mt-14 px-0 py-0" />
     </div>
   );
 }

@@ -55,3 +55,19 @@ Branch: `cursor/atelier-visual-refresh-4fca`
 - Chrome: olive-deep announcement bar; frosted glass header with champagne hairline; ink-band footer + champagne rule
 - Commerce surfaces: shop/PDP/cart/checkout/account use shell + kickers + atelier panels; calmer PDP gallery; olive lux CTAs
 - Admin: Ink Night sidebar with champagne active rail; cream canvas + glass top bar — tables unchanged
+
+## Ecommerce merchandising pass 2026-12-05
+
+Branch: `cursor/ecommerce-layout-redesign-4fca`
+
+Goal: storefront product showcasing reads as **fashion ecommerce** (SSENSE / COS / Nike PLP), not a blog/article layout. Palette unchanged (Atelier Ink / Soft Cream + Olive Deep).
+
+| Surface | Change |
+| --- | --- |
+| Product cards | Dense 2→3→4 (+ optional xl 5) grid (`gap-x-3 gap-y-8`); hover image swap when `images[1]` exists; square/3:4 media with `rounded-none`/`sm`; price-first hierarchy + color dots; New/Sale corner labels; Quick look as full-width PLP overlay |
+| Shop PLP | Compact “Shop” kicker; sticky sort/count toolbar; desktop left facet rail + dense results; hairline chips (no card panel) |
+| Home | Brand hero kept; category merch rail (scroll / dense tiles → `/category/*`); Featured / New / Essentials dense grids + Shop all; atelier story tightened |
+| PDP | Gallery \| sticky buy box (`lg:sticky lg:top-24`); SSENSE-like thumbs; clearer price + ATC; dense related grid |
+| Cart | Denser line items, clearer totals — checkout logic untouched |
+
+**Ecommerce vs blog:** facet chrome + result counts, hover-swap PLP cards, merch rails, sticky buy box — not long editorial copy stacks or card-panel “story” filters.

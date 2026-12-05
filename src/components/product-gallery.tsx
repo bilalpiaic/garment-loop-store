@@ -14,14 +14,14 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
   }
 
   return (
-    <div className="space-y-3">
-      <div className="relative aspect-[3/4] overflow-hidden bg-[color-mix(in_oklab,var(--secondary)_70%,var(--ivory))] ring-1 ring-champagne/20">
+    <div className="flex flex-col gap-2 lg:flex-row-reverse lg:gap-3">
+      <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/50">
         <Image
           src={current.src}
           alt={current.alt || title}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 50vw"
+          sizes="(max-width: 1024px) 100vw, 55vw"
           className="object-cover"
           onError={() => {
             if (active < images.length - 1) {
@@ -31,15 +31,15 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
         />
       </div>
       {images.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto">
+        <div className="flex gap-2 overflow-x-auto lg:w-16 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden">
           {images.map((image, index) => (
             <button
               key={image.src}
               type="button"
               onClick={() => setActive(index)}
               className={cn(
-                "relative size-16 shrink-0 overflow-hidden border",
-                index === active ? "border-olive" : "border-transparent opacity-80 hover:opacity-100",
+                "relative aspect-square size-16 shrink-0 overflow-hidden border lg:w-full lg:size-auto",
+                index === active ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100",
               )}
               aria-label={`View image ${index + 1}`}
             >
