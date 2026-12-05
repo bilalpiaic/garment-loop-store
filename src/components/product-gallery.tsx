@@ -14,14 +14,14 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
   }
 
   return (
-    <div className="flex flex-col gap-1.5 sm:gap-2 lg:flex-row-reverse lg:gap-3">
-      <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/40 sm:aspect-[4/5] lg:aspect-[3/4]">
+    <div className="flex flex-col gap-2 lg:flex-row-reverse lg:gap-3">
+      <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/40 md:aspect-[4/5] lg:aspect-[3/4]">
         <Image
           src={current.src}
           alt={current.alt || title}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 55vw"
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 60vw, 55vw"
           className="object-cover"
           onError={() => {
             if (active < images.length - 1) {
@@ -31,14 +31,14 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
         />
       </div>
       {images.length > 1 ? (
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:gap-2 lg:w-14 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden xl:w-16">
+        <div className="rail-scroll flex gap-2 overflow-x-auto pb-0.5 lg:w-16 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden xl:w-[4.5rem]">
           {images.map((image, index) => (
             <button
               key={image.src}
               type="button"
               onClick={() => setActive(index)}
               className={cn(
-                "relative aspect-square size-14 shrink-0 overflow-hidden border sm:size-16 lg:w-full lg:size-auto",
+                "relative aspect-square size-16 shrink-0 overflow-hidden border sm:size-[4.25rem] lg:w-full lg:size-auto",
                 index === active ? "border-foreground" : "border-transparent opacity-65 hover:opacity-100",
               )}
               aria-label={`View image ${index + 1}`}
@@ -48,7 +48,7 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
                 alt={image.alt || `${title} thumbnail ${index + 1}`}
                 fill
                 className="object-cover"
-                sizes="64px"
+                sizes="72px"
               />
             </button>
           ))}

@@ -34,13 +34,13 @@ function MerchRailHeader({
 }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-3 sm:mb-5">
-      <div>
+      <div className="min-w-0">
         <p className="section-kicker">{kicker}</p>
         <h2 className="mt-0.5 font-serif text-xl tracking-tight sm:text-2xl">{title}</h2>
       </div>
       <Link
         href={href}
-        className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.12em] text-olive sm:text-xs"
+        className="inline-flex shrink-0 items-center gap-1 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-olive sm:text-xs"
       >
         {linkLabel} <ArrowRight className="size-3.5" />
       </Link>
@@ -58,40 +58,40 @@ export default async function HomePage() {
     .slice(0, 10);
 
   return (
-    <div className="pb-16 md:pb-0">
+    <div className="pb-[4.5rem] md:pb-0">
       {/* Full-bleed lifestyle hero — Pakistani fashion ecommerce pattern */}
-      <section className="relative isolate min-h-[100svh] overflow-hidden text-cream sm:min-h-[92vh]">
+      <section className="relative isolate min-h-[min(100svh,52rem)] overflow-hidden text-cream md:min-h-[min(88vh,46rem)] lg:min-h-[min(92vh,52rem)]">
         <HeroParallax>
           <Image
             src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=2000&q=80"
             alt="Winter fashion lifestyle — coats and city light"
             fill
             priority
-            className="animate-fade-in object-cover object-[center_20%]"
+            className="animate-fade-in object-cover object-[center_20%] md:object-[center_28%]"
             sizes="100vw"
           />
         </HeroParallax>
         <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ink)]/90 via-[color:var(--ink)]/25 to-[color:var(--olive-deep)]/35" />
-        <div className="page-shell relative flex min-h-[100svh] flex-col justify-end pb-14 pt-24 sm:min-h-[92vh] sm:pb-20">
-          <p className="animate-fade-up font-serif text-4xl tracking-[0.04em] text-cream sm:text-5xl md:text-6xl lg:text-7xl">
+        <div className="page-shell relative flex min-h-[min(100svh,52rem)] flex-col justify-end pb-16 pt-24 md:min-h-[min(88vh,46rem)] md:pb-20 lg:min-h-[min(92vh,52rem)] lg:pb-24">
+          <p className="animate-fade-up font-serif text-[2.65rem] leading-none tracking-[0.04em] text-cream sm:text-5xl md:text-6xl lg:text-7xl">
             GarmentLoop
           </p>
           <h1 className="animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-lg font-medium leading-snug text-cream/95 sm:mt-4 sm:text-2xl md:text-3xl">
             Winter wardrobe, ready to shop.
           </h1>
-          <p className="animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm text-cream/75">
+          <p className="animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm leading-relaxed text-cream/75 md:max-w-md md:text-[15px]">
             Jackets, knits & layers — guest checkout and COD across Pakistan.
           </p>
-          <div className="animate-fade-up animation-delay-300 mt-7 flex flex-wrap gap-2.5">
+          <div className="animate-fade-up animation-delay-300 mt-7 flex w-full flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap">
             <Button
-              className="btn-lux btn-shimmer h-11 rounded-none bg-primary px-6 text-sm text-primary-foreground shadow-none hover:bg-[color:var(--olive-jewel)] sm:h-12 sm:rounded-sm"
+              className="btn-lux btn-shimmer h-12 w-full rounded-none bg-primary px-6 text-sm text-primary-foreground shadow-none hover:bg-[color:var(--olive-jewel)] sm:h-12 sm:w-auto sm:rounded-sm"
               render={<Link href="/shop" />}
             >
               Shop now
             </Button>
             <Button
               variant="outline"
-              className="btn-lux h-11 rounded-none border-cream/50 bg-transparent px-6 text-sm text-cream hover:bg-cream/10 hover:text-cream sm:h-12 sm:rounded-sm"
+              className="btn-lux h-12 w-full rounded-none border-cream/50 bg-transparent px-6 text-sm text-cream hover:bg-cream/10 hover:text-cream sm:h-12 sm:w-auto sm:rounded-sm"
               render={<Link href="/collection/winter-collection" />}
             >
               Winter edit
@@ -102,7 +102,7 @@ export default async function HomePage() {
 
       {/* Utility strip */}
       <div className="border-b border-border/50 bg-[color:var(--ivory)]">
-        <div className="page-shell flex gap-4 overflow-x-auto py-2.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:justify-center sm:gap-8 sm:text-[11px]">
+        <div className="page-shell rail-scroll flex gap-5 overflow-x-auto py-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:justify-center sm:gap-8 sm:overflow-visible sm:text-[11px]">
           <span className="shrink-0 text-foreground">Free delivery over PKR {site.freeShippingThresholdPkr.toLocaleString("en-PK")}</span>
           <span className="shrink-0">COD in Pakistan</span>
           <span className="shrink-0">Easy returns</span>
@@ -110,26 +110,26 @@ export default async function HomePage() {
       </div>
 
       {/* Category model tiles */}
-      <section className="border-b border-border/40 py-6 sm:py-8">
-        <div className="page-shell mb-4 flex items-end justify-between">
+      <section className="border-b border-border/40 py-6 sm:py-8 md:py-10">
+        <div className="page-shell mb-4 flex items-end justify-between gap-3 sm:mb-5">
           <div>
             <p className="section-kicker">Shop by category</p>
             <h2 className="mt-0.5 font-serif text-xl sm:text-2xl">Explore the floor</h2>
           </div>
           <Link
             href="/shop"
-            className="text-[11px] font-medium uppercase tracking-[0.12em] text-olive sm:text-xs"
+            className="shrink-0 text-[11px] font-medium uppercase tracking-[0.12em] text-olive sm:text-xs"
           >
             View all
           </Link>
         </div>
         <div className="page-shell">
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:gap-3 sm:px-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+          <div className="rail-scroll -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:gap-3 sm:px-5 md:mx-0 md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0 md:snap-none">
             {catalog.categories.map((category) => (
               <Link
                 key={category.slug}
                 href={`/category/${category.slug}`}
-                className="group relative w-[46vw] max-w-[220px] shrink-0 overflow-hidden sm:w-[30vw] lg:w-auto lg:max-w-none"
+                className="group relative w-[58vw] max-w-[240px] shrink-0 snap-start overflow-hidden sm:w-[38vw] md:w-auto md:max-w-none"
               >
                 <div className="relative aspect-[3/4]">
                   <Image
@@ -137,10 +137,10 @@ export default async function HomePage() {
                     alt={category.name}
                     fill
                     className="object-cover transition duration-500 group-hover:scale-[1.05]"
-                    sizes="(max-width: 1024px) 46vw, 25vw"
+                    sizes="(max-width: 768px) 58vw, 25vw"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ink)]/80 via-[color:var(--ink)]/10 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-3">
+                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-3.5">
                     <h3 className="text-sm font-medium tracking-wide text-cream sm:text-base">
                       {category.name}
                     </h3>

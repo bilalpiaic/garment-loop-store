@@ -30,7 +30,7 @@ export function CartDrawer({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {open ? (
-        <SheetContent className="atelier-panel w-full border-l border-champagne/25 sm:max-w-md">
+        <SheetContent className="atelier-panel w-full max-w-full border-l border-champagne/25 sm:max-w-md">
           <SheetHeader>
             <p className="section-kicker px-4 text-champagne">Cart</p>
             <SheetTitle className="font-serif text-2xl font-normal tracking-tight">Your bag</SheetTitle>
@@ -141,20 +141,20 @@ export function CartLines({
                   <Price amountPkr={unit * item.quantity} />
                 </p>
               </div>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-2.5 flex items-center justify-between">
                 <div className="inline-flex items-center border border-border/70">
                   <button
                     type="button"
-                    className="p-1.5"
+                    className="flex size-10 items-center justify-center sm:size-9"
                     aria-label="Decrease quantity"
                     onClick={() => onDecrease(item.variantId, item.quantity)}
                   >
                     <Minus className="size-3.5" />
                   </button>
-                  <span className="w-7 text-center text-sm tabular-nums">{item.quantity}</span>
+                  <span className="w-8 text-center text-sm tabular-nums">{item.quantity}</span>
                   <button
                     type="button"
-                    className="p-1.5"
+                    className="flex size-10 items-center justify-center sm:size-9"
                     aria-label="Increase quantity"
                     onClick={() => setQuantity(item.variantId, item.quantity + 1)}
                   >
@@ -163,7 +163,7 @@ export function CartLines({
                 </div>
                 <button
                   type="button"
-                  className="text-muted-foreground hover:text-foreground"
+                  className="flex size-10 items-center justify-center text-muted-foreground hover:text-foreground sm:size-9"
                   aria-label="Remove"
                   onClick={() => onRemove(item.variantId, item.quantity)}
                 >

@@ -97,24 +97,24 @@ export function ProductForm({ product }: { product: Product }) {
         )}
       </div>
 
-      <fieldset className="space-y-1.5 sm:space-y-2">
+      <fieldset className="space-y-2">
         <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
           Colour{color ? ` · ${color}` : ""}
         </legend>
-        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap gap-2">
           {colors.map((item) => (
             <button
               key={item.color}
               type="button"
               onClick={() => setColor(item.color)}
               className={cn(
-                "flex items-center gap-1.5 border px-2.5 py-1.5 text-xs sm:gap-2 sm:px-3 sm:text-sm",
+                "flex min-h-11 items-center gap-2 border px-3 py-2 text-sm",
                 color === item.color ? "border-foreground" : "border-border hover:border-foreground/40",
               )}
               aria-pressed={color === item.color}
             >
               <span
-                className="size-3 rounded-full border border-border/80 sm:size-3.5"
+                className="size-3.5 rounded-full border border-border/80"
                 style={{ backgroundColor: item.hex }}
               />
               {item.color}
@@ -123,11 +123,11 @@ export function ProductForm({ product }: { product: Product }) {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-1.5 sm:space-y-2">
+      <fieldset className="space-y-2">
         <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
           Size{size ? ` · ${size}` : ""}
         </legend>
-        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap gap-2">
           {sizes.map((item) => {
             const option = product.variants.find((v) => v.color === color && v.size === item);
             const soldOut = (option?.stock ?? 0) <= 0;
@@ -138,7 +138,7 @@ export function ProductForm({ product }: { product: Product }) {
                 onClick={() => setSize(item)}
                 disabled={soldOut}
                 className={cn(
-                  "min-w-10 border px-2.5 py-1.5 text-xs sm:min-w-11 sm:px-3 sm:py-2 sm:text-sm",
+                  "min-h-11 min-w-11 border px-3 py-2 text-sm",
                   size === item
                     ? "border-foreground bg-foreground text-background"
                     : "border-border hover:border-foreground/40",
@@ -152,7 +152,7 @@ export function ProductForm({ product }: { product: Product }) {
         </div>
       </fieldset>
 
-      <div className="hidden grid-cols-[1fr_auto] gap-2 pt-1 sm:grid sm:flex sm:flex-row sm:items-stretch">
+      <div className="hidden gap-2 pt-1 md:flex md:flex-row md:items-stretch">
         <button
           type="button"
           data-testid="add-to-bag"
@@ -180,18 +180,18 @@ export function ProductForm({ product }: { product: Product }) {
           className="size-12 shrink-0 rounded-sm border-border"
         />
       </div>
-      <p className="hidden text-xs text-muted-foreground sm:block">
+      <p className="hidden text-xs text-muted-foreground md:block">
         Cash on delivery available in Pakistan.
       </p>
 
       {/* Mobile sticky buy bar — sits above sticky bag when bag has items */}
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-cream/95 px-3 py-2.5 backdrop-blur-md sm:hidden",
-          bagCount > 0 ? "bottom-12" : "bottom-0",
+          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-cream/95 px-4 pt-2.5 backdrop-blur-md safe-pb-bar md:hidden",
+          bagCount > 0 ? "bottom-14" : "bottom-0",
         )}
       >
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] text-muted-foreground">{product.title}</p>
             <p className="text-sm font-semibold tabular-nums">
@@ -202,7 +202,7 @@ export function ProductForm({ product }: { product: Product }) {
             type="button"
             data-testid="add-to-bag"
             className={cn(
-              "btn-lux h-11 shrink-0 rounded-none px-4 text-sm font-medium",
+              "btn-lux h-12 shrink-0 rounded-none px-5 text-sm font-medium",
               bagPulse && "bag-pulse",
               selected && inStock
                 ? "bg-primary text-primary-foreground"

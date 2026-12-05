@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const categoryLabel = product.category.replaceAll("-", " ");
 
   return (
-    <div className="page-shell-wide pb-24 pt-3 sm:py-6 lg:py-8 md:pb-8">
+    <div className="page-shell-wide pb-36 pt-3 sm:pt-6 lg:py-8 md:pb-10">
       <ViewItemTracker key={product.id} product={product} />
       <RecentlyViewedTracker key={`rv-${product.id}`} product={product} />
       <JsonLd
@@ -106,28 +106,28 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
-      <nav className="mb-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:mb-4 sm:text-[11px]">
+      <nav className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:mb-4 sm:gap-x-2 sm:text-[11px]">
         <Link href="/shop" className="hover:text-olive">
           Shop
         </Link>
-        <span className="mx-1.5 normal-case tracking-normal sm:mx-2">/</span>
+        <span className="normal-case tracking-normal">/</span>
         <Link href={`/category/${product.category}`} className="capitalize hover:text-olive">
           {product.category}
         </Link>
-        <span className="mx-1.5 normal-case tracking-normal sm:mx-2">/</span>
-        <span className="normal-case tracking-normal text-foreground">{product.title}</span>
+        <span className="normal-case tracking-normal">/</span>
+        <span className="truncate normal-case tracking-normal text-foreground">{product.title}</span>
       </nav>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:gap-10 xl:gap-14">
+      <div className="grid items-start gap-5 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:gap-10 xl:gap-14">
         <ProductGallery images={product.images} title={product.title} />
 
-        <div className="lg:sticky lg:top-28 lg:self-start lg:pb-8">
+        <div className="md:sticky md:top-28 md:self-start md:pb-8">
           {product.isNew ? (
             <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-olive">
               New arrival
             </p>
           ) : null}
-          <h1 className="mt-1 font-serif text-[1.75rem] leading-tight tracking-tight text-ink sm:text-3xl lg:text-4xl">
+          <h1 className="mt-1 font-serif text-[1.65rem] leading-tight tracking-tight text-ink sm:text-3xl lg:text-4xl">
             {product.title}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2">{product.subtitle}</p>

@@ -39,7 +39,7 @@ export function ProductQuickView({
             className={cn(
               "pointer-events-auto absolute inset-x-0 bottom-0 text-center font-medium uppercase text-cream",
               mobileStrip
-                ? "bg-ink/80 px-2 py-1.5 text-[10px] tracking-[0.14em] opacity-100"
+                ? "bg-ink/80 px-2 py-2.5 text-[10px] tracking-[0.14em] opacity-100"
                 : "translate-y-full bg-ink/90 px-3 py-2.5 text-[11px] tracking-[0.16em] opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100",
             )}
             aria-label={`Quick look at ${product.title}`}
