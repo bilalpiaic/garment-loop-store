@@ -15,8 +15,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
-export function ProductQuickView({ product }: { product: Product }) {
+export function ProductQuickView({
+  product,
+  mobileStrip = false,
+}: {
+  product: Product;
+  mobileStrip?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const price = lowestPrice(product);
   const compare = comparePrice(product);
@@ -29,7 +36,12 @@ export function ProductQuickView({ product }: { product: Product }) {
         render={
           <button
             type="button"
-            className="pointer-events-auto absolute inset-x-0 bottom-0 translate-y-full bg-ink/90 px-3 py-2.5 text-center text-[11px] font-medium tracking-[0.16em] text-cream uppercase opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"
+            className={cn(
+              "pointer-events-auto absolute inset-x-0 bottom-0 text-center font-medium uppercase text-cream",
+              mobileStrip
+                ? "bg-ink/80 px-2 py-1.5 text-[10px] tracking-[0.14em] opacity-100"
+                : "translate-y-full bg-ink/90 px-3 py-2.5 text-[11px] tracking-[0.16em] opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100",
+            )}
             aria-label={`Quick look at ${product.title}`}
           />
         }
@@ -57,9 +69,10 @@ export function ProductQuickView({ product }: { product: Product }) {
               <DialogTitle className="text-xl font-medium tracking-tight sm:text-2xl">
                 {product.title}
               </DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground">
+              <DialogDescription className="line-clamp-2 text-sm text-muted-foreground">
                 {product.subtitle}
               </DialogDescription>
+              <div className="gold-rule mt-3 max-w-[4rem] opacity-70" />
               <p className="pt-2 text-base font-medium tabular-nums">
                 <Price amountPkr={price} compareAtPkr={compare} />
               </p>

@@ -11,6 +11,7 @@ import {
   type RecentlyViewedItem,
 } from "@/lib/recently-viewed";
 import type { Product } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
 
 function useRecentlyViewed(): RecentlyViewedItem[] {
   const hydrated = useHydrated();
@@ -57,14 +58,16 @@ export function RecentlyViewedShelf({
   if (shelf.length === 0) return null;
 
   return (
-    <section className={className ?? "mx-auto max-w-6xl px-4 py-16"}>
-      <p className="text-xs uppercase tracking-[0.22em] text-sage">Personalization</p>
-      <h2 className="mt-2 font-serif text-3xl text-balance">Recently viewed</h2>
-      <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-        Saved in this browser only — revisit pieces you opened on product pages.
-      </p>
-      <div className="mt-8">
-        <ProductGrid products={shelf} listId="recently-viewed" listName="Recently viewed" />
+    <section className={cn("page-shell py-9 sm:py-12", className)}>
+      <p className="section-kicker">Recently viewed</p>
+      <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">Continue shopping</h2>
+      <div className="mt-5 sm:mt-6">
+        <ProductGrid
+          products={shelf}
+          listId="recently-viewed"
+          listName="Recently viewed"
+          denser
+        />
       </div>
     </section>
   );

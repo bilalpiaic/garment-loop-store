@@ -45,13 +45,13 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
   return (
     <>
       <div className="bg-[color:var(--olive-deep)] text-cream">
-        <p className="page-shell py-2 text-center text-[11px] tracking-[0.2em] uppercase text-cream/90 sm:text-xs">
+        <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.18em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
           Winter collection now live · Free delivery over PKR 8,000
         </p>
       </div>
       <header className="glass-header sticky top-0 z-40">
-        <div className="page-shell flex h-[4.25rem] items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="page-shell flex h-14 items-center justify-between gap-2 sm:h-[4.25rem] sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
                 render={
@@ -61,48 +61,102 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                 <Menu className="size-5" />
               </SheetTrigger>
               {mobileOpen ? (
-              <SheetContent side="left" className="w-80">
-                <SheetHeader>
-                  <SheetTitle className="font-serif text-2xl font-normal tracking-tight">
-                    GarmentLoop
-                  </SheetTitle>
-                </SheetHeader>
-                <nav className="flex flex-col gap-1 px-4 pb-8">
-                  {nav.map((item) => (
+                <SheetContent
+                  side="left"
+                  className="flex w-[min(100%,20rem)] flex-col border-r border-champagne/30 bg-[color:var(--cream)] p-0 sm:max-w-sm"
+                >
+                  <SheetHeader className="border-b border-border/50 bg-[color:var(--olive-deep)] px-5 py-5 text-left">
+                    <SheetTitle className="font-serif text-2xl font-normal tracking-[0.04em] text-cream">
+                      GarmentLoop
+                    </SheetTitle>
+                    <p className="text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                      Circular wardrobe atelier
+                    </p>
+                  </SheetHeader>
+                  <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
+                    <div className="space-y-0.5">
+                      {nav.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className="nav-link block px-2 py-2.5 text-[15px] text-ink"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                      <Link
+                        href="/collection/winter-collection"
+                        onClick={() => setMobileOpen(false)}
+                        className="mt-1 block border border-olive/25 bg-olive/5 px-3 py-2.5 text-sm font-medium text-olive"
+                      >
+                        Shop winter collection
+                      </Link>
+                    </div>
+                    <p className="mt-6 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                      Categories
+                    </p>
+                    <div className="mt-1.5 space-y-0.5">
+                      {categories.map((category) => (
+                        <Link
+                          key={category.slug}
+                          href={`/category/${category.slug}`}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-2 py-2 text-sm text-foreground/90 hover:text-olive"
+                        >
+                          {category.name}
+                        </Link>
+                      ))}
+                    </div>
+                    <p className="mt-5 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                      Collections
+                    </p>
+                    <div className="mt-1.5 space-y-0.5 pb-4">
+                      {collections.map((collection) => (
+                        <Link
+                          key={collection.slug}
+                          href={`/collection/${collection.slug}`}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-2 py-2 text-sm text-foreground/90 hover:text-olive"
+                        >
+                          {collection.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </nav>
+                  <div className="mt-auto border-t border-border/55 bg-[color:var(--ivory)] px-4 py-3">
+                    <div className="mb-3 flex overflow-hidden border border-border/70 text-[11px] font-medium">
+                      {(["PKR", "USD"] as const).map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => setCurrency(code)}
+                          className={cn(
+                            "flex-1 px-2.5 py-1.5",
+                            currency === code
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {code}
+                        </button>
+                      ))}
+                    </div>
                     <Link
-                      key={item.href}
-                      href={item.href}
+                      href={customerEmail ? "/account" : "/account/login"}
                       onClick={() => setMobileOpen(false)}
-                      className="rounded-md px-2 py-3 text-base"
+                      className="block text-sm font-medium text-olive"
                     >
-                      {item.label}
+                      {customerEmail ? "Account" : "Sign in"}
                     </Link>
-                  ))}
-                  <Link
-                    href={customerEmail ? "/account" : "/account/login"}
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-md px-2 py-3 text-base"
-                  >
-                    {customerEmail ? "Account" : "Sign in"}
-                  </Link>
-                  <p className="mt-4 px-2 text-xs uppercase tracking-widest text-muted-foreground">
-                    Categories
-                  </p>
-                  {categories.map((category) => (
-                    <Link
-                      key={category.slug}
-                      href={`/category/${category.slug}`}
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-md px-2 py-2 text-sm"
-                    >
-                      {category.name}
-                    </Link>
-                  ))}
-                </nav>
-              </SheetContent>
+                  </div>
+                </SheetContent>
               ) : null}
             </Sheet>
-            <Link href="/" className="font-serif text-2xl tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]">
+            <Link
+              href="/"
+              className="font-serif text-[1.35rem] tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]"
+            >
               GarmentLoop
             </Link>
           </div>
@@ -116,12 +170,12 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
               <button type="button" className="nav-link text-foreground/85 hover:text-ink">
                 Categories
               </button>
-              <div className="invisible absolute left-0 top-full z-50 min-w-48 rounded-lg border border-champagne/25 bg-popover p-2 opacity-0 shadow-[0_18px_40px_-24px_rgba(14,22,18,0.45)] transition duration-300 group-hover:visible group-hover:opacity-100">
+              <div className="invisible absolute left-0 top-full z-50 min-w-48 border border-champagne/25 bg-popover p-2 opacity-0 shadow-[0_18px_40px_-24px_rgba(14,22,18,0.45)] transition duration-300 group-hover:visible group-hover:opacity-100">
                 {categories.map((category) => (
                   <Link
                     key={category.slug}
                     href={`/category/${category.slug}`}
-                    className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
+                    className="block px-3 py-2 text-sm hover:bg-muted"
                   >
                     {category.name}
                   </Link>
@@ -130,7 +184,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                   <Link
                     key={collection.slug}
                     href={`/collection/${collection.slug}`}
-                    className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
+                    className="block px-3 py-2 text-sm hover:bg-muted"
                   >
                     {collection.name}
                   </Link>
@@ -138,8 +192,8 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
               </div>
             </div>
           </nav>
-          <div className="flex items-center gap-1">
-            <div className="mr-1 hidden overflow-hidden rounded-full border text-[11px] font-medium sm:flex">
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            <div className="mr-1 hidden overflow-hidden border text-[11px] font-medium sm:flex">
               {(["PKR", "USD"] as const).map((code) => (
                 <button
                   key={code}
@@ -172,7 +226,7 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
             <Link
               href={customerEmail ? "/account" : "/account/login"}
               aria-label={customerEmail ? "Account" : "Sign in"}
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "hidden sm:inline-flex")}
             >
               <User className="size-5" />
             </Link>

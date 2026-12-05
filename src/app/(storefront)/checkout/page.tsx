@@ -16,15 +16,17 @@ export default async function CheckoutPage() {
   const defaultAddress = session?.addresses.find((item) => item.isDefault) ?? session?.addresses[0];
   const stripeEnabled = stripeConfigured();
   return (
-    <div className="page-shell py-12">
+    <div className="page-shell py-6 sm:py-8 lg:py-10">
       <p className="section-kicker">Checkout</p>
-      <h1 className="mt-2 font-serif text-4xl tracking-tight text-balance sm:text-5xl">Place your order</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground leading-relaxed">
+      <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl lg:text-4xl">
+        Place your order
+      </h1>
+      <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
         {session
-          ? "Your account details are filled in. Guest checkout stays available if you sign out."
-          : "Guest checkout — no account required. Choose a shipping rate (live carriers when EasyPost is configured, otherwise zone rates), see tax estimates, and pay with COD, bank transfer, or Stripe (cards, wallets, BNPL when keyed)."}
+          ? "Account details filled in — guest checkout stays available if you sign out."
+          : "Guest checkout · COD in Pakistan · bank transfer or card when available."}
       </p>
-      <div className="mt-10">
+      <div className="mt-6 sm:mt-8">
         <BeginCheckoutTracker />
         <CheckoutForm
           stripeEnabled={stripeEnabled}

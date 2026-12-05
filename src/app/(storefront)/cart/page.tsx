@@ -11,14 +11,14 @@ export const metadata = pageMeta({
 
 export default function CartPage() {
   return (
-    <div className="page-shell grid gap-8 py-8 sm:py-10 lg:grid-cols-[1.4fr_0.75fr] lg:gap-10">
+    <div className="page-shell grid gap-6 py-6 sm:gap-8 sm:py-8 lg:grid-cols-[1.45fr_0.7fr] lg:gap-10 lg:py-10">
       <div>
         <p className="section-kicker">Cart</p>
-        <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">Your bag</h1>
-        <div className="mt-6 border border-border/60 bg-[color:var(--cream)]/40 p-4 sm:p-5">
+        <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl">Your bag</h1>
+        <div className="mt-5 border-t border-border/55 pt-4 sm:mt-6">
           <CartLines />
         </div>
-        <p className="mt-6 text-sm text-muted-foreground">
+        <p className="mt-5 text-xs text-muted-foreground sm:text-sm">
           Need a size check?{" "}
           <Link href="/contact" className="text-olive underline underline-offset-4">
             Message us
@@ -26,7 +26,11 @@ export default function CartPage() {
           before you order.
         </p>
       </div>
-      <div className="h-fit border border-border/60 bg-[color:var(--cream)]/40 lg:sticky lg:top-24">
+      <div className="h-fit border border-border/55 bg-[color:var(--cream)]/50 lg:sticky lg:top-24">
+        <div className="border-b border-champagne/30 bg-[color:var(--olive-deep)] px-4 py-3">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-cream/70">Summary</p>
+          <p className="mt-0.5 font-serif text-lg text-cream">Order total</p>
+        </div>
         <CartSummary />
       </div>
     </div>

@@ -77,14 +77,26 @@ export function CartLines({
 
   if (items.length === 0) {
     return (
-      <div className="px-4 py-12 text-center">
-        <p className="font-serif text-2xl">Your bag is empty</p>
+      <div className="px-4 py-8 text-center sm:py-10">
+        <p className="font-serif text-xl tracking-tight sm:text-2xl">Your bag is empty</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Start with the winter collection — jackets, knits, and layers.
+          Jackets, knits, and winter layers — guest checkout stays open.
         </p>
-        <Button className="mt-6" render={<Link href="/shop" onClick={onNavigate} />}>
-          Shop the floor
-        </Button>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button
+            className="btn-lux h-10 rounded-none bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)] sm:rounded-sm"
+            render={<Link href="/shop" onClick={onNavigate} />}
+          >
+            Shop all
+          </Button>
+          <Button
+            variant="outline"
+            className="btn-lux h-10 rounded-none sm:rounded-sm"
+            render={<Link href="/collection/winter-collection" onClick={onNavigate} />}
+          >
+            Winter collection
+          </Button>
+        </div>
       </div>
     );
   }
@@ -190,9 +202,27 @@ export function CartSummary({
     return null;
   }
 
+  const freeGap = Math.max(0, site.freeShippingThresholdPkr - totals.subtotal);
+  const freeProgress = Math.min(1, totals.subtotal / site.freeShippingThresholdPkr);
+
   return (
     <SheetFooter className="border-t border-border/60">
       <div className="space-y-1.5 text-sm">
+        {freeGap > 0 ? (
+          <div className="mb-2 space-y-1.5">
+            <div className="h-1 overflow-hidden bg-border/60">
+              <div
+                className="h-full bg-champagne transition-[width] duration-500"
+                style={{ width: `${freeProgress * 100}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Add <Price amountPkr={freeGap} /> more for free standard PK delivery
+            </p>
+          </div>
+        ) : (
+          <p className="mb-1 text-[11px] text-olive">Free standard Pakistani delivery unlocked</p>
+        )}
         <div className="flex justify-between">
           <span className="text-muted-foreground">Subtotal</span>
           <span className="font-medium tabular-nums">
@@ -211,19 +241,12 @@ export function CartSummary({
             <Price amountPkr={totals.total} />
           </span>
         </div>
-        {totals.subtotal < site.freeShippingThresholdPkr ? (
-          <p className="pt-1 text-xs text-muted-foreground">
-            Add <Price amountPkr={site.freeShippingThresholdPkr - totals.subtotal} /> more for free
-            standard Pakistani delivery. Express and tax are chosen at checkout.
-          </p>
-        ) : (
-          <p className="pt-1 text-xs text-muted-foreground">
-            Tax and express options are confirmed at checkout.
-          </p>
-        )}
+        <p className="pt-0.5 text-[11px] text-muted-foreground">
+          Tax and express options are confirmed at checkout.
+        </p>
       </div>
       <Button
-        className="btn-lux btn-shimmer h-11 w-full rounded-sm bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)]"
+        className="btn-lux btn-shimmer h-11 w-full rounded-none bg-primary text-primary-foreground hover:bg-[color:var(--olive-jewel)] sm:rounded-sm"
         render={<Link href={checkoutHref} onClick={onNavigate} />}
       >
         Checkout

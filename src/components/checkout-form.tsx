@@ -352,10 +352,15 @@ export function CheckoutForm({
 
   if (items.length === 0) {
     return (
-      <div className="atelier-panel px-6 py-16 text-center">
-        <p className="font-serif text-3xl">Nothing to check out</p>
-        <p className="mt-2 text-sm text-muted-foreground">Add a jacket or knit before placing an order.</p>
-        <Button className="btn-lux mt-6 h-11 px-6" render={<a href="/shop" />}>
+      <div className="border border-border/55 bg-[color:var(--cream)]/35 px-5 py-10 text-center sm:px-8 sm:py-12">
+        <p className="font-serif text-xl tracking-tight sm:text-2xl">Nothing to check out</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+          Add a jacket or knit before placing an order.
+        </p>
+        <Button
+          className="btn-lux mt-6 h-10 rounded-none bg-primary px-5 text-primary-foreground hover:bg-[color:var(--olive-jewel)] sm:rounded-sm"
+          render={<a href="/shop" />}
+        >
           Continue shopping
         </Button>
       </div>
@@ -391,7 +396,7 @@ export function CheckoutForm({
         <section className={cn("space-y-4", step !== 1 && "hidden")}>
           <div>
             <p className="section-kicker">Step 1</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">Contact</h2>
+            <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Contact</h2>
           </div>
           <Field
             label="Full name"
@@ -423,7 +428,7 @@ export function CheckoutForm({
         <section className={cn("space-y-4", step !== 1 && "hidden")}>
           <div>
             <p className="section-kicker">Address</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">Delivery</h2>
+            <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Delivery</h2>
           </div>
           <div className="space-y-2">
             <Label htmlFor="country">Country</Label>
@@ -488,7 +493,7 @@ export function CheckoutForm({
         <section className={cn("space-y-4", step !== 2 && step !== 3 && "hidden")}>
           <div>
             <p className="section-kicker">Step 2</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">Shipping</h2>
+            <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Shipping</h2>
           </div>
           {errors.shippingMethodId ? (
             <p className="text-xs text-destructive">{errors.shippingMethodId}</p>
@@ -537,7 +542,7 @@ export function CheckoutForm({
         <section className={cn("space-y-4", step !== 2 && step !== 3 && "hidden")}>
           <div>
             <p className="section-kicker">Pay</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">Payment</h2>
+            <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Payment</h2>
           </div>
           {errors.paymentMethod ? (
             <p className="text-xs text-destructive">{errors.paymentMethod}</p>
@@ -597,7 +602,7 @@ export function CheckoutForm({
         <section className={cn("atelier-panel space-y-3 p-5 text-sm", step !== 3 && "hidden")}>
           <div>
             <p className="section-kicker">Step 3</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">Review</h2>
+            <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Review</h2>
           </div>
           <p className="text-muted-foreground">
             Confirm shipping ({selectedShipping?.label}) and payment (
@@ -612,7 +617,7 @@ export function CheckoutForm({
       </div>
       <aside className="atelier-panel h-fit rounded-lg p-5 lg:sticky lg:top-24">
         <p className="section-kicker text-champagne">Bag</p>
-        <h2 className="mt-1 font-serif text-2xl tracking-tight">Order summary</h2>
+        <h2 className="mt-1 font-serif text-lg tracking-tight sm:text-xl">Order summary</h2>
         <ul className="mt-4 space-y-3 text-sm">
           {items.map((item) => {
             const match = getVariant(item.variantId, products);
