@@ -5,6 +5,8 @@ import Link from "next/link";
 import { comparePrice, lowestPrice, uniqueColors, type Product } from "@/lib/catalog";
 import { Price } from "@/components/price";
 import { ProductQuickView } from "@/components/product-quick-view";
+import { WishlistButton } from "@/components/wishlist-button";
+import { EmptyCommerce } from "@/components/empty-commerce";
 import { ViewItemListTracker } from "@/components/analytics/view-item-list-tracker";
 import { productToItem, trackSelectItem } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -41,7 +43,7 @@ export function ProductCard({
               className={cn(
                 "object-cover transition duration-500 ease-out",
                 secondary
-                  ? "opacity-100 group-hover:opacity-0"
+                  ? "opacity-100 group-hover:opacity-0 group-active:opacity-0"
                   : "group-hover:scale-[1.03]",
               )}
             />
@@ -52,7 +54,7 @@ export function ProductCard({
               alt={secondary.alt ?? product.title}
               fill
               sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 20vw"
-              className="object-cover opacity-0 transition duration-500 ease-out group-hover:opacity-100"
+              className="object-cover opacity-0 transition duration-500 ease-out group-hover:opacity-100 group-active:opacity-100"
             />
           ) : null}
         </Link>
@@ -70,14 +72,27 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 z-10 hidden sm:block">
-          <ProductQuickView product={product} />
+        <div className="absolute top-1.5 right-1.5 z-10 sm:top-2 sm:right-2">
+          <WishlistButton
+            productId={product.id}
+            variant="ghost"
+            className="size-8 rounded-none border border-border/40 bg-cream/90 text-ink shadow-none hover:bg-cream hover:text-olive sm:size-9"
+          />
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 z-10">
+          <div className="sm:hidden">
+            <ProductQuickView product={product} mobileStrip />
+          </div>
+          <div className="hidden sm:block">
+            <ProductQuickView product={product} />
+          </div>
         </div>
       </div>
 
       <Link
         href={`/product/${product.slug}`}
-        className="mt-2 block space-y-0.5 sm:mt-2.5 sm:space-y-1"
+        className="mt-1.5 block space-y-0.5 sm:mt-2"
         onClick={onSelect}
       >
         <h3 className="line-clamp-2 text-[12px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive sm:text-[13px]">
@@ -93,12 +108,12 @@ export function ProductCard({
                 <span
                   key={item.color}
                   title={item.color}
-                  className="size-2 rounded-full border border-border/70 sm:size-2.5"
+                  className="size-2 rounded-full border border-border/70 transition group-hover:scale-110 sm:size-2.5"
                   style={{ backgroundColor: item.hex }}
                 />
               ))
             ) : (
-              <span className="text-[10px] text-muted-foreground sm:text-[11px]">
+              <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground sm:text-[11px]">
                 {colors.length} colors
               </span>
             )}
@@ -122,15 +137,12 @@ export function ProductGrid({
 }) {
   if (products.length === 0) {
     return (
-      <div className="border border-dashed border-border/70 px-6 py-16 text-center">
-        <p className="font-serif text-2xl">Nothing matches these filters</p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Try clearing size, color, or price to see the full floor.
-        </p>
-        <Link href="/shop" className="mt-4 inline-block text-sm underline underline-offset-4">
-          View all products
-        </Link>
-      </div>
+      <EmptyCommerce
+        title="Nothing matches these filters"
+        description="Clear size, color, or price to see the full floor."
+        ctaHref="/shop"
+        ctaLabel="View all products"
+      />
     );
   }
   return (

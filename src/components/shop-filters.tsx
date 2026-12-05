@@ -154,7 +154,7 @@ export function ShopFilters({
 
   return (
     <div className="lg:contents">
-      <div className="sticky top-[4.25rem] z-20 -mx-3 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-3 backdrop-blur-md sm:-mx-4 sm:px-4 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+      <div className="sticky top-14 z-20 -mx-3 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-3 backdrop-blur-md sm:top-[4.25rem] sm:-mx-4 sm:px-4 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 py-2.5 lg:border-b lg:border-border/55 lg:py-3">
           <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
             {typeof resultCount === "number" ? (
