@@ -55,7 +55,7 @@ export function QuestionModeration({ questions }: { questions: ProductQuestion[]
   return (
     <ul className="space-y-4">
       {questions.map((question) => (
-        <li key={question.id} className="rounded-xl border bg-card p-4">
+        <li key={question.id} className="admin-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="font-medium">{question.body}</p>

@@ -21,7 +21,7 @@ export default async function AdminUsersPage() {
         </p>
       </div>
       <AdminUserForm />
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

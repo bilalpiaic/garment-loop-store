@@ -15,7 +15,7 @@ export default async function AdminCustomersPage() {
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">People</p>
         <h1 className="mt-1 font-serif text-3xl">Customers</h1>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

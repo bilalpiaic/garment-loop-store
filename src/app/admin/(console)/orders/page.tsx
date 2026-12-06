@@ -3,6 +3,7 @@ import { Forbidden, loadAdminPage } from "@/lib/admin-page";
 import { listOrders } from "@/lib/platform";
 import { formatDateTime } from "@/lib/admin-nav";
 import { OrderBulkTable } from "@/components/admin/admin-crud";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 
 export const metadata = { title: "Orders" };
 
@@ -28,17 +29,19 @@ export default async function AdminOrdersPage({
     }));
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Sales</p>
-        <h1 className="mt-1 font-serif text-3xl">Orders</h1>
-      </div>
+      <AdminPageHeader
+        eyebrow="Sales"
+        title="Orders"
+        description="Confirm, pack, and track every storefront order from one desk."
+      />
       <div className="flex flex-wrap gap-2 text-sm">
         {["", "pending", "confirmed", "processing", "packed", "shipped", "delivered", "cancelled", "returned"].map(
           (value) => (
             <Link
               key={value || "all"}
               href={value ? `/admin/orders?status=${value}` : "/admin/orders"}
-              className="rounded-full border px-3 py-1 capitalize"
+              className="admin-chip capitalize"
+              data-active={status === value || (!status && !value) ? "true" : "false"}
             >
               {value || "All"}
             </Link>

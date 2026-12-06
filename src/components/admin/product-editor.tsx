@@ -230,7 +230,7 @@ export function ProductEditor({
             Add variant
           </Button>
         </div>
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="admin-table-wrap">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>

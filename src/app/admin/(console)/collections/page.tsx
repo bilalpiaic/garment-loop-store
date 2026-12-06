@@ -21,7 +21,7 @@ export default async function AdminCollectionsPage() {
       <TaxonomyForm kind="collections" />
       <div className="space-y-6">
         {catalog.collections.map((collection) => (
-          <section key={collection.slug} className="space-y-3 rounded-xl border bg-card p-4">
+          <section key={collection.slug} className="space-y-3 admin-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-serif text-2xl">{collection.name}</h2>

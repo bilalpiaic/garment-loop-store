@@ -26,43 +26,43 @@ export default async function AdminAnalyticsPage() {
         <AnalyticsExportButton />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Paid revenue</p>
           <p className="mt-2 font-serif text-3xl">{formatPkr(metrics.revenueAllTime ?? 0)}</p>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Revenue today</p>
           <p className="mt-2 font-serif text-3xl">{formatPkr(metrics.revenueToday)}</p>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">All orders</p>
           <p className="mt-2 font-serif text-3xl">{metrics.totalOrders}</p>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Customers</p>
           <p className="mt-2 font-serif text-3xl">{metrics.totalCustomers}</p>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Live products</p>
           <p className="mt-2 font-serif text-3xl">{metrics.publishedProducts}</p>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Pending orders</p>
           <p className="mt-2 font-serif text-3xl">{metrics.pendingOrders}</p>
           <Link href="/admin/orders?status=pending" className="mt-2 inline-block text-xs underline">
             Open queue
           </Link>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Open returns</p>
           <p className="mt-2 font-serif text-3xl">{metrics.openReturns ?? 0}</p>
           <Link href="/admin/returns" className="mt-2 inline-block text-xs underline">
             Review RMAs
           </Link>
         </div>
-        <div className="rounded-xl border bg-card p-5">
+        <div className="admin-card p-5">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Pending reviews</p>
           <p className="mt-2 font-serif text-3xl">{metrics.pendingReviews ?? 0}</p>
           <Link href="/admin/reviews" className="mt-2 inline-block text-xs underline">
@@ -71,7 +71,7 @@ export default async function AdminAnalyticsPage() {
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-5">
+        <section className="admin-card p-5">
           <h2 className="font-serif text-2xl">Orders by status</h2>
           {statuses.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">No orders yet.</p>
@@ -86,7 +86,7 @@ export default async function AdminAnalyticsPage() {
             </ul>
           )}
         </section>
-        <section className="rounded-xl border bg-card p-5">
+        <section className="admin-card p-5">
           <h2 className="font-serif text-2xl">Top products</h2>
           {metrics.topProducts.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">Place a few orders to rank the floor.</p>

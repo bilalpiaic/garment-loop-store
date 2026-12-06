@@ -81,7 +81,7 @@ export function CircularQueues({
         ) : (
           <ul className="space-y-4">
             {takeBacks.map((item) => (
-              <li key={item.id} className="rounded-xl border bg-card p-4">
+              <li key={item.id} className="admin-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">{item.id}</p>
@@ -166,7 +166,7 @@ export function CircularQueues({
         ) : (
           <ul className="space-y-4">
             {repairs.map((item) => (
-              <li key={item.id} className="rounded-xl border bg-card p-4">
+              <li key={item.id} className="admin-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">{item.id}</p>
@@ -261,7 +261,7 @@ export function CircularQueues({
         ) : (
           <ul className="space-y-4">
             {subscriptions.map((item) => (
-              <li key={item.id} className="rounded-xl border bg-card p-4">
+              <li key={item.id} className="admin-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">

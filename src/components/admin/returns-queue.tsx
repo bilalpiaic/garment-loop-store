@@ -61,7 +61,7 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
 
   return (
     <div className="space-y-8">
-      <form action={createReturn} className="max-w-xl space-y-3 rounded-xl border bg-card p-5">
+      <form action={createReturn} className="max-w-xl space-y-3 admin-card p-5">
         <h2 className="font-serif text-2xl">Open RMA</h2>
         <div className="space-y-2">
           <Label htmlFor="orderNumber">Order number</Label>
@@ -81,7 +81,7 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
       ) : (
         <ul className="space-y-4">
           {returns.map((item) => (
-            <li key={item.id} className="rounded-xl border bg-card p-4">
+            <li key={item.id} className="admin-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">

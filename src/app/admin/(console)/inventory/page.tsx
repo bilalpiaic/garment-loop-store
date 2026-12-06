@@ -46,7 +46,7 @@ export default async function AdminInventoryPage({
           </Link>
         </div>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

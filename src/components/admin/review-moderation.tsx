@@ -66,7 +66,7 @@ export function ReviewModeration({ reviews }: { reviews: ProductReview[] }) {
   return (
     <ul className="space-y-4">
       {reviews.map((review) => (
-        <li key={review.id} className="rounded-xl border bg-card p-4">
+        <li key={review.id} className="admin-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="font-medium">{review.title}</p>

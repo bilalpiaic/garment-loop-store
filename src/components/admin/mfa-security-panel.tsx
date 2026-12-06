@@ -111,7 +111,7 @@ export function MfaSecurityPanel() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border bg-card p-5">
+      <section className="admin-card p-5">
         <h2 className="font-serif text-2xl">Authenticator (TOTP)</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Owner and admin can enroll an authenticator app. Staff may enroll optionally. When{" "}
@@ -140,7 +140,7 @@ export function MfaSecurityPanel() {
       </section>
 
       {status && !status.mfaEnabled ? (
-        <section className="space-y-4 rounded-xl border bg-card p-5">
+        <section className="space-y-4 admin-card p-5">
           <h3 className="font-serif text-xl">Enroll</h3>
           {!challengeId ? (
             <Button type="button" onClick={begin} disabled={pending}>
@@ -178,7 +178,7 @@ export function MfaSecurityPanel() {
       ) : null}
 
       {status?.mfaEnabled ? (
-        <section className="space-y-4 rounded-xl border bg-card p-5">
+        <section className="space-y-4 admin-card p-5">
           <h3 className="font-serif text-xl">Disable MFA</h3>
           <p className="text-sm text-muted-foreground">
             Enter a current authenticator code. Disabled when policy requires MFA for owner/admin.

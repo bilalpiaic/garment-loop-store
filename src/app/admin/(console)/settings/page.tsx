@@ -22,7 +22,7 @@ export default async function AdminSettingsPage() {
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Store</p>
         <h1 className="mt-1 font-serif text-3xl">Settings</h1>
       </div>
-      <section className="rounded-xl border bg-card p-5 text-sm">
+      <section className="admin-card p-5 text-sm">
         <h2 className="font-serif text-2xl">Integrations</h2>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           <li>
@@ -71,7 +71,7 @@ export default async function AdminSettingsPage() {
           </li>
         </ul>
       </section>
-      <section className="rounded-xl border bg-card p-5 text-sm">
+      <section className="admin-card p-5 text-sm">
         <h2 className="font-serif text-2xl">Warehouses</h2>
         <p className="mt-2 text-muted-foreground">
           Demo locations for multi-warehouse UI. Inventory stock remains a single aggregate
