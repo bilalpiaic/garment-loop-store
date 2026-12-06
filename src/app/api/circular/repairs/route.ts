@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse } from "@/lib/http";
 import {
   createRepairRequest,
+  deleteRepairRequest,
   getCustomerSession,
   getRepairById,
   listRepairs,
@@ -123,6 +124,18 @@ export async function PATCH(request: Request) {
       session.user.id,
     );
     return NextResponse.json({ repair });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await requireAdmin("orders.manage");
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+    await deleteRepairRequest(id, session.user.id);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
   }

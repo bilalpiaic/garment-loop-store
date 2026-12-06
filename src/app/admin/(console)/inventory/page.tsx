@@ -76,6 +76,7 @@ export default async function AdminInventoryPage({
                 <td className="px-4 py-3">
                   <InventoryAdjust
                     variantId={item.variantId}
+                    currentStock={item.stock}
                     warehouses={warehouses}
                     defaultWarehouseId={primaryId}
                   />

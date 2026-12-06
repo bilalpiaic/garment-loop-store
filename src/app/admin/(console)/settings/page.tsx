@@ -71,30 +71,7 @@ export default async function AdminSettingsPage() {
           </li>
         </ul>
       </section>
-      <section className="admin-card p-5 text-sm">
-        <h2 className="font-serif text-2xl">Warehouses</h2>
-        <p className="mt-2 text-muted-foreground">
-          Demo locations for multi-warehouse UI. Inventory stock remains a single aggregate
-          balance; 3PL APIs are not wired.
-        </p>
-        <ul className="mt-4 space-y-2">
-          {warehouses.map((warehouse, index) => (
-            <li key={warehouse.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-medium text-foreground">{warehouse.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{warehouse.id}</span>
-              {warehouse.city || warehouse.country ? (
-                <span className="text-muted-foreground">
-                  {[warehouse.city, warehouse.country].filter(Boolean).join(", ")}
-                </span>
-              ) : null}
-              {index === 0 ? (
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">Primary</span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <SettingsForm settings={settings} />
+      <SettingsForm settings={{ ...settings, warehouses }} />
     </div>
   );
 }

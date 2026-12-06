@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse } from "@/lib/http";
 import {
   createTakeBackRequest,
+  deleteTakeBackRequest,
   getCustomerSession,
   getTakeBackById,
   listTakeBacks,
@@ -123,6 +124,18 @@ export async function PATCH(request: Request) {
       session.user.id,
     );
     return NextResponse.json({ takeBack });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await requireAdmin("orders.manage");
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+    await deleteTakeBackRequest(id, session.user.id);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
   }

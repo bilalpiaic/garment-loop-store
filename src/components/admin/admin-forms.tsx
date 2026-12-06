@@ -31,6 +31,7 @@ export function TaxonomyForm({
       slug: String(formData.get("slug") ?? "") || slugify(name),
       description: String(formData.get("description") ?? ""),
       image: String(formData.get("image") ?? ""),
+      ...(item?.slug ? { previousSlug: item.slug } : {}),
     };
     try {
       const response = await fetch(`/api/admin/${kind}`, {
@@ -43,7 +44,7 @@ export function TaxonomyForm({
         toast.error(data.error ?? "Could not save.");
         return;
       }
-      toast.success("Saved.");
+      toast.success(item ? "Updated." : "Created.");
       router.refresh();
     } finally {
       setPending(false);
@@ -63,6 +64,12 @@ export function TaxonomyForm({
       <Field label="Description">
         <Input name="description" defaultValue={item?.description} className="h-10" required />
       </Field>
+      {item ? (
+        <p className="text-xs text-muted-foreground md:col-span-2">
+          Changing the slug renames this {kind === "categories" ? "category" : "collection"} and
+          updates product references.
+        </p>
+      ) : null}
       <div className="md:col-span-2">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : item ? "Update" : "Create"}
@@ -95,16 +102,19 @@ export function DeleteTaxonomyButton({ kind, slug }: { kind: "categories" | "col
 
 export function InventoryAdjust({
   variantId,
+  currentStock,
   warehouses = [],
   defaultWarehouseId,
 }: {
   variantId: string;
+  currentStock?: number;
   warehouses?: { id: string; name: string }[];
   defaultWarehouseId?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [qty, setQty] = useState(1);
+  const [setTo, setSetTo] = useState(currentStock ?? 0);
   const [reason, setReason] = useState("Manual adjustment");
   const [warehouseId, setWarehouseId] = useState(
     defaultWarehouseId ?? warehouses[0]?.id ?? "",
@@ -133,6 +143,29 @@ export function InventoryAdjust({
       setPending(false);
     }
   }
+  async function applyAbsolute() {
+    setPending(true);
+    try {
+      const response = await fetch("/api/admin/inventory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          variantId,
+          setStock: Math.max(0, Math.floor(setTo)),
+          reason: reason.trim() || "Set absolute stock",
+          ...(warehouseId ? { warehouseId } : {}),
+        }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) toast.error(data.error ?? "Could not set stock.");
+      else {
+        toast.success(`Stock set to ${Math.max(0, Math.floor(setTo))}.`);
+        router.refresh();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <div className="flex flex-wrap items-center gap-1">
       {warehouses.length > 0 ? (
@@ -155,6 +188,7 @@ export function InventoryAdjust({
         value={qty}
         onChange={(event) => setQty(Math.max(1, Number(event.target.value) || 1))}
         className="h-8 w-16"
+        aria-label="Delta quantity"
       />
       <Input
         value={reason}
@@ -167,6 +201,18 @@ export function InventoryAdjust({
       </Button>
       <Button size="xs" variant="outline" disabled={pending} onClick={() => apply(1)}>
         +
+      </Button>
+      <Input
+        type="number"
+        min={0}
+        value={setTo}
+        onChange={(event) => setSetTo(Math.max(0, Number(event.target.value) || 0))}
+        className="h-8 w-16"
+        aria-label="Absolute stock"
+        title="Set absolute stock"
+      />
+      <Button size="xs" variant="outline" disabled={pending} onClick={applyAbsolute}>
+        Set
       </Button>
     </div>
   );
@@ -297,7 +343,12 @@ export function DiscountForm({ discount }: { discount?: Discount }) {
           value: Number(formData.get("value")),
           minOrderPkr: formData.get("minOrderPkr") ? Number(formData.get("minOrderPkr")) : undefined,
           usageLimit: formData.get("usageLimit") ? Number(formData.get("usageLimit")) : undefined,
-          expiresAt: String(formData.get("expiresAt") ?? "") || undefined,
+          expiresAt: (() => {
+            const raw = String(formData.get("expiresAt") ?? "").trim();
+            if (!raw) return undefined;
+            const parsed = new Date(raw);
+            return Number.isNaN(parsed.getTime()) ? raw : parsed.toISOString();
+          })(),
           active: formData.get("active") === "on",
         }),
       });
@@ -333,6 +384,14 @@ export function DiscountForm({ discount }: { discount?: Discount }) {
       </Field>
       <Field label="Usage limit">
         <Input name="usageLimit" type="number" defaultValue={discount?.usageLimit} className="h-10" />
+      </Field>
+      <Field label="Expires at">
+        <Input
+          name="expiresAt"
+          type="datetime-local"
+          defaultValue={discount?.expiresAt ? discount.expiresAt.slice(0, 16) : ""}
+          className="h-10"
+        />
       </Field>
       <label className="flex items-center gap-2 text-sm md:col-span-2">
         <input type="checkbox" name="active" defaultChecked={discount?.active ?? true} />
@@ -413,13 +472,27 @@ export function SettingsForm({
     internationalShippingPkr: number;
     usdRate: number;
     lowStockThreshold: number;
+    warehouses?: { id: string; name: string; city?: string; country?: string }[];
   };
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [warehouses, setWarehouses] = useState(
+    settings.warehouses?.length
+      ? settings.warehouses
+      : [{ id: "lahore-main", name: "Lahore Main", city: "Lahore", country: "PK" }],
+  );
   async function onSubmit(formData: FormData) {
     setPending(true);
     try {
+      const cleaned = warehouses
+        .map((warehouse) => ({
+          id: warehouse.id.trim(),
+          name: warehouse.name.trim(),
+          city: warehouse.city?.trim() || undefined,
+          country: warehouse.country?.trim() || undefined,
+        }))
+        .filter((warehouse) => warehouse.id && warehouse.name);
       const response = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -433,6 +506,7 @@ export function SettingsForm({
           internationalShippingPkr: Number(formData.get("internationalShippingPkr")),
           usdRate: Number(formData.get("usdRate")),
           lowStockThreshold: Number(formData.get("lowStockThreshold")),
+          warehouses: cleaned,
         }),
       });
       const data = (await response.json()) as { error?: string };
@@ -474,6 +548,84 @@ export function SettingsForm({
       <Field label="Low-stock threshold">
         <Input name="lowStockThreshold" type="number" defaultValue={settings.lowStockThreshold} className="h-10" />
       </Field>
+      <div className="space-y-3 md:col-span-2">
+        <div className="flex items-center justify-between gap-3">
+          <Label>Warehouses</Label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setWarehouses((current) => [
+                ...current,
+                { id: `wh-${current.length + 1}`, name: "New warehouse", city: "", country: "PK" },
+              ])
+            }
+          >
+            Add warehouse
+          </Button>
+        </div>
+        <div className="space-y-2">
+          {warehouses.map((warehouse, index) => (
+            <div key={`${warehouse.id}-${index}`} className="grid gap-2 rounded-lg border p-3 md:grid-cols-5">
+              <Input
+                value={warehouse.id}
+                onChange={(event) =>
+                  setWarehouses((current) =>
+                    current.map((item, i) => (i === index ? { ...item, id: event.target.value } : item)),
+                  )
+                }
+                className="h-9"
+                placeholder="id"
+              />
+              <Input
+                value={warehouse.name}
+                onChange={(event) =>
+                  setWarehouses((current) =>
+                    current.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)),
+                  )
+                }
+                className="h-9"
+                placeholder="Name"
+              />
+              <Input
+                value={warehouse.city ?? ""}
+                onChange={(event) =>
+                  setWarehouses((current) =>
+                    current.map((item, i) => (i === index ? { ...item, city: event.target.value } : item)),
+                  )
+                }
+                className="h-9"
+                placeholder="City"
+              />
+              <Input
+                value={warehouse.country ?? ""}
+                onChange={(event) =>
+                  setWarehouses((current) =>
+                    current.map((item, i) =>
+                      i === index ? { ...item, country: event.target.value } : item,
+                    ),
+                  )
+                }
+                className="h-9"
+                placeholder="Country"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={warehouses.length <= 1}
+                onClick={() => setWarehouses((current) => current.filter((_, i) => i !== index))}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Inventory remains a single aggregate balance; warehouse labels are for ops context.
+        </p>
+      </div>
       <div className="md:col-span-2">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save settings"}

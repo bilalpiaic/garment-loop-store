@@ -33,6 +33,7 @@ export async function PUT(request: Request) {
     const parsed = z
       .object({
         slug: z.string().min(1).optional(),
+        previousSlug: z.string().min(1).optional(),
         title: z.string().min(1),
         excerpt: z.string().min(1),
         body: z.string().min(1),
@@ -45,6 +46,7 @@ export async function PUT(request: Request) {
     const page = await saveContentPage(
       {
         slug,
+        previousSlug: parsed.data.previousSlug,
         title: parsed.data.title,
         excerpt: parsed.data.excerpt,
         body: parsed.data.body,

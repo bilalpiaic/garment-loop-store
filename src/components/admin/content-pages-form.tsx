@@ -27,7 +27,8 @@ export function ContentPagesForm({ pages }: { pages: ContentPage[] }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug: creating ? slugInput || undefined : selected,
+          slug: creating ? slugInput || undefined : slugInput || selected,
+          previousSlug: creating ? undefined : selected,
           title,
           excerpt,
           body,
@@ -110,26 +111,23 @@ export function ContentPagesForm({ pages }: { pages: ContentPage[] }) {
         action={onSubmit}
         className="space-y-4 admin-card p-5"
       >
-        {creating ? (
-          <div className="space-y-2">
-            <Label htmlFor="slug">Slug</Label>
-            <Input
-              id="slug"
-              name="slug"
-              className="h-10"
-              placeholder="about"
-              pattern="[a-z0-9\\-]+"
-              title="Lowercase letters, numbers, and hyphens"
-            />
-            <p className="text-xs text-muted-foreground">
-              Optional — derived from the title when blank. Stored in MySQL platform state.
-            </p>
-          </div>
-        ) : (
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            /{current?.slug}
+        <div className="space-y-2">
+          <Label htmlFor="slug">Slug</Label>
+          <Input
+            id="slug"
+            name="slug"
+            className="h-10"
+            defaultValue={creating ? "" : current?.slug}
+            placeholder="about"
+            pattern="[a-z0-9\\-]+"
+            title="Lowercase letters, numbers, and hyphens"
+          />
+          <p className="text-xs text-muted-foreground">
+            {creating
+              ? "Optional — derived from the title when blank."
+              : "Changing the slug renames this page URL."}
           </p>
-        )}
+        </div>
         <div className="space-y-2">
           <Label htmlFor="title">Title</Label>
           <Input

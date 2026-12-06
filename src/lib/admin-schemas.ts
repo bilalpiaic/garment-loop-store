@@ -37,6 +37,8 @@ export const categorySchema = z.object({
   name: z.string().trim().min(2),
   description: z.string().trim().min(4),
   image: z.string().url(),
+  /** When set, rename this slug and migrate product references. */
+  previousSlug: z.string().min(1).optional(),
 });
 
 export const collectionSchema = categorySchema;
@@ -53,12 +55,23 @@ export const discountSchema = z.object({
   active: z.boolean(),
 });
 
-export const inventorySchema = z.object({
-  variantId: z.string().min(1),
-  change: z.number().int().refine((value) => value !== 0, "Change cannot be zero."),
-  reason: z.string().trim().optional(),
-  warehouseId: z.string().trim().min(1).optional(),
-});
+export const inventorySchema = z
+  .object({
+    variantId: z.string().min(1),
+    change: z.number().int().optional(),
+    setStock: z.number().int().min(0).optional(),
+    reason: z.string().trim().optional(),
+    warehouseId: z.string().trim().min(1).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.setStock === undefined && (value.change === undefined || value.change === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide a non-zero change or an absolute stock value.",
+        path: ["change"],
+      });
+    }
+  });
 
 export const orderPatchSchema = z.object({
   status: z
@@ -91,7 +104,8 @@ export const adminUserSchema = z.object({
 export const customerPatchSchema = z.object({
   id: z.string().min(1),
   fullName: z.string().trim().min(2).optional(),
-  phone: z.string().trim().min(6).optional(),
+  email: z.string().trim().email().optional(),
+  phone: z.string().trim().min(6).optional().or(z.literal("")),
   notes: z.string().trim().max(2000).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
 });
@@ -120,16 +134,24 @@ export const collectionAssignSchema = z.object({
   productIds: z.array(z.string().min(1)),
 });
 
+export const warehouseSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(2),
+  city: z.string().trim().optional(),
+  country: z.string().trim().optional(),
+});
+
 export const settingsSchema = z.object({
   storeName: z.string().trim().min(2).optional(),
   supportEmail: z.string().trim().email().optional(),
-  supportPhone: z.string().trim().min(6).optional(),
-  whatsapp: z.string().trim().min(8).optional(),
+  supportPhone: z.string().trim().min(6).optional().or(z.literal("")),
+  whatsapp: z.string().trim().min(8).optional().or(z.literal("")),
   freeShippingThresholdPkr: z.number().int().min(0).optional(),
   domesticShippingPkr: z.number().int().min(0).optional(),
   internationalShippingPkr: z.number().int().min(0).optional(),
   usdRate: z.number().positive().optional(),
   lowStockThreshold: z.number().int().min(0).optional(),
+  warehouses: z.array(warehouseSchema).max(20).optional(),
 });
 
 export const addressSchema = z.object({
@@ -140,5 +162,10 @@ export const addressSchema = z.object({
   city: z.string().trim().min(2),
   area: z.string().trim().min(2),
   address: z.string().trim().min(8),
+  postalCode: z.string().trim().max(20).optional(),
   isDefault: z.boolean().optional(),
+});
+
+export const adminAddressSchema = addressSchema.extend({
+  customerId: z.string().min(1),
 });

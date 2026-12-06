@@ -67,6 +67,23 @@ export function CircularQueues({
     }
   }
 
+  async function remove(path: string, id: string, key: string) {
+    if (!window.confirm("Delete this record permanently?")) return;
+    setPending(key);
+    try {
+      const response = await fetch(`${path}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        toast.error(data.error ?? "Delete failed.");
+        return;
+      }
+      toast.success("Deleted");
+      router.refresh();
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <div className="space-y-12">
       <section className="space-y-4">
@@ -76,6 +93,66 @@ export function CircularQueues({
             Schedule pickup, set credit estimates, and close the loop.
           </p>
         </div>
+        <form
+          className="grid gap-3 admin-card p-4 md:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void (async () => {
+              setPending("tb-create");
+              try {
+                const response = await fetch("/api/circular/take-backs", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    customerName: String(form.get("customerName") ?? ""),
+                    customerEmail: String(form.get("customerEmail") ?? ""),
+                    phone: String(form.get("phone") ?? "") || undefined,
+                    address: String(form.get("address") ?? "") || undefined,
+                    city: String(form.get("city") ?? "") || undefined,
+                    items: [
+                      {
+                        description: String(form.get("description") ?? ""),
+                        condition: String(form.get("condition") ?? "good"),
+                        quantity: Number(form.get("quantity") ?? 1),
+                      },
+                    ],
+                  }),
+                });
+                const data = (await response.json()) as { error?: string };
+                if (!response.ok) toast.error(data.error ?? "Could not create take-back.");
+                else {
+                  toast.success("Take-back created");
+                  event.currentTarget.reset();
+                  router.refresh();
+                }
+              } finally {
+                setPending(null);
+              }
+            })();
+          }}
+        >
+          <Input name="customerName" className="h-9" placeholder="Customer name" required />
+          <Input name="customerEmail" type="email" className="h-9" placeholder="Email" required />
+          <Input name="phone" className="h-9" placeholder="Phone" />
+          <Input name="city" className="h-9" placeholder="City" />
+          <Input name="address" className="h-9 md:col-span-2" placeholder="Pickup address" />
+          <Input name="description" className="h-9" placeholder="Garment description" required />
+          <div className="flex gap-2">
+            <select name="condition" defaultValue="good" className="h-9 flex-1 rounded-md border px-2 text-sm">
+              <option value="good">Good</option>
+              <option value="fair">Fair</option>
+              <option value="worn">Worn</option>
+              <option value="damaged">Damaged</option>
+            </select>
+            <Input name="quantity" type="number" min={1} defaultValue={1} className="h-9 w-20" />
+          </div>
+          <div className="md:col-span-2">
+            <Button type="submit" size="sm" disabled={pending === "tb-create"}>
+              {pending === "tb-create" ? "Creating…" : "Create take-back"}
+            </Button>
+          </div>
+        </form>
         {takeBacks.length === 0 ? (
           <p className="text-sm text-muted-foreground">No take-back requests yet.</p>
         ) : (
@@ -149,6 +226,15 @@ export function CircularQueues({
                       Set credit
                     </Button>
                   </form>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending === `tb-del-${item.id}`}
+                    onClick={() => remove("/api/circular/take-backs", item.id, `tb-del-${item.id}`)}
+                  >
+                    Delete
+                  </Button>
                 </div>
               </li>
             ))}
@@ -161,6 +247,56 @@ export function CircularQueues({
           <h2 className="font-serif text-2xl">Repairs</h2>
           <p className="text-sm text-muted-foreground">Quote, schedule, and mark atelier progress.</p>
         </div>
+        <form
+          className="grid gap-3 admin-card p-4 md:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void (async () => {
+              setPending("rp-create");
+              try {
+                const response = await fetch("/api/circular/repairs", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    customerName: String(form.get("customerName") ?? ""),
+                    customerEmail: String(form.get("customerEmail") ?? ""),
+                    phone: String(form.get("phone") ?? "") || undefined,
+                    garmentDescription: String(form.get("garmentDescription") ?? ""),
+                    issue: String(form.get("issue") ?? ""),
+                    preferredDate: String(form.get("preferredDate") ?? "") || undefined,
+                  }),
+                });
+                const data = (await response.json()) as { error?: string };
+                if (!response.ok) toast.error(data.error ?? "Could not create repair.");
+                else {
+                  toast.success("Repair created");
+                  event.currentTarget.reset();
+                  router.refresh();
+                }
+              } finally {
+                setPending(null);
+              }
+            })();
+          }}
+        >
+          <Input name="customerName" className="h-9" placeholder="Customer name" required />
+          <Input name="customerEmail" type="email" className="h-9" placeholder="Email" required />
+          <Input name="phone" className="h-9" placeholder="Phone" />
+          <Input name="preferredDate" type="date" className="h-9" />
+          <Input
+            name="garmentDescription"
+            className="h-9 md:col-span-2"
+            placeholder="Garment description"
+            required
+          />
+          <Input name="issue" className="h-9 md:col-span-2" placeholder="Issue" required />
+          <div className="md:col-span-2">
+            <Button type="submit" size="sm" disabled={pending === "rp-create"}>
+              {pending === "rp-create" ? "Creating…" : "Create repair"}
+            </Button>
+          </div>
+        </form>
         {repairs.length === 0 ? (
           <p className="text-sm text-muted-foreground">No repair requests yet.</p>
         ) : (
@@ -242,6 +378,15 @@ export function CircularQueues({
                       Save quote
                     </Button>
                   </form>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending === `rp-del-${item.id}`}
+                    onClick={() => remove("/api/circular/repairs", item.id, `rp-del-${item.id}`)}
+                  >
+                    Delete
+                  </Button>
                 </div>
               </li>
             ))}
@@ -256,6 +401,50 @@ export function CircularQueues({
             Care / Repair+ / Recycle Loop memberships (Stripe or mock).
           </p>
         </div>
+        <form
+          className="grid gap-3 admin-card p-4 md:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void (async () => {
+              setPending("sub-create");
+              try {
+                const response = await fetch("/api/circular/subscriptions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    customerName: String(form.get("customerName") ?? ""),
+                    customerEmail: String(form.get("customerEmail") ?? ""),
+                    planId: String(form.get("planId") ?? ""),
+                    mock: true,
+                  }),
+                });
+                const data = (await response.json()) as { error?: string };
+                if (!response.ok) toast.error(data.error ?? "Could not create subscription.");
+                else {
+                  toast.success("Subscription created");
+                  event.currentTarget.reset();
+                  router.refresh();
+                }
+              } finally {
+                setPending(null);
+              }
+            })();
+          }}
+        >
+          <Input name="customerName" className="h-9" placeholder="Customer name" required />
+          <Input name="customerEmail" type="email" className="h-9" placeholder="Email" required />
+          <select name="planId" defaultValue="care" className="h-9 rounded-md border px-2 text-sm md:col-span-2">
+            <option value="care">Care</option>
+            <option value="repair_plus">Repair+</option>
+            <option value="recycle_loop">Recycle Loop</option>
+          </select>
+          <div className="md:col-span-2">
+            <Button type="submit" size="sm" disabled={pending === "sub-create"}>
+              {pending === "sub-create" ? "Creating…" : "Create mock subscription"}
+            </Button>
+          </div>
+        </form>
         {subscriptions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No circular subscriptions yet.</p>
         ) : (
@@ -277,26 +466,39 @@ export function CircularQueues({
                     {item.status}
                   </Badge>
                 </div>
-                <div className="mt-4 space-y-1">
-                  <Label className="text-xs">Status</Label>
-                  <select
-                    className="flex h-9 rounded-lg border border-input bg-background px-2 text-sm"
-                    defaultValue={item.status}
-                    onChange={(event) =>
-                      void patch(
-                        "/api/circular/subscriptions",
-                        { id: item.id, status: event.target.value },
-                        `sub-${item.id}`,
-                      )
+                <div className="mt-4 flex flex-wrap items-end gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Status</Label>
+                    <select
+                      className="flex h-9 rounded-lg border border-input bg-background px-2 text-sm"
+                      defaultValue={item.status}
+                      onChange={(event) =>
+                        void patch(
+                          "/api/circular/subscriptions",
+                          { id: item.id, status: event.target.value },
+                          `sub-${item.id}`,
+                        )
+                      }
+                      disabled={pending === `sub-${item.id}`}
+                    >
+                      {SUB_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending === `sub-del-${item.id}`}
+                    onClick={() =>
+                      remove("/api/circular/subscriptions", item.id, `sub-del-${item.id}`)
                     }
-                    disabled={pending === `sub-${item.id}`}
                   >
-                    {SUB_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
+                    Delete
+                  </Button>
                 </div>
               </li>
             ))}

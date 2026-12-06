@@ -11,6 +11,60 @@ import { Badge } from "@/components/ui/badge";
 import type { ReturnRequest } from "@/lib/commerce-types";
 import { formatDateTime } from "@/lib/admin-nav";
 
+function ReturnActions({
+  item,
+  pending,
+  onAct,
+}: {
+  item: ReturnRequest;
+  pending: boolean;
+  onAct: (action: "approve" | "reject" | "restock" | "refund", adminNote?: string) => void;
+}) {
+  const [adminNote, setAdminNote] = useState(item.adminNote ?? "");
+  return (
+    <div className="mt-4 space-y-2">
+      <Textarea
+        rows={2}
+        value={adminNote}
+        onChange={(event) => setAdminNote(event.target.value)}
+        placeholder="Admin note (optional)"
+      />
+      <div className="flex flex-wrap gap-2">
+        {item.status === "requested" ? (
+          <>
+            <Button size="sm" disabled={pending} onClick={() => onAct("approve", adminNote)}>
+              Approve + restock
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => onAct("reject", adminNote)}
+            >
+              Reject
+            </Button>
+          </>
+        ) : null}
+        {item.status === "approved" || item.status === "received" ? (
+          <Button size="sm" disabled={pending} onClick={() => onAct("restock", adminNote)}>
+            Restock inventory
+          </Button>
+        ) : null}
+        {item.status === "restocked" || item.status === "approved" ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => onAct("refund", adminNote)}
+          >
+            Mark refunded
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -24,6 +78,8 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
         body: JSON.stringify({
           orderNumber: String(formData.get("orderNumber") ?? "").trim(),
           reason: String(formData.get("reason") ?? "").trim(),
+          reasonCode: String(formData.get("reasonCode") ?? "") || undefined,
+          type: String(formData.get("type") ?? "") || undefined,
         }),
       });
       const data = (await response.json()) as { error?: string };
@@ -38,12 +94,16 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
     }
   }
 
-  async function act(id: string, action: "approve" | "reject" | "restock" | "refund") {
+  async function act(
+    id: string,
+    action: "approve" | "reject" | "restock" | "refund",
+    adminNote?: string,
+  ) {
     const target = returns.find((item) => item.id === id);
     const response = await fetch("/api/returns", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, action }),
+      body: JSON.stringify({ id, action, adminNote: adminNote || undefined }),
     });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) {
@@ -66,6 +126,27 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
         <div className="space-y-2">
           <Label htmlFor="orderNumber">Order number</Label>
           <Input id="orderNumber" name="orderNumber" className="h-10" placeholder="GL-0001" required />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="type">Type</Label>
+            <select id="type" name="type" defaultValue="return" className="h-10 w-full rounded-lg border px-3 text-sm">
+              <option value="return">Return</option>
+              <option value="exchange">Exchange</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="reasonCode">Reason code</Label>
+            <select id="reasonCode" name="reasonCode" defaultValue="other" className="h-10 w-full rounded-lg border px-3 text-sm">
+              <option value="size_fit">Size / fit</option>
+              <option value="damaged">Damaged</option>
+              <option value="wrong_item">Wrong item</option>
+              <option value="changed_mind">Changed mind</option>
+              <option value="quality">Quality</option>
+              <option value="exchange">Exchange</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="reason">Reason</Label>
@@ -99,6 +180,11 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
                 </Badge>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">{item.reason}</p>
+              {item.adminNote ? (
+                <p className="mt-2 text-sm">
+                  <span className="font-medium">Admin note:</span> {item.adminNote}
+                </p>
+              ) : null}
               <ul className="mt-2 text-sm">
                 {item.items.map((line) => (
                   <li key={line.variantId}>
@@ -106,28 +192,11 @@ export function ReturnsQueue({ returns }: { returns: ReturnRequest[] }) {
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {item.status === "requested" ? (
-                  <>
-                    <Button size="sm" onClick={() => act(item.id, "approve")}>
-                      Approve + restock
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => act(item.id, "reject")}>
-                      Reject
-                    </Button>
-                  </>
-                ) : null}
-                {item.status === "approved" || item.status === "received" ? (
-                  <Button size="sm" onClick={() => act(item.id, "restock")}>
-                    Restock inventory
-                  </Button>
-                ) : null}
-                {item.status === "restocked" || item.status === "approved" ? (
-                  <Button size="sm" variant="outline" onClick={() => act(item.id, "refund")}>
-                    Mark refunded
-                  </Button>
-                ) : null}
-              </div>
+              <ReturnActions
+                item={item}
+                pending={pending}
+                onAct={(action, adminNote) => act(item.id, action, adminNote)}
+              />
             </li>
           ))}
         </ul>
