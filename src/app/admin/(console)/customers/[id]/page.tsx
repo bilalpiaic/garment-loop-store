@@ -23,7 +23,7 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
         <p className="text-sm text-muted-foreground">{detail.customer.email}</p>
       </div>
       <CustomerProfileForm customer={detail.customer} canEdit={canEdit} />
-      <section className="rounded-xl border bg-card p-5">
+      <section className="admin-card p-5">
         <h2 className="font-serif text-2xl">Addresses</h2>
         {detail.addresses.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No saved addresses yet.</p>
@@ -38,7 +38,7 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
           </ul>
         )}
       </section>
-      <section className="rounded-xl border bg-card p-5">
+      <section className="admin-card p-5">
         <h2 className="font-serif text-2xl">Orders</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {detail.orders.map((order) => (

@@ -3,6 +3,7 @@ import { Forbidden, loadAdminPage } from "@/lib/admin-page";
 import { getAdminCatalog } from "@/lib/platform";
 import { Button } from "@/components/ui/button";
 import { ProductBulkTable } from "@/components/admin/admin-crud";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 
 export const metadata = { title: "Products" };
 
@@ -29,26 +30,26 @@ export default async function AdminProductsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Catalog</p>
-          <h1 className="mt-1 font-serif text-3xl">Products</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/admin/products/import" />}>
-            CSV import
-          </Button>
-          <Button nativeButton={false} render={<Link href="/admin/products/new" />}>
-            New product
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        eyebrow="Catalog"
+        title="Products"
+        actions={
+          <>
+            <Button variant="outline" nativeButton={false} render={<Link href="/admin/products/import" />}>
+              CSV import
+            </Button>
+            <Button className="btn-lux" nativeButton={false} render={<Link href="/admin/products/new" />}>
+              New product
+            </Button>
+          </>
+        }
+      />
       <div className="flex flex-wrap gap-2 text-sm">
         {["", "published", "draft", "archived"].map((value) => (
           <Link
             key={value || "all"}
             href={value ? `/admin/products?status=${value}` : "/admin/products"}
-            className="rounded-full border px-3 py-1 capitalize"
+            className="admin-chip capitalize" data-active={status === value || (!status && !value) ? "true" : "false"}
           >
             {value || "All"}
           </Link>

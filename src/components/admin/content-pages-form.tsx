@@ -108,7 +108,7 @@ export function ContentPagesForm({ pages }: { pages: ContentPage[] }) {
       <form
         key={creating ? "new" : current?.slug ?? "empty"}
         action={onSubmit}
-        className="space-y-4 rounded-xl border bg-card p-5"
+        className="space-y-4 admin-card p-5"
       >
         {creating ? (
           <div className="space-y-2">

@@ -56,7 +56,7 @@ export function AuditLogTable({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-4">
+      <div className="grid gap-3 admin-card p-4 md:grid-cols-4">
         <Input placeholder="Action contains…" value={action} onChange={(e) => setAction(e.target.value)} />
         <Input placeholder="Actor email…" value={actor} onChange={(e) => setActor(e.target.value)} />
         <Input placeholder="Entity…" value={entity} onChange={(e) => setEntity(e.target.value)} />
@@ -68,7 +68,7 @@ export function AuditLogTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

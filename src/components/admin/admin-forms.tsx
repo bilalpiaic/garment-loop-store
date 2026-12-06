@@ -50,7 +50,7 @@ export function TaxonomyForm({
     }
   }
   return (
-    <form action={onSubmit} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2">
+    <form action={onSubmit} className="grid gap-3 admin-card p-4 md:grid-cols-2">
       <Field label="Name">
         <Input name="name" defaultValue={item?.name} className="h-10" required />
       </Field>
@@ -200,7 +200,7 @@ export function OrderStatusForm({ order }: { order: Order }) {
     }
   }
   return (
-    <form action={onSubmit} className="space-y-3 rounded-xl border bg-card p-4">
+    <form action={onSubmit} className="space-y-3 admin-card p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Fulfillment">
           <select name="status" defaultValue={order.status} className="h-10 w-full rounded-lg border px-3 text-sm">
@@ -312,7 +312,7 @@ export function DiscountForm({ discount }: { discount?: Discount }) {
     }
   }
   return (
-    <form action={onSubmit} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2">
+    <form action={onSubmit} className="grid gap-3 admin-card p-4 md:grid-cols-2">
       <Field label="Code">
         <Input name="code" defaultValue={discount?.code} className="h-10" required />
       </Field>
@@ -374,7 +374,7 @@ export function AdminUserForm() {
     }
   }
   return (
-    <form action={onSubmit} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2">
+    <form action={onSubmit} className="grid gap-3 admin-card p-4 md:grid-cols-2">
       <Field label="Name">
         <Input name="name" className="h-10" required />
       </Field>

@@ -89,7 +89,7 @@ export function ProductBulkTable({
         </Button>
         <span className="text-xs text-muted-foreground">{selected.length} selected</span>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -206,7 +206,7 @@ export function OrderBulkTable({
         </Button>
         <span className="text-xs text-muted-foreground">{selected.length} selected</span>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -300,7 +300,7 @@ export function CollectionAssignForm({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-4">
+    <div className="space-y-3 admin-card p-4">
       <p className="text-sm font-medium">Assign products · {count} selected</p>
       <div className="max-h-56 space-y-2 overflow-y-auto text-sm">
         {products.map((product) => (
@@ -522,7 +522,7 @@ export function CustomerProfileForm({
   const [pending, setPending] = useState(false);
   if (!canEdit) {
     return (
-      <div className="rounded-xl border bg-card p-5 text-sm">
+      <div className="admin-card p-5 text-sm">
         <p>
           <span className="text-muted-foreground">Notes:</span> {customer.notes || "—"}
         </p>
@@ -562,7 +562,7 @@ export function CustomerProfileForm({
     }
   }
   return (
-    <form action={onSubmit} className="space-y-3 rounded-xl border bg-card p-5">
+    <form action={onSubmit} className="space-y-3 admin-card p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>Full name</Label>
