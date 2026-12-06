@@ -103,6 +103,40 @@ export type InventoryMovement = {
   createdAt: string;
 };
 
+export type StorefrontLink = {
+  label: string;
+  href: string;
+};
+
+export type StorefrontFooterColumn = {
+  title: string;
+  links: StorefrontLink[];
+};
+
+/** Owner-editable storefront chrome (navbar + footer). */
+export type StorefrontChrome = {
+  siteName: string;
+  tagline: string;
+  announcement: string;
+  /** Primary desktop/mobile nav links (Shop, Winter, About, …). */
+  navbarLinks: StorefrontLink[];
+  /**
+   * Category slugs shown under Navbar → Categories, in order.
+   * Empty array = show every catalog category.
+   */
+  navbarCategorySlugs: string[];
+  /** When true, collections appear under the Categories dropdown too. */
+  showCollectionsInNav: boolean;
+  footerBlurb: string;
+  footerEmail: string;
+  footerPhone: string;
+  footerWhatsapp: string;
+  footerColumns: StorefrontFooterColumn[];
+  /** When true, list catalog categories under the first Shop-style column. */
+  footerShowCategories: boolean;
+  footerBottomNote: string;
+};
+
 export type StoreSettings = {
   storeName: string;
   supportEmail: string;
@@ -115,12 +149,54 @@ export type StoreSettings = {
   lowStockThreshold: number;
   /** Demo multi-warehouse locations; inventory remains globally aggregated. */
   warehouses?: Warehouse[];
+  /** Navbar + footer copy and links. */
+  chrome?: StorefrontChrome;
 };
 
 export const DEFAULT_WAREHOUSES: Warehouse[] = [
   { id: "lahore-main", name: "Lahore main", city: "Lahore", country: "PK" },
   { id: "karachi-overflow", name: "Karachi overflow", city: "Karachi", country: "PK" },
 ];
+
+export const DEFAULT_CHROME: StorefrontChrome = {
+  siteName: "GarmentLoop",
+  tagline: "Circular wardrobe atelier",
+  announcement: "Winter collection now live · Free delivery over PKR 8,000",
+  navbarLinks: [
+    { label: "Shop", href: "/shop" },
+    { label: "Winter", href: "/collection/winter-collection" },
+    { label: "About", href: "/about" },
+  ],
+  navbarCategorySlugs: [],
+  showCollectionsInNav: true,
+  footerBlurb: "A circular wardrobe atelier — garments made to last and return. Designed in Lahore. Built for winters at home and abroad.",
+  footerEmail: "hello@garmentloop.com",
+  footerPhone: "",
+  footerWhatsapp: "",
+  footerColumns: [
+    {
+      title: "House",
+      links: [
+        { label: "About", href: "/about" },
+        { label: "Sustainability", href: "/sustainability" },
+        { label: "Circular programs", href: "/circular" },
+        { label: "FAQ", href: "/faq" },
+        { label: "Contact", href: "/contact" },
+        { label: "Customer login", href: "/account/login" },
+      ],
+    },
+    {
+      title: "Policies",
+      links: [
+        { label: "Shipping & returns", href: "/policies/shipping" },
+        { label: "Privacy", href: "/policies/privacy" },
+        { label: "Terms", href: "/policies/terms" },
+      ],
+    },
+  ],
+  footerShowCategories: true,
+  footerBottomNote: "Circular wardrobe atelier · Designed in Lahore.",
+};
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   storeName: "GarmentLoop",
@@ -133,6 +209,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   usdRate: 278,
   lowStockThreshold: 5,
   warehouses: DEFAULT_WAREHOUSES,
+  chrome: DEFAULT_CHROME,
 };
 
 export const CUSTOMER_COOKIE = "gl_customer";

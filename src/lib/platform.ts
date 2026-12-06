@@ -20,6 +20,7 @@ import {
   ADMIN_COOKIE,
   ADMIN_MFA_COOKIE,
   CUSTOMER_COOKIE,
+  DEFAULT_CHROME,
   DEFAULT_SETTINGS,
   type AdminUser,
   type CustomerAddress,
@@ -368,13 +369,48 @@ export const getAdminCatalog = cache(async (): Promise<CatalogData> => {
   return readPlatform((state) => mergeStockIntoCatalog(state));
 });
 
+function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
+  const settings = { ...DEFAULT_SETTINGS, ...raw };
+  const chrome = {
+    ...DEFAULT_CHROME,
+    ...(raw?.chrome ?? {}),
+    siteName: raw?.chrome?.siteName ?? settings.storeName ?? DEFAULT_CHROME.siteName,
+    footerEmail: raw?.chrome?.footerEmail ?? settings.supportEmail ?? DEFAULT_CHROME.footerEmail,
+    footerPhone: raw?.chrome?.footerPhone ?? settings.supportPhone ?? DEFAULT_CHROME.footerPhone,
+    footerWhatsapp: raw?.chrome?.footerWhatsapp ?? settings.whatsapp ?? DEFAULT_CHROME.footerWhatsapp,
+    navbarLinks: raw?.chrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
+    navbarCategorySlugs: raw?.chrome?.navbarCategorySlugs ?? DEFAULT_CHROME.navbarCategorySlugs,
+    footerColumns: raw?.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
+  };
+  return { ...settings, chrome };
+}
+
 export const getSettings = cache(async (): Promise<StoreSettings> => {
-  return readPlatform((state) => ({ ...DEFAULT_SETTINGS, ...state.settings }));
+  return readPlatform((state) => mergeSettings(state.settings));
 });
 
 export async function updateSettings(patch: Partial<StoreSettings>, actorId?: string) {
   return mutate((state) => {
-    state.settings = { ...state.settings, ...patch };
+    const next = { ...state.settings, ...patch };
+    if (patch.chrome) {
+      next.chrome = {
+        ...DEFAULT_CHROME,
+        ...(state.settings.chrome ?? {}),
+        ...patch.chrome,
+        navbarLinks: patch.chrome.navbarLinks ?? state.settings.chrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
+        navbarCategorySlugs:
+          patch.chrome.navbarCategorySlugs ??
+          state.settings.chrome?.navbarCategorySlugs ??
+          DEFAULT_CHROME.navbarCategorySlugs,
+        footerColumns:
+          patch.chrome.footerColumns ?? state.settings.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
+      };
+      if (patch.chrome.siteName) next.storeName = patch.chrome.siteName;
+      if (patch.chrome.footerEmail) next.supportEmail = patch.chrome.footerEmail;
+      if (patch.chrome.footerPhone !== undefined) next.supportPhone = patch.chrome.footerPhone;
+      if (patch.chrome.footerWhatsapp !== undefined) next.whatsapp = patch.chrome.footerWhatsapp;
+    }
+    state.settings = next;
     writeAudit(state, auditActor(state, actorId), {
       action: "settings.update",
       entity: "settings",
@@ -382,7 +418,7 @@ export async function updateSettings(patch: Partial<StoreSettings>, actorId?: st
       summary: "Updated store settings",
       meta: { keys: Object.keys(patch) },
     });
-    return state.settings;
+    return mergeSettings(state.settings);
   });
 }
 

@@ -141,6 +141,32 @@ export const warehouseSchema = z.object({
   country: z.string().trim().optional(),
 });
 
+export const storefrontLinkSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  href: z.string().trim().min(1).max(400),
+});
+
+export const storefrontFooterColumnSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  links: z.array(storefrontLinkSchema).max(30),
+});
+
+export const storefrontChromeSchema = z.object({
+  siteName: z.string().trim().min(2).max(80),
+  tagline: z.string().trim().max(160),
+  announcement: z.string().trim().max(240),
+  navbarLinks: z.array(storefrontLinkSchema).max(20),
+  navbarCategorySlugs: z.array(z.string().trim().min(1)).max(40),
+  showCollectionsInNav: z.boolean(),
+  footerBlurb: z.string().trim().max(600),
+  footerEmail: z.string().trim().email().or(z.literal("")),
+  footerPhone: z.string().trim().max(40),
+  footerWhatsapp: z.string().trim().max(40),
+  footerColumns: z.array(storefrontFooterColumnSchema).max(6),
+  footerShowCategories: z.boolean(),
+  footerBottomNote: z.string().trim().max(240),
+});
+
 export const settingsSchema = z.object({
   storeName: z.string().trim().min(2).optional(),
   supportEmail: z.string().trim().email().optional(),
@@ -152,6 +178,7 @@ export const settingsSchema = z.object({
   usdRate: z.number().positive().optional(),
   lowStockThreshold: z.number().int().min(0).optional(),
   warehouses: z.array(warehouseSchema).max(20).optional(),
+  chrome: storefrontChromeSchema.optional(),
 });
 
 export const addressSchema = z.object({
