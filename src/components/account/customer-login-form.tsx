@@ -44,7 +44,7 @@ export function CustomerLoginForm() {
         toast.success("Check your email for a sign-in code.");
       } else if (data.emailMode === "mock") {
         toast.message(
-          "Code generated. Email is in mock mode — set RESEND_API_KEY or SMTP on the server.",
+          "We couldn’t email a code right now. Guest checkout still works — or try again later.",
         );
       } else {
         toast.error(
@@ -124,9 +124,9 @@ export function CustomerLoginForm() {
         </button>
       ) : null}
       <p className="pt-2 text-center text-xs text-muted-foreground">
-        Staff or owner? Use{" "}
-        <a href="/admin/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-          email + password at /admin/login
+        Prefer not to sign in?{" "}
+        <a href="/checkout" className="font-medium text-foreground underline-offset-4 hover:underline">
+          Continue as guest
         </a>
         .
       </p>

@@ -288,14 +288,14 @@ export async function quoteShippingOptions(input: {
     return {
       options: zone,
       source: "zone",
-      note: "Zone rates (set EASYPOST_API_KEY + EASYPOST_FROM_* for live carriers).",
+      note: "Standard Pakistan zone rates. Live carrier options appear when available for your address.",
     };
   }
   if (!easypostFromAddress()) {
     return {
       options: zone,
       source: "zone",
-      note: "EasyPost key set, but ship-from address is incomplete — using zone rates.",
+      note: "Standard zone rates while carrier setup finishes.",
     };
   }
 

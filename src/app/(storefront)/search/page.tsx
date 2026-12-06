@@ -29,7 +29,7 @@ export default async function SearchPage({
       <p className="mt-1.5 text-sm text-muted-foreground">
         {q
           ? `${results.length} ${results.length === 1 ? "piece" : "pieces"} found`
-          : "Use the header search, or add ?q=puffer to this URL."}
+          : "Use the search icon in the header to find jackets, knits, and more."}
       </p>
       {!q ? (
         <div className="mt-5 flex flex-wrap gap-2">

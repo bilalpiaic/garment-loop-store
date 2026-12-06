@@ -24,13 +24,7 @@ export function ProductForm({ product }: { product: Product }) {
   );
   const router = useRouter();
   const [color, setColor] = useState(colors[0]?.color ?? "");
-  const [size, setSize] = useState(() => {
-    const firstInStock = product.variants.find(
-      (item) => item.color === (colors[0]?.color ?? "") && item.stock > 0,
-    );
-    if (firstInStock) return firstInStock.size;
-    return sizes.length === 1 ? sizes[0] : "";
-  });
+  const [size, setSize] = useState(() => (sizes.length === 1 ? sizes[0] : ""));
 
   const variant: ProductVariant | undefined = useMemo(
     () => product.variants.find((item) => item.color === color && item.size === size),

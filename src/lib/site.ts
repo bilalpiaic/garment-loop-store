@@ -5,8 +5,9 @@ export const site = {
     "GarmentLoop is a modern atelier for circular fashion. Shop jackets, knitwear, and essentials designed for longevity, reuse, and everyday warmth — with guest checkout and cash on delivery across Pakistan.",
   url: "https://garmentloop.com",
   email: "hello@garmentloop.com",
-  phone: "+92 300 1234567",
-  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "923001234567",
+  /** Prefer env; empty/placeholder numbers are hidden on the storefront. */
+  phone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "",
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
   address: "Lahore, Pakistan",
   freeShippingThresholdPkr: 8000,
   domesticShippingPkr: 300,

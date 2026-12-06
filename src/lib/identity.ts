@@ -124,9 +124,9 @@ export const DEFAULT_WAREHOUSES: Warehouse[] = [
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   storeName: "GarmentLoop",
-  supportEmail: "hello@garmentloop.store",
-  supportPhone: "+92 300 1234567",
-  whatsapp: "923001234567",
+  supportEmail: "hello@garmentloop.com",
+  supportPhone: "",
+  whatsapp: "",
   freeShippingThresholdPkr: 8000,
   domesticShippingPkr: 300,
   internationalShippingPkr: 7000,

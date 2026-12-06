@@ -40,7 +40,7 @@ export default function CircularHubPage() {
           <section>
             <h2 className="font-serif text-2xl">Repair</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Book an atelier repair with quote and appointment hooks for the studio team.
+              Book an atelier repair — we review the piece and confirm a quote before work starts.
             </p>
             <Button className="mt-5 h-10 px-5" render={<Link href="/circular/repair" />}>
               Request repair
@@ -49,7 +49,7 @@ export default function CircularHubPage() {
           <section>
             <h2 className="font-serif text-2xl">Subscribe</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Care, Repair+, or Recycle Loop — Stripe when keyed, mock signup otherwise.
+              Care, Repair+, or Recycle Loop memberships — join online and manage renewals from your account.
             </p>
             <Button className="mt-5 h-10 px-5" render={<Link href="/circular/subscribe" />}>
               View plans

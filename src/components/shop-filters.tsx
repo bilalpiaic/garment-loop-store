@@ -43,12 +43,14 @@ export function ShopFilters({
   const selectedColors = parseList(params.get("color"));
   const selectedSizes = parseList(params.get("size"));
   const selectedCategories = parseList(params.get("category"));
+  const saleOnly = params.get("sale") === "1" || params.get("sale") === "true";
   const hasFilters = Boolean(params.toString());
   const facetCount =
     selectedColors.length +
     selectedSizes.length +
     selectedCategories.length +
-    (params.get("maxPrice") ? 1 : 0);
+    (params.get("maxPrice") ? 1 : 0) +
+    (saleOnly ? 1 : 0);
 
   function push(next: URLSearchParams) {
     const query = next.toString();
@@ -103,6 +105,14 @@ export function ShopFilters({
 
   const facets = (
     <>
+      <FacetGroup label="Offers">
+        <FacetChip
+          active={saleOnly}
+          onClick={() => setSingle("sale", saleOnly ? "" : "1")}
+          label="On sale"
+        />
+      </FacetGroup>
+
       {!hideCategory ? (
         <FacetGroup label="Category">
           {categories.map((category) => (
