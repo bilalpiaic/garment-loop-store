@@ -13,9 +13,10 @@ export async function loadAdminPage(permission?: Permission) {
 
 export function Forbidden() {
   return (
-    <div className="rounded-xl border bg-card px-6 py-16 text-center">
-      <p className="font-serif text-3xl">Not available for this role</p>
-      <p className="mt-2 text-sm text-muted-foreground">
+    <div className="admin-card px-6 py-16 text-center">
+      <p className="admin-kicker">Access</p>
+      <p className="mt-2 font-serif text-3xl tracking-tight">Not available for this role</p>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
         Your account can view orders and inventory. Ask the owner to grant a higher role for catalog
         or user management.
       </p>

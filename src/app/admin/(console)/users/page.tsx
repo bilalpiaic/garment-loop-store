@@ -17,11 +17,12 @@ export default async function AdminUsersPage() {
         <h1 className="mt-1 font-serif text-3xl">Users & roles</h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
           Owner has full access. Admin can manage catalog and orders. Staff can fulfill orders and
-          adjust inventory. Invite staff below, then change role or deactivate from the table.
+          adjust inventory. Invite staff below, then edit name/email/password, change role, or
+          deactivate from the table.
         </p>
       </div>
       <AdminUserForm />
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

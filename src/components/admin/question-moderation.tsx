@@ -48,6 +48,20 @@ export function QuestionModeration({ questions }: { questions: ProductQuestion[]
     router.refresh();
   }
 
+  async function remove(id: string) {
+    if (!window.confirm("Delete this question permanently?")) return;
+    const response = await fetch(`/api/questions?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const data = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      toast.error(data.error ?? "Could not delete question.");
+      return;
+    }
+    toast.success("Question deleted");
+    router.refresh();
+  }
+
   if (questions.length === 0) {
     return <p className="text-sm text-muted-foreground">No product questions yet.</p>;
   }
@@ -55,7 +69,7 @@ export function QuestionModeration({ questions }: { questions: ProductQuestion[]
   return (
     <ul className="space-y-4">
       {questions.map((question) => (
-        <li key={question.id} className="rounded-xl border bg-card p-4">
+        <li key={question.id} className="admin-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="font-medium">{question.body}</p>
@@ -94,6 +108,9 @@ export function QuestionModeration({ questions }: { questions: ProductQuestion[]
               ) : null}
               <Button size="sm" variant="outline" onClick={() => answer(question.id)}>
                 Save answer
+              </Button>
+              <Button size="sm" variant="destructive" onClick={() => remove(question.id)}>
+                Delete
               </Button>
             </div>
           </div>

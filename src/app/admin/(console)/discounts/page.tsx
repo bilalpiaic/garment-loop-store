@@ -18,7 +18,7 @@ export default async function AdminDiscountsPage() {
         <p className="mt-2 text-sm text-muted-foreground">Create, edit, or delete coupons used at checkout.</p>
       </div>
       <DiscountForm />
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>

@@ -230,11 +230,39 @@ export async function getContentPage(slug: string) {
   return readPlatform((state) => (state.pages ?? []).find((page) => page.slug === slug) ?? null);
 }
 
-export async function saveContentPage(page: ContentPage, actorId?: string) {
+export async function saveContentPage(
+  page: ContentPage & { previousSlug?: string },
+  actorId?: string,
+) {
   return mutate((state) => {
     state.pages = state.pages ?? [];
-    const index = state.pages.findIndex((item) => item.slug === page.slug);
-    const next = { ...page, updatedAt: new Date().toISOString() };
+    const previousSlug = page.previousSlug?.trim();
+    const next: ContentPage = {
+      slug: page.slug,
+      title: page.title,
+      excerpt: page.excerpt,
+      body: page.body,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (previousSlug && previousSlug !== next.slug) {
+      const oldIndex = state.pages.findIndex((item) => item.slug === previousSlug);
+      if (oldIndex < 0) throw new PlatformError("Content page not found.", 404);
+      if (state.pages.some((item) => item.slug === next.slug)) {
+        throw new PlatformError("A page with that slug already exists.");
+      }
+      state.pages[oldIndex] = next;
+      writeAudit(state, auditActor(state, actorId), {
+        action: "content.rename",
+        entity: "content",
+        entityId: next.slug,
+        summary: `Renamed content page ${previousSlug} → ${next.slug}`,
+        meta: { previousSlug, slug: next.slug },
+      });
+      return next;
+    }
+
+    const index = state.pages.findIndex((item) => item.slug === next.slug);
     const created = index < 0;
     if (index >= 0) state.pages[index] = next;
     else state.pages.push(next);
@@ -896,6 +924,7 @@ export async function updateCustomerProfile(
   input: {
     id: string;
     fullName?: string;
+    email?: string;
     phone?: string;
     notes?: string;
     tags?: string[];
@@ -905,8 +934,20 @@ export async function updateCustomerProfile(
   return mutate((state) => {
     const customer = state.customers.find((item) => item.id === input.id);
     if (!customer) throw new PlatformError("Customer not found.", 404);
+    if (customer.anonymizedAt) throw new PlatformError("Customer is anonymized.", 400);
     if (input.fullName !== undefined) customer.fullName = input.fullName;
-    if (input.phone !== undefined) customer.phone = input.phone;
+    if (input.email !== undefined) {
+      const email = input.email.trim().toLowerCase();
+      if (
+        state.customers.some(
+          (item) => item.id !== customer.id && item.email.toLowerCase() === email,
+        )
+      ) {
+        throw new PlatformError("Another customer already uses that email.");
+      }
+      customer.email = email;
+    }
+    if (input.phone !== undefined) customer.phone = input.phone || undefined;
     if (input.notes !== undefined) customer.notes = input.notes;
     if (input.tags !== undefined) {
       customer.tags = [...new Set(input.tags.map((tag) => tag.trim()).filter(Boolean))];
@@ -921,10 +962,40 @@ export async function updateCustomerProfile(
   });
 }
 
-export async function saveCategory(input: Category, actorId?: string) {
+export async function saveCategory(
+  input: Category & { previousSlug?: string },
+  actorId?: string,
+) {
   return mutate((state) => {
     const slug = input.slug || slugify(input.name);
-    const next = { ...input, slug };
+    const previousSlug = input.previousSlug?.trim();
+    const next: Category = {
+      slug,
+      name: input.name,
+      description: input.description,
+      image: input.image,
+    };
+
+    if (previousSlug && previousSlug !== slug) {
+      const oldIndex = state.catalog.categories.findIndex((item) => item.slug === previousSlug);
+      if (oldIndex < 0) throw new PlatformError("Category not found.", 404);
+      if (state.catalog.categories.some((item) => item.slug === slug)) {
+        throw new PlatformError("A category with that slug already exists.");
+      }
+      state.catalog.categories[oldIndex] = next;
+      for (const product of state.catalog.products) {
+        if (product.category === previousSlug) product.category = slug;
+      }
+      writeAudit(state, auditActor(state, actorId), {
+        action: "category.rename",
+        entity: "category",
+        entityId: slug,
+        summary: `Renamed category ${previousSlug} → ${slug}`,
+        meta: { previousSlug, slug },
+      });
+      return next;
+    }
+
     const index = state.catalog.categories.findIndex((item) => item.slug === slug);
     const created = index < 0;
     if (index >= 0) state.catalog.categories[index] = next;
@@ -955,10 +1026,42 @@ export async function deleteCategory(slug: string, actorId?: string) {
   });
 }
 
-export async function saveCollection(input: Collection, actorId?: string) {
+export async function saveCollection(
+  input: Collection & { previousSlug?: string },
+  actorId?: string,
+) {
   return mutate((state) => {
     const slug = input.slug || slugify(input.name);
-    const next = { ...input, slug };
+    const previousSlug = input.previousSlug?.trim();
+    const next: Collection = {
+      slug,
+      name: input.name,
+      description: input.description,
+      image: input.image,
+    };
+
+    if (previousSlug && previousSlug !== slug) {
+      const oldIndex = state.catalog.collections.findIndex((item) => item.slug === previousSlug);
+      if (oldIndex < 0) throw new PlatformError("Collection not found.", 404);
+      if (state.catalog.collections.some((item) => item.slug === slug)) {
+        throw new PlatformError("A collection with that slug already exists.");
+      }
+      state.catalog.collections[oldIndex] = next;
+      for (const product of state.catalog.products) {
+        product.collections = product.collections.map((item) =>
+          item === previousSlug ? slug : item,
+        );
+      }
+      writeAudit(state, auditActor(state, actorId), {
+        action: "collection.rename",
+        entity: "collection",
+        entityId: slug,
+        summary: `Renamed collection ${previousSlug} → ${slug}`,
+        meta: { previousSlug, slug },
+      });
+      return next;
+    }
+
     const index = state.catalog.collections.findIndex((item) => item.slug === slug);
     const created = index < 0;
     if (index >= 0) state.catalog.collections[index] = next;
@@ -991,7 +1094,8 @@ export async function deleteCollection(slug: string, actorId?: string) {
 
 export async function adjustInventory(input: {
   variantId: string;
-  change: number;
+  change?: number;
+  setStock?: number;
   reason?: string;
   actorId?: string;
   warehouseId?: string;
@@ -1008,15 +1112,23 @@ export async function adjustInventory(input: {
       throw new PlatformError("Unknown warehouse.", 400);
     }
     const current = state.stock[input.variantId] ?? match.variant.stock;
-    const next = current + input.change;
+    const change =
+      input.setStock !== undefined ? input.setStock - current : (input.change ?? 0);
+    if (change === 0 && input.setStock === undefined) {
+      throw new PlatformError("Change cannot be zero.");
+    }
+    const next = current + change;
     if (next < 0) throw new PlatformError("Stock cannot go below zero.");
     state.stock[input.variantId] = next;
     writeAudit(state, auditActor(state, input.actorId), {
       action: "inventory.adjust",
       entity: "inventory",
       entityId: input.variantId,
-      summary: `Adjusted stock for ${input.variantId} by ${input.change}`,
-      meta: { change: input.change, reason: input.reason, next, warehouseId },
+      summary:
+        input.setStock !== undefined
+          ? `Set stock for ${input.variantId} to ${next}`
+          : `Adjusted stock for ${input.variantId} by ${change}`,
+      meta: { change, setStock: input.setStock, reason: input.reason, next, warehouseId },
     });
     match.variant.stock = next;
     const product = state.catalog.products.find((item) => item.id === match.product.id);
@@ -1027,8 +1139,8 @@ export async function adjustInventory(input: {
     state.inventoryMovements.unshift({
       id: createId("mov"),
       variantId: input.variantId,
-      change: input.change,
-      type: input.change >= 0 ? "restock" : "manual",
+      change,
+      type: change >= 0 ? "restock" : "manual",
       reason: input.reason,
       actorId: input.actorId,
       warehouseId,
@@ -1110,6 +1222,22 @@ export async function saveAddress(address: Omit<CustomerAddress, "id"> & { id?: 
     if (index >= 0) state.addresses[index] = next;
     else state.addresses.unshift(next);
     return next;
+  });
+}
+
+export async function deleteAddress(id: string, actorId?: string) {
+  return mutate((state) => {
+    const before = state.addresses.length;
+    const removed = state.addresses.find((item) => item.id === id);
+    state.addresses = state.addresses.filter((item) => item.id !== id);
+    if (state.addresses.length === before) throw new PlatformError("Address not found.", 404);
+    writeAudit(state, auditActor(state, actorId), {
+      action: "address.delete",
+      entity: "address",
+      entityId: id,
+      summary: `Deleted address for customer ${removed?.customerId ?? "unknown"}`,
+    });
+    return { ok: true };
   });
 }
 
@@ -2088,6 +2216,23 @@ export async function moderateQuestion(
   });
 }
 
+export async function deleteQuestion(id: string, actorId?: string) {
+  return mutate((state) => {
+    const before = (state.questions ?? []).length;
+    state.questions = (state.questions ?? []).filter((item) => item.id !== id);
+    if ((state.questions ?? []).length === before) {
+      throw new PlatformError("Question not found.", 404);
+    }
+    writeAudit(state, auditActor(state, actorId), {
+      action: "question.delete",
+      entity: "question",
+      entityId: id,
+      summary: `Deleted question ${id}`,
+    });
+    return { ok: true };
+  });
+}
+
 export async function exportCustomerData(customerId: string) {
   return readPlatform((state) => {
     const customer = state.customers.find((item) => item.id === customerId);
@@ -2542,6 +2687,23 @@ export async function updateTakeBackRequest(
   });
 }
 
+export async function deleteTakeBackRequest(id: string, actorId?: string) {
+  return mutate((state) => {
+    const before = (state.takeBacks ?? []).length;
+    state.takeBacks = (state.takeBacks ?? []).filter((item) => item.id !== id);
+    if ((state.takeBacks ?? []).length === before) {
+      throw new PlatformError("Take-back not found.", 404);
+    }
+    writeAudit(state, auditActor(state, actorId), {
+      action: "circular.takeback.delete",
+      entity: "takeback",
+      entityId: id,
+      summary: `Deleted take-back ${id}`,
+    });
+    return { ok: true };
+  });
+}
+
 export async function listRepairs() {
   return readPlatform((state) =>
     [...(state.repairs ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -2628,6 +2790,23 @@ export async function updateRepairRequest(
       meta: patch as Record<string, unknown>,
     });
     return request;
+  });
+}
+
+export async function deleteRepairRequest(id: string, actorId?: string) {
+  return mutate((state) => {
+    const before = (state.repairs ?? []).length;
+    state.repairs = (state.repairs ?? []).filter((item) => item.id !== id);
+    if ((state.repairs ?? []).length === before) {
+      throw new PlatformError("Repair request not found.", 404);
+    }
+    writeAudit(state, auditActor(state, actorId), {
+      action: "circular.repair.delete",
+      entity: "repair",
+      entityId: id,
+      summary: `Deleted repair ${id}`,
+    });
+    return { ok: true };
   });
 }
 
@@ -2756,6 +2935,25 @@ export async function updateCircularSubscription(
     if (patch.stripeCustomerId) subscription.stripeCustomerId = patch.stripeCustomerId;
     subscription.updatedAt = now;
     return subscription;
+  });
+}
+
+export async function deleteCircularSubscription(id: string, actorId?: string) {
+  return mutate((state) => {
+    const before = (state.circularSubscriptions ?? []).length;
+    state.circularSubscriptions = (state.circularSubscriptions ?? []).filter(
+      (item) => item.id !== id,
+    );
+    if ((state.circularSubscriptions ?? []).length === before) {
+      throw new PlatformError("Subscription not found.", 404);
+    }
+    writeAudit(state, auditActor(state, actorId), {
+      action: "circular.subscription.delete",
+      entity: "subscription",
+      entityId: id,
+      summary: `Deleted circular subscription ${id}`,
+    });
+    return { ok: true };
   });
 }
 

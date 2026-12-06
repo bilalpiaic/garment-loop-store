@@ -20,7 +20,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <h1 className="mt-1 font-serif text-3xl">{order.orderNumber}</h1>
           <p className="text-sm text-muted-foreground">{formatDateTime(order.createdAt)}</p>
         </div>
-        <section className="rounded-xl border bg-card p-5 text-sm">
+        <section className="admin-card p-5 text-sm">
           <h2 className="font-serif text-2xl">Customer</h2>
           <p className="mt-3 font-medium">{order.customer.fullName}</p>
           <p>{order.customer.email}</p>
@@ -29,7 +29,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             {order.customer.address}, {order.customer.area}, {order.customer.city}, {order.customer.country}
           </p>
         </section>
-        <section className="rounded-xl border bg-card p-5">
+        <section className="admin-card p-5">
           <h2 className="font-serif text-2xl">Items</h2>
           <ul className="mt-4 space-y-3 text-sm">
             {order.items.map((item) => (

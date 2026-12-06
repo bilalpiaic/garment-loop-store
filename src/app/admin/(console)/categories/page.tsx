@@ -20,7 +20,7 @@ export default async function AdminCategoriesPage() {
       <TaxonomyForm kind="categories" />
       <div className="space-y-4">
         {catalog.categories.map((category) => (
-          <section key={category.slug} className="space-y-3 rounded-xl border bg-card p-4">
+          <section key={category.slug} className="space-y-3 admin-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-serif text-2xl">{category.name}</h2>

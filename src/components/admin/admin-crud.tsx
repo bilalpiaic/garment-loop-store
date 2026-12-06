@@ -89,7 +89,7 @@ export function ProductBulkTable({
         </Button>
         <span className="text-xs text-muted-foreground">{selected.length} selected</span>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -206,7 +206,7 @@ export function OrderBulkTable({
         </Button>
         <span className="text-xs text-muted-foreground">{selected.length} selected</span>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="admin-table-wrap">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -300,7 +300,7 @@ export function CollectionAssignForm({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-4">
+    <div className="space-y-3 admin-card p-4">
       <p className="text-sm font-medium">Assign products · {count} selected</p>
       <div className="max-h-56 space-y-2 overflow-y-auto text-sm">
         {products.map((product) => (
@@ -372,6 +372,13 @@ function DiscountInlineEdit({ discount, onDone }: { discount: Discount; onDone: 
   async function onSubmit(formData: FormData) {
     setPending(true);
     try {
+      const expiresRaw = String(formData.get("expiresAt") ?? "").trim();
+      const expiresAt = expiresRaw
+        ? (() => {
+            const parsed = new Date(expiresRaw);
+            return Number.isNaN(parsed.getTime()) ? expiresRaw : parsed.toISOString();
+          })()
+        : undefined;
       const response = await fetch("/api/admin/discounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -383,6 +390,7 @@ function DiscountInlineEdit({ discount, onDone }: { discount: Discount; onDone: 
           value: Number(formData.get("value")),
           minOrderPkr: formData.get("minOrderPkr") ? Number(formData.get("minOrderPkr")) : undefined,
           usageLimit: formData.get("usageLimit") ? Number(formData.get("usageLimit")) : undefined,
+          expiresAt,
           active: formData.get("active") === "on",
         }),
       });
@@ -408,6 +416,12 @@ function DiscountInlineEdit({ discount, onDone }: { discount: Discount; onDone: 
       <Input name="value" type="number" defaultValue={discount.value} className="h-9" required />
       <Input name="minOrderPkr" type="number" defaultValue={discount.minOrderPkr} className="h-9" placeholder="Min order" />
       <Input name="usageLimit" type="number" defaultValue={discount.usageLimit} className="h-9" placeholder="Usage limit" />
+      <Input
+        name="expiresAt"
+        type="datetime-local"
+        defaultValue={discount.expiresAt ? discount.expiresAt.slice(0, 16) : ""}
+        className="h-9"
+      />
       <label className="flex items-center gap-2 text-sm md:col-span-2">
         <input type="checkbox" name="active" defaultChecked={discount.active} />
         Active
@@ -432,8 +446,14 @@ export function AdminUserRow({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const [password, setPassword] = useState("");
 
-  async function patch(next: Partial<{ role: Role; active: boolean; password: string }>) {
+  async function patch(
+    next: Partial<{ name: string; email: string; role: Role; active: boolean; password: string }>,
+  ) {
     setPending(true);
     try {
       const response = await fetch("/api/admin/users", {
@@ -441,17 +461,19 @@ export function AdminUserRow({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: user.id,
-          name: user.name,
-          email: user.email,
+          name: next.name ?? user.name,
+          email: next.email ?? user.email,
           role: next.role ?? user.role,
           active: next.active ?? user.active,
-          password: next.password,
+          ...(next.password ? { password: next.password } : {}),
         }),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) toast.error(data.error ?? "Could not update user.");
       else {
         toast.success("User updated.");
+        setEditing(false);
+        setPassword("");
         router.refresh();
       }
     } finally {
@@ -459,41 +481,120 @@ export function AdminUserRow({
     }
   }
 
+  async function saveProfile() {
+    if (name.trim().length < 2) {
+      toast.error("Name must be at least 2 characters.");
+      return;
+    }
+    if (!email.trim().includes("@")) {
+      toast.error("Enter a valid email.");
+      return;
+    }
+    if (password && password.length < 8) {
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+    await patch({
+      name: name.trim(),
+      email: email.trim(),
+      ...(password ? { password } : {}),
+    });
+  }
+
   return (
-    <tr className="border-t">
-      <td className="px-4 py-3 font-medium">{user.name}</td>
-      <td>{user.email}</td>
-      <td>
-        <select
-          className="h-9 rounded-md border px-2 text-sm"
-          disabled={pending || user.role === "owner"}
-          value={user.role}
-          onChange={(event) => patch({ role: event.target.value as Role })}
-        >
-          <option value="staff">{roleLabel("staff")}</option>
-          <option value="admin">{roleLabel("admin")}</option>
-          <option value="owner">{roleLabel("owner")}</option>
-        </select>
-      </td>
-      <td>
-        <BadgeLike active={user.active} />
-      </td>
-      <td className="px-4 py-3 text-right">
-        {user.role === "owner" ? (
-          <span className="text-xs text-muted-foreground">Protected</span>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() => patch({ active: !user.active })}
+    <>
+      <tr className="border-t">
+        <td className="px-4 py-3 font-medium">{user.name}</td>
+        <td>{user.email}</td>
+        <td>
+          <select
+            className="h-9 rounded-md border px-2 text-sm"
+            disabled={pending || user.role === "owner"}
+            value={user.role}
+            onChange={(event) => patch({ role: event.target.value as Role })}
           >
-            {user.active ? "Deactivate" : "Activate"}
-          </Button>
-        )}
-      </td>
-    </tr>
+            <option value="staff">{roleLabel("staff")}</option>
+            <option value="admin">{roleLabel("admin")}</option>
+            <option value="owner">{roleLabel("owner")}</option>
+          </select>
+        </td>
+        <td>
+          <BadgeLike active={user.active} />
+        </td>
+        <td className="px-4 py-3 text-right">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                setName(user.name);
+                setEmail(user.email);
+                setPassword("");
+                setEditing((value) => !value);
+              }}
+            >
+              {editing ? "Hide" : "Edit"}
+            </Button>
+            {user.role === "owner" ? (
+              <span className="text-xs text-muted-foreground">Owner</span>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={() => patch({ active: !user.active })}
+              >
+                {user.active ? "Deactivate" : "Activate"}
+              </Button>
+            )}
+          </div>
+        </td>
+      </tr>
+      {editing ? (
+        <tr className="border-t bg-muted/20">
+          <td colSpan={5} className="px-4 py-4">
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Name</Label>
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  className="h-9"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Email</Label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="h-9"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">New password (optional)</Label>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="h-9"
+                  minLength={8}
+                  placeholder="Leave blank to keep"
+                />
+              </div>
+            </div>
+            <div className="mt-3">
+              <Button type="button" size="sm" disabled={pending} onClick={saveProfile}>
+                {pending ? "Saving…" : "Save profile"}
+              </Button>
+            </div>
+          </td>
+        </tr>
+      ) : null}
+    </>
   );
 }
 
@@ -512,9 +613,11 @@ export function CustomerProfileForm({
   customer: {
     id: string;
     fullName?: string;
+    email?: string;
     phone?: string;
     notes?: string;
     tags?: string[];
+    anonymizedAt?: string;
   };
   canEdit: boolean;
 }) {
@@ -522,7 +625,7 @@ export function CustomerProfileForm({
   const [pending, setPending] = useState(false);
   if (!canEdit) {
     return (
-      <div className="rounded-xl border bg-card p-5 text-sm">
+      <div className="admin-card p-5 text-sm">
         <p>
           <span className="text-muted-foreground">Notes:</span> {customer.notes || "—"}
         </p>
@@ -546,6 +649,7 @@ export function CustomerProfileForm({
         body: JSON.stringify({
           id: customer.id,
           fullName: String(formData.get("fullName") ?? ""),
+          email: String(formData.get("email") ?? ""),
           phone: String(formData.get("phone") ?? "") || undefined,
           notes: String(formData.get("notes") ?? ""),
           tags,
@@ -561,12 +665,48 @@ export function CustomerProfileForm({
       setPending(false);
     }
   }
+  async function anonymize() {
+    if (
+      !window.confirm(
+        "Anonymize this customer? Email, name, phone, notes, and addresses will be redacted.",
+      )
+    ) {
+      return;
+    }
+    setPending(true);
+    try {
+      const response = await fetch("/api/admin/customers/anonymize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerId: customer.id }),
+      });
+      const data = (await response.json()) as { error?: string; already?: boolean };
+      if (!response.ok) toast.error(data.error ?? "Could not anonymize customer.");
+      else {
+        toast.success(data.already ? "Already anonymized." : "Customer anonymized.");
+        router.refresh();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+  if (customer.anonymizedAt) {
+    return (
+      <div className="admin-card p-5 text-sm text-muted-foreground">
+        This customer was anonymized on {customer.anonymizedAt.slice(0, 10)}.
+      </div>
+    );
+  }
   return (
-    <form action={onSubmit} className="space-y-3 rounded-xl border bg-card p-5">
+    <form action={onSubmit} className="space-y-3 admin-card p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>Full name</Label>
           <Input name="fullName" defaultValue={customer.fullName} className="h-10" />
+        </div>
+        <div className="space-y-2">
+          <Label>Email</Label>
+          <Input name="email" type="email" defaultValue={customer.email} className="h-10" required />
         </div>
         <div className="space-y-2">
           <Label>Phone</Label>
@@ -581,9 +721,222 @@ export function CustomerProfileForm({
         <Label>Internal notes</Label>
         <Textarea name="notes" rows={4} defaultValue={customer.notes} />
       </div>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save customer"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save customer"}
+        </Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={anonymize}>
+          Anonymize / GDPR delete
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function CustomerAddressesEditor({
+  customerId,
+  addresses,
+  canEdit,
+}: {
+  customerId: string;
+  addresses: {
+    id: string;
+    fullName: string;
+    phone: string;
+    country: string;
+    city: string;
+    area: string;
+    address: string;
+    postalCode?: string;
+    isDefault: boolean;
+  }[];
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [editingId, setEditingId] = useState<string | "new" | null>(null);
+
+  async function save(formData: FormData, id?: string) {
+    setPending(true);
+    try {
+      const response = await fetch("/api/admin/customers/addresses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          customerId,
+          fullName: String(formData.get("fullName") ?? ""),
+          phone: String(formData.get("phone") ?? ""),
+          country: String(formData.get("country") ?? "PK"),
+          city: String(formData.get("city") ?? ""),
+          area: String(formData.get("area") ?? ""),
+          address: String(formData.get("address") ?? ""),
+          postalCode: String(formData.get("postalCode") ?? "") || undefined,
+          isDefault: formData.get("isDefault") === "on",
+        }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) toast.error(data.error ?? "Could not save address.");
+      else {
+        toast.success(id ? "Address updated." : "Address added.");
+        setEditingId(null);
+        router.refresh();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm("Delete this address?")) return;
+    setPending(true);
+    try {
+      const response = await fetch(`/api/admin/customers/addresses?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) toast.error(data.error ?? "Could not delete address.");
+      else {
+        toast.success("Address deleted.");
+        router.refresh();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!canEdit) {
+    return (
+      <ul className="mt-3 space-y-2 text-sm">
+        {addresses.length === 0 ? (
+          <li className="text-muted-foreground">No saved addresses yet.</li>
+        ) : (
+          addresses.map((address) => (
+            <li key={address.id}>
+              {address.fullName} · {address.address}, {address.area}, {address.city}
+              {address.isDefault ? " (default)" : ""}
+            </li>
+          ))
+        )}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="mt-4 space-y-4">
+      <ul className="space-y-3">
+        {addresses.map((address) => (
+          <li key={address.id} className="rounded-lg border p-3 text-sm">
+            {editingId === address.id ? (
+              <AddressEditorForm
+                pending={pending}
+                defaults={address}
+                onCancel={() => setEditingId(null)}
+                onSave={(formData) => save(formData, address.id)}
+              />
+            ) : (
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-medium">
+                    {address.fullName}
+                    {address.isDefault ? (
+                      <span className="ml-2 text-xs uppercase tracking-wide text-muted-foreground">
+                        Default
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {address.address}, {address.area}, {address.city}, {address.country}
+                    {address.postalCode ? ` ${address.postalCode}` : ""}
+                  </p>
+                  <p className="text-muted-foreground">{address.phone}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => setEditingId(address.id)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => remove(address.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editingId === "new" ? (
+        <div className="rounded-lg border p-3">
+          <AddressEditorForm
+            pending={pending}
+            onCancel={() => setEditingId(null)}
+            onSave={(formData) => save(formData)}
+          />
+        </div>
+      ) : (
+        <Button type="button" size="sm" variant="outline" onClick={() => setEditingId("new")}>
+          Add address
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function AddressEditorForm({
+  pending,
+  defaults,
+  onCancel,
+  onSave,
+}: {
+  pending: boolean;
+  defaults?: {
+    fullName: string;
+    phone: string;
+    country: string;
+    city: string;
+    area: string;
+    address: string;
+    postalCode?: string;
+    isDefault: boolean;
+  };
+  onCancel: () => void;
+  onSave: (formData: FormData) => void | Promise<void>;
+}) {
+  return (
+    <form
+      action={onSave}
+      className="grid gap-2 md:grid-cols-2"
+    >
+      <Input name="fullName" defaultValue={defaults?.fullName} className="h-9" placeholder="Full name" required />
+      <Input name="phone" defaultValue={defaults?.phone} className="h-9" placeholder="Phone" required />
+      <Input name="address" defaultValue={defaults?.address} className="h-9 md:col-span-2" placeholder="Street address" required />
+      <Input name="area" defaultValue={defaults?.area} className="h-9" placeholder="Area" required />
+      <Input name="city" defaultValue={defaults?.city} className="h-9" placeholder="City" required />
+      <Input name="country" defaultValue={defaults?.country ?? "PK"} className="h-9" placeholder="Country" required />
+      <Input name="postalCode" defaultValue={defaults?.postalCode} className="h-9" placeholder="Postal code" />
+      <label className="flex items-center gap-2 text-sm md:col-span-2">
+        <input type="checkbox" name="isDefault" defaultChecked={defaults?.isDefault} />
+        Default address
+      </label>
+      <div className="flex gap-2 md:col-span-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save address"}
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }

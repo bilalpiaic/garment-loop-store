@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { ArrowUpRight, PackagePlus, Percent, RotateCcw, FileText } from "lucide-react";
 import { Forbidden, loadAdminPage } from "@/lib/admin-page";
 import { getDashboardMetrics } from "@/lib/platform";
 import { formatDateTime, formatPkr } from "@/lib/admin-nav";
 import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 
 export const metadata = { title: "Dashboard" };
 
@@ -12,31 +14,30 @@ export default async function AdminDashboardPage() {
   const metrics = await getDashboardMetrics();
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Overview</p>
-        <h1 className="mt-1 font-serif text-3xl">Today at the house</h1>
-      </div>
+    <div className="space-y-7">
+      <AdminPageHeader
+        eyebrow="Overview"
+        title="Today at the house"
+        description="Orders, stock, and the pieces moving through the atelier desk."
+      />
+
       {metrics.lowStockCount > 0 ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+        <div className="admin-card border-destructive/25 bg-[color-mix(in_oklab,var(--destructive)_6%,white)] px-4 py-3.5 text-sm">
           <p className="font-medium text-destructive">
             Low-stock alert · {metrics.lowStockCount} SKU{metrics.lowStockCount === 1 ? "" : "s"} at or
             below threshold
           </p>
           <p className="mt-1 text-muted-foreground">
             Review inventory before the next drop.{" "}
-            <Link href="/admin/inventory?low=1" className="underline underline-offset-4">
+            <Link href="/admin/inventory?low=1" className="font-medium text-olive underline-offset-4 hover:underline">
               Open low-stock inventory
             </Link>
           </p>
         </div>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric
-          label="Orders today"
-          value={String(metrics.ordersToday)}
-          href="/admin/orders"
-        />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label="Orders today" value={String(metrics.ordersToday)} href="/admin/orders" />
         <Metric label="Revenue today" value={formatPkr(metrics.revenueToday)} href="/admin/analytics" />
         <Metric
           label="Open orders"
@@ -49,31 +50,44 @@ export default async function AdminDashboardPage() {
           href="/admin/inventory?low=1"
         />
       </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-serif text-2xl">Recent orders</h2>
-            <Link href="/admin/orders" className="text-sm underline underline-offset-4">
+        <section className="admin-card p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="admin-kicker">Pipeline</p>
+              <h2 className="mt-1 font-serif text-2xl tracking-tight">Recent orders</h2>
+            </div>
+            <Link
+              href="/admin/orders"
+              className="inline-flex items-center gap-1 text-sm text-olive underline-offset-4 hover:underline"
+            >
               View all
+              <ArrowUpRight className="size-3.5" />
             </Link>
           </div>
           {metrics.recentOrders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders yet. Guest COD checkout is live on the storefront.</p>
+            <p className="text-sm text-muted-foreground">
+              No orders yet. Guest COD checkout is live on the storefront.
+            </p>
           ) : (
-            <ul className="space-y-3 text-sm">
+            <ul className="divide-y divide-border/60">
               {metrics.recentOrders.map((order) => (
-                <li key={order.orderNumber} className="flex items-center justify-between gap-3">
-                  <div>
-                    <Link href={`/admin/orders/${order.orderNumber}`} className="font-medium">
+                <li key={order.orderNumber} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/orders/${order.orderNumber}`}
+                      className="font-medium text-ink hover:text-olive"
+                    >
                       {order.orderNumber}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {order.customer.fullName} · {formatDateTime(order.createdAt)}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p>{formatPkr(order.totalPkr)}</p>
-                    <Badge variant="secondary" className="capitalize">
+                  <div className="shrink-0 text-right">
+                    <p className="tabular-nums">{formatPkr(order.totalPkr)}</p>
+                    <Badge variant="secondary" className="mt-1 capitalize">
                       {order.status}
                     </Badge>
                   </div>
@@ -82,67 +96,70 @@ export default async function AdminDashboardPage() {
             </ul>
           )}
         </section>
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="mb-4 font-serif text-2xl">Low stock</h2>
+
+        <section className="admin-card p-5">
+          <div className="mb-4">
+            <p className="admin-kicker">Inventory</p>
+            <h2 className="mt-1 font-serif text-2xl tracking-tight">Low stock</h2>
+          </div>
           {metrics.lowStock.length === 0 ? (
-            <p className="text-sm text-muted-foreground">All published variants are above the alert threshold.</p>
+            <p className="text-sm text-muted-foreground">
+              All published variants are above the alert threshold.
+            </p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y divide-border/60">
               {metrics.lowStock.slice(0, 8).map((item) => (
-                <li key={item.variantId} className="flex justify-between">
-                  <span>
-                    {item.productTitle}
-                    <span className="block text-xs text-muted-foreground">
+                <li key={item.variantId} className="flex justify-between gap-3 py-2.5 first:pt-0 last:pb-0 text-sm">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{item.productTitle}</span>
+                    <span className="text-xs text-muted-foreground">
                       {item.color} · {item.size}
                     </span>
                   </span>
-                  <span>{item.stock} left</span>
+                  <span className="shrink-0 tabular-nums text-destructive">{item.stock} left</span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="mt-6 flex flex-wrap gap-2 text-sm">
-            <Link href="/admin/products/new" className="underline underline-offset-4">
-              New product
-            </Link>
-            <Link href="/admin/inventory?low=1" className="underline underline-offset-4">
-              Inventory
-            </Link>
-            <Link href="/admin/discounts" className="underline underline-offset-4">
-              New discount
-            </Link>
-            <Link href="/admin/returns" className="underline underline-offset-4">
-              Returns queue
-            </Link>
-            <Link href="/admin/content" className="underline underline-offset-4">
-              Edit content
-            </Link>
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <QuickLink href="/admin/products/new" icon={PackagePlus} label="New product" />
+            <QuickLink href="/admin/discounts" icon={Percent} label="Discounts" />
+            <QuickLink href="/admin/returns" icon={RotateCcw} label="Returns" />
+            <QuickLink href="/admin/content" icon={FileText} label="Content" />
           </div>
         </section>
       </div>
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="mb-4 font-serif text-2xl">Best sellers</h2>
+
+      <section className="admin-card overflow-hidden">
+        <div className="border-b border-border/60 px-5 py-4">
+          <p className="admin-kicker">Performance</p>
+          <h2 className="mt-1 font-serif text-2xl tracking-tight">Best sellers</h2>
+        </div>
         {metrics.topProducts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sales will rank here after the first confirmed orders.</p>
+          <p className="px-5 py-6 text-sm text-muted-foreground">
+            Sales will rank here after the first confirmed orders.
+          </p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="py-2">Product</th>
-                <th>Units</th>
-                <th>Revenue</th>
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.topProducts.map((item) => (
-                <tr key={item.title} className="border-t">
-                  <td className="py-2">{item.title}</td>
-                  <td>{item.quantity}</td>
-                  <td>{formatPkr(item.revenue)}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[color-mix(in_oklab,var(--secondary)_50%,transparent)] text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Product</th>
+                  <th className="px-5 py-3 font-medium">Units</th>
+                  <th className="px-5 py-3 font-medium">Revenue</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {metrics.topProducts.map((item) => (
+                  <tr key={item.title} className="border-t border-border/55 hover:bg-[color-mix(in_oklab,var(--champagne-soft)_35%,transparent)]">
+                    <td className="px-5 py-3 font-medium">{item.title}</td>
+                    <td className="px-5 py-3 tabular-nums">{item.quantity}</td>
+                    <td className="px-5 py-3 tabular-nums">{formatPkr(item.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
@@ -151,10 +168,33 @@ export default async function AdminDashboardPage() {
 
 function Metric({ label, value, href }: { label: string; value: string; href: string }) {
   return (
-    <Link href={href} className="rounded-xl border bg-card p-5 transition hover:border-foreground/30">
-      <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
-      <p className="mt-2 font-serif text-3xl">{value}</p>
-      <p className="mt-2 text-xs text-muted-foreground underline underline-offset-4">Open list</p>
+    <Link href={href} className="admin-metric group">
+      <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
+      <p className="mt-2 font-serif text-3xl tracking-tight text-ink">{value}</p>
+      <p className="mt-3 inline-flex items-center gap-1 text-xs text-olive opacity-80 transition group-hover:opacity-100">
+        Open list
+        <ArrowUpRight className="size-3.5" />
+      </p>
+    </Link>
+  );
+}
+
+function QuickLink({
+  href,
+  icon: Icon,
+  label,
+}: {
+  href: string;
+  icon: typeof PackagePlus;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-cream/50 px-2.5 py-2 text-xs font-medium text-ink transition hover:border-olive/35 hover:bg-olive/5 hover:text-olive"
+    >
+      <Icon className="size-3.5 opacity-70" />
+      {label}
     </Link>
   );
 }

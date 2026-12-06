@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { LogOut, Menu, Plus, Store, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV } from "@/lib/admin-nav";
+import { ADMIN_NAV, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { can, roleLabel, type Role } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 
@@ -19,7 +20,24 @@ export function AdminShell({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const items = ADMIN_NAV.filter((item) => can(user.role, item.permission));
+  const items = useMemo(
+    () => ADMIN_NAV.filter((item) => can(user.role, item.permission)),
+    [user.role],
+  );
+
+  const groups = useMemo(
+    () =>
+      ADMIN_NAV_GROUPS.map((group) => ({
+        group,
+        items: items.filter((item) => item.group === group),
+      })).filter((entry) => entry.items.length > 0),
+    [items],
+  );
+
+  const pageLabel =
+    items.find((item) =>
+      item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href),
+    )?.label ?? "Console";
 
   async function signOut() {
     setPending(true);
@@ -28,70 +46,119 @@ export function AdminShell({
     router.refresh();
   }
 
+  function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+    return (
+      <>
+        {groups.map(({ group, items: groupItems }) => (
+          <div key={group} className="space-y-1">
+            <p className="px-3 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.18em] text-champagne/55">
+              {group}
+            </p>
+            {groupItems.map((item) => {
+              const active =
+                item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all duration-200",
+                    active
+                      ? "bg-[color-mix(in_oklab,var(--champagne)_16%,transparent)] text-cream shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--champagne)_28%,transparent)]"
+                      : "text-cream/65 hover:bg-[color-mix(in_oklab,var(--cream)_6%,transparent)] hover:text-cream",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-champagne transition-opacity",
+                      active ? "opacity-100" : "opacity-0 group-hover:opacity-40",
+                    )}
+                  />
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0 transition-colors",
+                      active ? "text-champagne" : "text-cream/45 group-hover:text-cream/75",
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </>
+    );
+  }
+
   return (
-    <div className="flex min-h-full bg-[color:var(--cream)]">
-      <aside className="hidden w-60 shrink-0 flex-col bg-ink text-cream md:flex">
-        <div className="border-b border-cream/10 px-5 py-6">
-          <p className="font-serif text-2xl tracking-tight">GarmentLoop</p>
-          <p className="mt-1 text-xs uppercase tracking-[0.22em] text-champagne/80">Back office</p>
+    <div className="admin-canvas flex min-h-full">
+      <aside className="admin-sidebar hidden w-[15.5rem] shrink-0 flex-col md:flex lg:w-64">
+        <div className="border-b border-cream/10 px-5 py-5">
+          <p className="font-serif text-2xl tracking-tight text-cream">GarmentLoop</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-champagne/75">Atelier desk</p>
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
-          {items.map((item) => {
-            const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative rounded-md px-3 py-2 text-sm transition-colors",
-                  active
-                    ? "bg-cream/10 text-cream before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-champagne"
-                    : "text-cream/65 hover:bg-cream/6 hover:text-cream",
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
+          <NavLinks />
         </nav>
-        <div className="border-t border-cream/10 px-5 py-4 text-xs">
-          <p className="font-medium">{user.name}</p>
-          <p className="text-champagne/70">{roleLabel(user.role)}</p>
-          <button
-            type="button"
-            className="mt-3 text-cream/80 underline-offset-4 hover:underline"
-            onClick={signOut}
-            disabled={pending}
-          >
-            {pending ? "Signing out…" : "Sign out"}
-          </button>
+        <div className="border-t border-cream/10 px-4 py-4">
+          <div className="rounded-xl bg-[color-mix(in_oklab,var(--cream)_5%,transparent)] px-3 py-3 ring-1 ring-cream/10">
+            <p className="truncate text-sm font-medium text-cream">{user.name}</p>
+            <p className="mt-0.5 truncate text-[11px] text-cream/45">{user.email}</p>
+            <p className="mt-2 inline-flex rounded-full bg-champagne/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-champagne">
+              {roleLabel(user.role)}
+            </p>
+            <button
+              type="button"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs text-cream/70 transition hover:text-cream"
+              onClick={signOut}
+              disabled={pending}
+            >
+              <LogOut className="size-3.5" />
+              {pending ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
         </div>
       </aside>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-header flex items-center justify-between gap-3 px-4 py-3 md:px-8">
+        <header className="admin-topbar sticky top-0 z-30 flex items-center gap-3 px-4 py-3 md:px-7">
           <div className="md:hidden">
             <Button
               type="button"
               size="sm"
               variant="outline"
+              className="h-9 gap-1.5 border-champagne/35 bg-cream/70"
               aria-expanded={menuOpen}
               aria-controls="admin-mobile-nav"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {menuOpen ? "Close menu" : "Menu"}
+              {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+              {menuOpen ? "Close" : "Menu"}
             </Button>
           </div>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <Link href="/" className="text-muted-foreground hover:text-olive">
-              View store
+          <div className="min-w-0">
+            <p className="hidden text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:block">
+              Back office
+            </p>
+            <p className="truncate font-serif text-lg tracking-tight text-ink md:text-xl">{pageLabel}</p>
+          </div>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-cream/60 px-3 py-1.5 text-xs text-muted-foreground transition hover:border-olive/40 hover:text-olive"
+            >
+              <Store className="size-3.5" />
+              <span className="hidden sm:inline">View store</span>
             </Link>
             <Button
               size="sm"
-              variant="outline"
-              className="hidden border-olive/30 text-olive hover:bg-olive hover:text-cream md:inline-flex"
+              className="btn-lux hidden h-9 gap-1.5 border-0 bg-olive text-cream hover:bg-[color:var(--olive-jewel)] md:inline-flex"
               nativeButton={false}
               render={<Link href="/admin/products/new" />}
             >
+              <Plus className="size-3.5" />
               Add product
             </Button>
             <button
@@ -104,31 +171,17 @@ export function AdminShell({
             </button>
           </div>
         </header>
+
         {menuOpen ? (
           <nav
             id="admin-mobile-nav"
-            className="grid grid-cols-2 gap-1 border-b border-champagne/20 bg-[color-mix(in_oklab,var(--ivory)_94%,white)] px-3 py-3 md:hidden"
+            className="space-y-1 border-b border-champagne/20 bg-[color-mix(in_oklab,var(--ink)_96%,black)] px-3 py-3 text-cream md:hidden"
           >
-            {items.map((item) => {
-              const active =
-                item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-sm",
-                    active ? "bg-olive/10 text-olive" : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            <NavLinks onNavigate={() => setMenuOpen(false)} />
           </nav>
         ) : null}
-        <div className="flex-1 px-4 py-6 md:px-8">{children}</div>
+
+        <div className="admin-main flex-1 px-4 py-6 md:px-7 md:py-8">{children}</div>
       </div>
     </div>
   );

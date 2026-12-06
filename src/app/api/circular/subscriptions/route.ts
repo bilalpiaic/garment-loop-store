@@ -5,6 +5,7 @@ import { errorResponse } from "@/lib/http";
 import {
   attachStripeSessionToSubscription,
   createCircularSubscription,
+  deleteCircularSubscription,
   getCustomerSession,
   listCircularSubscriptions,
   requireAdmin,
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
         planId: z.enum(["care", "repair_plus", "recycle_loop"]),
         customerEmail: z.string().email(),
         customerName: z.string().trim().min(2).max(120),
+        mock: z.boolean().optional(),
       })
       .safeParse(body);
 
@@ -61,8 +63,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
     }
 
+    const adminForcedMock = parsed.data.mock === true;
+    if (adminForcedMock) {
+      await requireAdmin("orders.manage");
+    }
+
     const session = await getCustomerSession();
-    const mock = shouldUseMockCircularSubscription();
+    const mock = adminForcedMock || shouldUseMockCircularSubscription();
     const subscription = await createCircularSubscription({
       planId: parsed.data.planId,
       customerEmail: session?.customer.email ?? parsed.data.customerEmail,
@@ -133,6 +140,18 @@ export async function PATCH(request: Request) {
       status: parsed.data.status,
     });
     return NextResponse.json({ subscription });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await requireAdmin("orders.manage");
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+    await deleteCircularSubscription(id, session.user.id);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
   }
