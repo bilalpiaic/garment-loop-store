@@ -29,7 +29,8 @@ export function NewsletterInvite() {
       return;
     }
 
-    const timer = window.setTimeout(() => setOpen(true), 9000);
+    // Delay long enough that first-viewport hero/CTAs aren't buried under the invite + cookie bar.
+    const timer = window.setTimeout(() => setOpen(true), 45000);
     return () => window.clearTimeout(timer);
   }, []);
 

@@ -189,11 +189,36 @@ export function mergeStockIntoCatalog(state: PlatformState): CatalogData {
   };
 }
 
+/** Hide leftover smoke-test merch from the shopper catalog until the owner archives it. */
+function isQaCatalogNoise(value: string) {
+  return /\bqa[\s_-]*(admin|smoke|test|cat|piece)\b/i.test(value) || /^qa[\s_-]/i.test(value.trim());
+}
+
 export function publicCatalog(state: PlatformState): CatalogData {
   const merged = mergeStockIntoCatalog(state);
+  const categories = merged.categories.filter(
+    (category) => !isQaCatalogNoise(category.name) && !isQaCatalogNoise(category.slug),
+  );
+  const qaCategorySlugs = new Set(
+    merged.categories
+      .filter((category) => isQaCatalogNoise(category.name) || isQaCatalogNoise(category.slug))
+      .map((category) => category.slug),
+  );
+  const products = merged.products.filter((product) => {
+    if (product.status === "draft" || product.status === "archived") return false;
+    if (qaCategorySlugs.has(product.category)) return false;
+    if (
+      isQaCatalogNoise(product.title) ||
+      isQaCatalogNoise(product.slug) ||
+      isQaCatalogNoise(product.id)
+    ) {
+      return false;
+    }
+    return true;
+  });
   return {
-    categories: merged.categories,
+    categories,
     collections: merged.collections,
-    products: merged.products.filter((product) => product.status !== "draft" && product.status !== "archived"),
+    products,
   };
 }

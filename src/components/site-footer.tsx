@@ -63,11 +63,6 @@ export function SiteFooter({ categories }: { categories: Category[] }) {
                 Customer login
               </Link>
             </li>
-            <li>
-              <Link href="/admin/login" className="hover:text-olive">
-                Staff / Admin sign in
-              </Link>
-            </li>
           </ul>
         </div>
         <div>
@@ -88,12 +83,20 @@ export function SiteFooter({ categories }: { categories: Category[] }) {
                 Terms
               </Link>
             </li>
-            <li>
-              WhatsApp{" "}
-              <a className="text-foreground hover:text-olive" href={`https://wa.me/${site.whatsapp}`}>
-                {site.phone}
-              </a>
-            </li>
+            {site.whatsapp && site.whatsapp !== "923001234567" ? (
+              <li>
+                WhatsApp{" "}
+                <a className="text-foreground hover:text-olive" href={`https://wa.me/${site.whatsapp}`}>
+                  {site.phone || site.whatsapp}
+                </a>
+              </li>
+            ) : (
+              <li>
+                <Link className="text-foreground hover:text-olive" href="/contact">
+                  Contact & WhatsApp
+                </Link>
+              </li>
+            )}
             <li>
               <a className="text-foreground hover:text-olive" href={`mailto:${site.email}`}>
                 {site.email}
@@ -104,8 +107,7 @@ export function SiteFooter({ categories }: { categories: Category[] }) {
       </div>
       <div className="border-t border-champagne/20">
         <p className="page-shell py-4 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} GarmentLoop. Circular wardrobe atelier · Demo runs without a
-          database.
+          © {new Date().getFullYear()} GarmentLoop. Circular wardrobe atelier · Designed in Lahore.
         </p>
       </div>
     </footer>

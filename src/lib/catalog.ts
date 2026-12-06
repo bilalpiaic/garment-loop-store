@@ -695,8 +695,18 @@ export function uniqueColors(product: Product) {
   return [...seen.entries()].map(([color, hex]) => ({ color, hex }));
 }
 
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+
 export function uniqueSizes(product: Product) {
-  return [...new Set(product.variants.map((variant) => variant.size))];
+  const sizes = [...new Set(product.variants.map((variant) => variant.size))];
+  return sizes.sort((a, b) => {
+    const ai = SIZE_ORDER.indexOf(a.toUpperCase());
+    const bi = SIZE_ORDER.indexOf(b.toUpperCase());
+    if (ai === -1 && bi === -1) return a.localeCompare(b, undefined, { numeric: true });
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
 }
 
 export function lowestPrice(product: Product) {
@@ -759,16 +769,23 @@ export function filterProducts(
     maxPrice?: number;
     q?: string;
     sort?: string;
+    sale?: boolean | string;
   },
   list: Product[] = products,
 ) {
   const colors = splitFacet(options.color);
   const sizes = splitFacet(options.size);
   const categories = splitFacet(options.category);
+  const saleOnly =
+    options.sale === true ||
+    options.sale === "1" ||
+    options.sale === "true" ||
+    options.sale === "yes";
 
   const filtered = list.filter((product) => {
     if (categories.length && !categories.includes(product.category)) return false;
     if (options.collection && !product.collections.includes(options.collection)) return false;
+    if (saleOnly && !product.variants.some((variant) => variant.salePricePkr)) return false;
     if (options.q) {
       const matches = searchProducts(options.q, list).some((item) => item.id === product.id);
       if (!matches) return false;
@@ -776,6 +793,7 @@ export function filterProducts(
     const variants = product.variants.filter((variant) => {
       if (colors.length && !colors.includes(variant.color)) return false;
       if (sizes.length && !sizes.includes(variant.size)) return false;
+      if (saleOnly && !variant.salePricePkr) return false;
       const price = variant.salePricePkr ?? variant.pricePkr;
       if (options.minPrice !== undefined && price < options.minPrice) return false;
       if (options.maxPrice !== undefined && price > options.maxPrice) return false;

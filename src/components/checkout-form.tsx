@@ -263,6 +263,10 @@ export function CheckoutForm({
 
   async function onSubmit(formData: FormData) {
     setErrors({});
+    if (step !== 3) {
+      toast.error("Finish shipping and payment review before placing the order.");
+      return;
+    }
     const payload = {
       fullName: String(formData.get("fullName") ?? ""),
       email: String(formData.get("email") ?? ""),
@@ -535,8 +539,8 @@ export function CheckoutForm({
           <p className="text-xs text-muted-foreground">
             {shippingNote ??
               (shippingSource === "easypost"
-                ? "Live carrier rates via EasyPost."
-                : "Zone rates (Pakistan, GCC, international). Set EASYPOST_API_KEY for live carriers.")}
+                ? "Live carrier rates for your delivery address."
+                : "Pakistan, GCC, and international zone rates. Free delivery applies when your order meets the store threshold.")}
           </p>
         </section>
         <section className={cn("space-y-4", step !== 2 && step !== 3 && "hidden")}>
@@ -644,8 +648,18 @@ export function CheckoutForm({
             id="discountCode"
             name="discountCode"
             className="h-10"
-            placeholder="WINTER10 or GL-GIFT-1000"
+            placeholder="Enter code"
+            autoComplete="off"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                toast.message("Code applies when you place the order.");
+              }
+            }}
           />
+          <p className="text-[11px] text-muted-foreground">
+            Enter applies the code at place-order — it does not submit the checkout.
+          </p>
           {errors.discountCode ? <p className="text-xs text-destructive">{errors.discountCode}</p> : null}
         </div>
         <div className="mt-4 space-y-1 border-t pt-4 text-sm">
@@ -661,7 +675,7 @@ export function CheckoutForm({
             <span>{taxQuote.label}</span>
             <span>{tax === 0 ? "—" : <Price amountPkr={tax} />}</span>
           </div>
-          {taxQuote.lines.length > 0 ? (
+          {taxQuote.lines.length > 1 ? (
             <ul className="space-y-0.5 pl-1 text-xs text-muted-foreground">
               {taxQuote.lines.map((line) => (
                 <li key={`${line.description}-${line.amountPkr}`} className="flex justify-between gap-3">

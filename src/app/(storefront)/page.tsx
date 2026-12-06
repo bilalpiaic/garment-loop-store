@@ -161,7 +161,7 @@ export default async function HomePage() {
             <MerchRailHeader
               kicker="Offers"
               title="Sale wall"
-              href="/shop"
+              href="/shop?sale=1"
               linkLabel="Shop sale"
             />
           </Reveal>
