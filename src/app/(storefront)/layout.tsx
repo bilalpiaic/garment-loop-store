@@ -5,12 +5,17 @@ import { ConsentBanner } from "@/components/consent-banner";
 import { NewsletterInvite } from "@/components/newsletter-invite";
 import { StorefrontAnalytics } from "@/components/analytics/storefront-analytics";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
-import { getCustomerSession, getPublishedCatalog } from "@/lib/platform";
+import { getCustomerSession, getPublishedCatalog, getSettings } from "@/lib/platform";
 
 export const dynamic = "force-dynamic";
 
 export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
-  const [catalog, session] = await Promise.all([getPublishedCatalog(), getCustomerSession()]);
+  const [catalog, session, settings] = await Promise.all([
+    getPublishedCatalog(),
+    getCustomerSession(),
+    getSettings(),
+  ]);
+  const chrome = settings.chrome;
   return (
     <CatalogProvider catalog={catalog}>
       <a
@@ -19,11 +24,11 @@ export default async function StorefrontLayout({ children }: { children: React.R
       >
         Skip to content
       </a>
-      <SiteHeader customerEmail={session?.customer.email} />
+      <SiteHeader customerEmail={session?.customer.email} chrome={chrome} />
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <SiteFooter categories={catalog.categories} />
+      <SiteFooter categories={catalog.categories} chrome={chrome} />
       <ConsentBanner />
       <NewsletterInvite />
       <StorefrontAnalytics />

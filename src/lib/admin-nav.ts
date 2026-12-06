@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Shield,
   Settings2,
+  PanelTop,
 } from "lucide-react";
 
 export type AdminNavItem = {
@@ -42,6 +43,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/discounts", label: "Discounts", permission: "discounts.manage", icon: Percent, group: "Catalog" },
   { href: "/admin/circular", label: "Circular", permission: "orders.manage", icon: Recycle, group: "Programs" },
   { href: "/admin/content", label: "Content", permission: "products.manage", icon: FileText, group: "Studio" },
+  { href: "/admin/navigation", label: "Navbar & Footer", permission: "settings.manage", icon: PanelTop, group: "Studio" },
   { href: "/admin/users", label: "Users", permission: "users.manage", icon: UserCog, group: "Studio" },
   { href: "/admin/audit", label: "Audit log", permission: "audit.view", icon: ClipboardList, group: "Studio" },
   { href: "/admin/security", label: "Security", permission: "dashboard.view", icon: Shield, group: "Studio" },

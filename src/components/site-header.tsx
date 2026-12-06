@@ -19,17 +19,29 @@ import { SearchDialog } from "@/components/search-dialog";
 import { CartDrawer } from "@/components/cart-drawer";
 import { StickyBagBar } from "@/components/sticky-bag-bar";
 import { cn } from "@/lib/utils";
+import { DEFAULT_CHROME, type StorefrontChrome } from "@/lib/identity";
 
-const nav = [
-  { href: "/shop", label: "Shop" },
-  { href: "/collection/winter-collection", label: "Winter" },
-  { href: "/about", label: "About" },
-];
-
-export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
+export function SiteHeader({
+  customerEmail,
+  chrome,
+}: {
+  customerEmail?: string;
+  chrome?: StorefrontChrome;
+}) {
+  const config = chrome ?? DEFAULT_CHROME;
+  const siteName = config.siteName || "GarmentLoop";
+  const nav = config.navbarLinks.length
+    ? config.navbarLinks
+    : DEFAULT_CHROME.navbarLinks;
   const catalog = useCatalog();
-  const categories = catalog.categories.length ? catalog.categories : seedCategories;
+  const allCategories = catalog.categories.length ? catalog.categories : seedCategories;
   const collections = catalog.collections.length ? catalog.collections : seedCollections;
+  const categories =
+    config.navbarCategorySlugs.length > 0
+      ? config.navbarCategorySlugs
+          .map((slug) => allCategories.find((category) => category.slug === slug))
+          .filter((category): category is (typeof allCategories)[number] => Boolean(category))
+      : allCategories;
   const items = useCartStore((state) => state.items);
   const hydrated = useHydrated();
   const currency = usePreferenceStore((state) => state.currency);
@@ -43,16 +55,20 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
     [items],
   );
 
+  const announcement = config.announcement.trim();
+  const announcementShort =
+    announcement.length > 42 ? `${announcement.slice(0, 40).trimEnd()}…` : announcement;
+
   return (
     <>
-      <div className="bg-[color:var(--olive-deep)] text-cream">
-        <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
-          <span className="sm:hidden">Winter live · Free delivery PKR 8,000+</span>
-          <span className="hidden sm:inline">
-            Winter collection now live · Free delivery over PKR 8,000
-          </span>
-        </p>
-      </div>
+      {announcement ? (
+        <div className="bg-[color:var(--olive-deep)] text-cream">
+          <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
+            <span className="sm:hidden">{announcementShort}</span>
+            <span className="hidden sm:inline">{announcement}</span>
+          </p>
+        </div>
+      ) : null}
       <header className="glass-header sticky top-0 z-40">
         <div className="page-shell flex h-14 items-center justify-between gap-2 sm:h-[4.25rem] sm:gap-3">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
@@ -76,17 +92,19 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                 >
                   <SheetHeader className="border-b border-border/50 bg-[color:var(--olive-deep)] px-5 py-5 text-left">
                     <SheetTitle className="font-serif text-2xl font-normal tracking-[0.04em] text-cream">
-                      GarmentLoop
+                      {siteName}
                     </SheetTitle>
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-cream/65">
-                      Circular wardrobe atelier
-                    </p>
+                    {config.tagline ? (
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                        {config.tagline}
+                      </p>
+                    ) : null}
                   </SheetHeader>
                   <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
                     <div className="space-y-0.5">
                       {nav.map((item) => (
                         <Link
-                          key={item.href}
+                          key={`${item.href}-${item.label}`}
                           href={item.href}
                           onClick={() => setMobileOpen(false)}
                           className="nav-link block px-2 py-3 text-[15px] text-ink"
@@ -94,13 +112,6 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                           {item.label}
                         </Link>
                       ))}
-                      <Link
-                        href="/collection/winter-collection"
-                        onClick={() => setMobileOpen(false)}
-                        className="mt-1 block border border-olive/25 bg-olive/5 px-3 py-3 text-sm font-medium text-olive"
-                      >
-                        Shop winter collection
-                      </Link>
                     </div>
                     <p className="mt-6 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                       Categories
@@ -117,21 +128,25 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                         </Link>
                       ))}
                     </div>
-                    <p className="mt-5 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                      Collections
-                    </p>
-                    <div className="mt-1.5 space-y-0.5 pb-4">
-                      {collections.map((collection) => (
-                        <Link
-                          key={collection.slug}
-                          href={`/collection/${collection.slug}`}
-                          onClick={() => setMobileOpen(false)}
-                          className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
-                        >
-                          {collection.name}
-                        </Link>
-                      ))}
-                    </div>
+                    {config.showCollectionsInNav ? (
+                      <>
+                        <p className="mt-5 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                          Collections
+                        </p>
+                        <div className="mt-1.5 space-y-0.5 pb-4">
+                          {collections.map((collection) => (
+                            <Link
+                              key={collection.slug}
+                              href={`/collection/${collection.slug}`}
+                              onClick={() => setMobileOpen(false)}
+                              className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
+                            >
+                              {collection.name}
+                            </Link>
+                          ))}
+                        </div>
+                      </>
+                    ) : null}
                   </nav>
                   <div className="mt-auto border-t border-border/55 bg-[color:var(--ivory)] px-4 py-3">
                     <div className="mb-3 flex overflow-hidden border border-border/70 text-[11px] font-medium">
@@ -166,12 +181,16 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
               href="/"
               className="truncate font-serif text-[1.35rem] tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]"
             >
-              GarmentLoop
+              {siteName}
             </Link>
           </div>
           <nav className="hidden items-center gap-6 text-sm lg:gap-8 md:flex">
             {nav.map((item) => (
-              <Link key={item.href} href={item.href} className="nav-link text-foreground/85 hover:text-ink">
+              <Link
+                key={`${item.href}-${item.label}`}
+                href={item.href}
+                className="nav-link text-foreground/85 hover:text-ink"
+              >
                 {item.label}
               </Link>
             ))}
@@ -189,15 +208,17 @@ export function SiteHeader({ customerEmail }: { customerEmail?: string }) {
                     {category.name}
                   </Link>
                 ))}
-                {collections.map((collection) => (
-                  <Link
-                    key={collection.slug}
-                    href={`/collection/${collection.slug}`}
-                    className="block px-3 py-2 text-sm hover:bg-muted"
-                  >
-                    {collection.name}
-                  </Link>
-                ))}
+                {config.showCollectionsInNav
+                  ? collections.map((collection) => (
+                      <Link
+                        key={collection.slug}
+                        href={`/collection/${collection.slug}`}
+                        className="block px-3 py-2 text-sm hover:bg-muted"
+                      >
+                        {collection.name}
+                      </Link>
+                    ))
+                  : null}
               </div>
             </div>
           </nav>
