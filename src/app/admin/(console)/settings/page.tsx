@@ -24,50 +24,52 @@ export default async function AdminSettingsPage() {
       </div>
       <section className="admin-card p-5 text-sm">
         <h2 className="font-serif text-2xl">Integrations</h2>
-        <ul className="mt-3 space-y-2 text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
+          Read-only status of optional services. Your catalog, orders, customers, settings, and
+          Navbar &amp; Footer already save to the database below — this panel is not a form.
+        </p>
+        <ul className="mt-4 space-y-3 text-muted-foreground">
           <li>
-            <span className="text-foreground">Data store:</span>{" "}
+            <span className="text-foreground">Database:</span>{" "}
             {persistence.mysql
-              ? "MySQL / MariaDB — catalog, orders, customers, content, and admin users persist in platform_state (cPanel DATABASE_URL or MYSQL_*)."
+              ? "Connected (MySQL) — admin edits persist in platform_state."
               : persistence.neon
-                ? "Neon Postgres (DATABASE_URL set)."
-                : `Demo mode (${persistence.mode}) — no database required. Sample catalog, orders, and discounts are seeded automatically.`}
+                ? "Connected (Postgres/Neon) — admin edits persist in platform_state."
+                : `Demo mode (${persistence.mode}) — no database; changes stay on this server only.`}
           </li>
           <li>
             <span className="text-foreground">Email:</span>{" "}
             {emailConfigured()
-              ? `Active (${mail}) — order confirmation, shipment, return notices, and customer login OTP.`
-              : "Mock / console log — set RESEND_API_KEY or SMTP_HOST + SMTP_USER (+ SMTP_PASS) for real delivery (including login OTP)."}
+              ? `Connected (${mail}) — OTP and order emails send for real.`
+              : "Not connected — OTP/order emails print to the server log until Resend/SMTP keys are set."}
           </li>
           <li>
-            <span className="text-foreground">Stripe Checkout:</span>{" "}
+            <span className="text-foreground">Stripe cards:</span>{" "}
             {stripeConfigured()
-              ? "Keys present — Payment Element + Express Checkout (cards, wallets, BNPL when Dashboard allows)."
-              : "Inactive — set STRIPE_SECRET_KEY + NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY. COD and bank transfer remain available; card_demo is off in production unless ALLOW_CARD_DEMO=1."}
+              ? "Connected — card / wallet checkout available."
+              : "Not connected — COD and bank transfer still work."}
           </li>
           <li>
             <span className="text-foreground">Stripe webhooks:</span>{" "}
             {stripeWebhookConfigured()
-              ? "STRIPE_WEBHOOK_SECRET set — POST /api/stripe/webhook."
-              : "No-op until STRIPE_WEBHOOK_SECRET is set (endpoint still returns 200)."}
+              ? "Connected — payment events update orders."
+              : "Not connected — optional until card payments go live."}
           </li>
           <li>
             <span className="text-foreground">EasyPost shipping:</span>{" "}
             {easypostConfigured() && easypostFromAddress()
-              ? "Live carrier rates at checkout (EASYPOST_API_KEY + EASYPOST_FROM_*)."
-              : easypostConfigured()
-                ? "API key set — add EASYPOST_FROM_NAME/STREET1/CITY/STATE/ZIP/COUNTRY for live rates (zone fallback until then)."
-                : "Zone rates only — set EASYPOST_API_KEY + ship-from address for live carriers. Label buy / prepaid RMA is stubbed."}
+              ? "Connected — live carrier rates at checkout."
+              : "Not connected — using built-in zone shipping rates."}
           </li>
           <li>
             <span className="text-foreground">Tax engine:</span>{" "}
             {taxProviderConfigured()
-              ? `Remote quotes via ${taxProviderName()} (with local PK/GCC/intl fallback).`
-              : "Local region rules (PK 5% sales tax, GCC 5% VAT est., intl duties at destination). Set AVALARA_* or TAXJAR_API_KEY for live quotes."}
+              ? `Connected (${taxProviderName()}).`
+              : "Local rules (PK / GCC / intl estimates) — Avalara/TaxJar optional."}
           </li>
           <li>
-            <span className="text-foreground">ERP sync:</span> Not connected — no ERP API keys or
-            outbound sync jobs. Use Analytics → Download orders CSV for a thin BI export.
+            <span className="text-foreground">ERP sync:</span> Not connected — export orders CSV
+            from Analytics if you need a spreadsheet.
           </li>
         </ul>
       </section>

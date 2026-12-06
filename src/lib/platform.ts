@@ -371,16 +371,25 @@ export const getAdminCatalog = cache(async (): Promise<CatalogData> => {
 
 function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
   const settings = { ...DEFAULT_SETTINGS, ...raw };
+  const rawChrome = raw?.chrome;
+  // Keep Settings and Navbar/Footer chrome in lockstep for brand/contact fields.
+  // Prefer explicit Settings values when present so Settings form edits show on the storefront.
   const chrome = {
     ...DEFAULT_CHROME,
-    ...(raw?.chrome ?? {}),
-    siteName: raw?.chrome?.siteName ?? settings.storeName ?? DEFAULT_CHROME.siteName,
-    footerEmail: raw?.chrome?.footerEmail ?? settings.supportEmail ?? DEFAULT_CHROME.footerEmail,
-    footerPhone: raw?.chrome?.footerPhone ?? settings.supportPhone ?? DEFAULT_CHROME.footerPhone,
-    footerWhatsapp: raw?.chrome?.footerWhatsapp ?? settings.whatsapp ?? DEFAULT_CHROME.footerWhatsapp,
-    navbarLinks: raw?.chrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
-    navbarCategorySlugs: raw?.chrome?.navbarCategorySlugs ?? DEFAULT_CHROME.navbarCategorySlugs,
-    footerColumns: raw?.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
+    ...(rawChrome ?? {}),
+    siteName: settings.storeName || rawChrome?.siteName || DEFAULT_CHROME.siteName,
+    footerEmail: settings.supportEmail || rawChrome?.footerEmail || DEFAULT_CHROME.footerEmail,
+    footerPhone:
+      settings.supportPhone !== undefined && settings.supportPhone !== ""
+        ? settings.supportPhone
+        : (rawChrome?.footerPhone ?? DEFAULT_CHROME.footerPhone),
+    footerWhatsapp:
+      settings.whatsapp !== undefined && settings.whatsapp !== ""
+        ? settings.whatsapp
+        : (rawChrome?.footerWhatsapp ?? DEFAULT_CHROME.footerWhatsapp),
+    navbarLinks: rawChrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
+    navbarCategorySlugs: rawChrome?.navbarCategorySlugs ?? DEFAULT_CHROME.navbarCategorySlugs,
+    footerColumns: rawChrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
   };
   return { ...settings, chrome };
 }
@@ -392,24 +401,36 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
 export async function updateSettings(patch: Partial<StoreSettings>, actorId?: string) {
   return mutate((state) => {
     const next = { ...state.settings, ...patch };
+    const baseChrome = {
+      ...DEFAULT_CHROME,
+      ...(state.settings.chrome ?? {}),
+      ...(patch.chrome ?? {}),
+      navbarLinks:
+        patch.chrome?.navbarLinks ?? state.settings.chrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
+      navbarCategorySlugs:
+        patch.chrome?.navbarCategorySlugs ??
+        state.settings.chrome?.navbarCategorySlugs ??
+        DEFAULT_CHROME.navbarCategorySlugs,
+      footerColumns:
+        patch.chrome?.footerColumns ?? state.settings.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
+    };
+
     if (patch.chrome) {
-      next.chrome = {
-        ...DEFAULT_CHROME,
-        ...(state.settings.chrome ?? {}),
-        ...patch.chrome,
-        navbarLinks: patch.chrome.navbarLinks ?? state.settings.chrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
-        navbarCategorySlugs:
-          patch.chrome.navbarCategorySlugs ??
-          state.settings.chrome?.navbarCategorySlugs ??
-          DEFAULT_CHROME.navbarCategorySlugs,
-        footerColumns:
-          patch.chrome.footerColumns ?? state.settings.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
-      };
       if (patch.chrome.siteName) next.storeName = patch.chrome.siteName;
       if (patch.chrome.footerEmail) next.supportEmail = patch.chrome.footerEmail;
       if (patch.chrome.footerPhone !== undefined) next.supportPhone = patch.chrome.footerPhone;
       if (patch.chrome.footerWhatsapp !== undefined) next.whatsapp = patch.chrome.footerWhatsapp;
     }
+
+    // Settings form brand/contact edits must update chrome so header/footer reflect them.
+    next.chrome = {
+      ...baseChrome,
+      siteName: next.storeName || baseChrome.siteName,
+      footerEmail: next.supportEmail || baseChrome.footerEmail,
+      footerPhone: next.supportPhone ?? baseChrome.footerPhone,
+      footerWhatsapp: next.whatsapp ?? baseChrome.footerWhatsapp,
+    };
+
     state.settings = next;
     writeAudit(state, auditActor(state, actorId), {
       action: "settings.update",
