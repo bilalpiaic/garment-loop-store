@@ -176,7 +176,7 @@ export function CustomerLoginForm() {
               <img
                 src={qrDataUrl}
                 alt="Authenticator QR code"
-                className="mx-auto h-[220px] w-[220px] rounded-md bg-white p-2"
+                className="mx-auto h-auto w-full max-w-[220px] rounded-md bg-white p-2"
               />
             ) : null}
             {secret ? (
@@ -184,7 +184,7 @@ export function CustomerLoginForm() {
                 <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Manual secret
                 </p>
-                <code className="block break-all rounded-md bg-background px-3 py-2 text-sm tracking-wide">
+                <code className="block break-all rounded-md bg-background px-3 py-2 text-xs tracking-wide sm:text-sm">
                   {secret}
                 </code>
               </div>
@@ -197,15 +197,15 @@ export function CustomerLoginForm() {
                   </p>
                   <button
                     type="button"
-                    className="text-xs font-medium underline-offset-4 hover:underline"
+                    className="shrink-0 text-xs font-medium underline-offset-4 hover:underline"
                     onClick={copyBackupCodes}
                   >
                     {copied ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <ul className="grid grid-cols-2 gap-1.5 font-mono text-sm">
+                <ul className="grid grid-cols-2 gap-1.5 font-mono text-[11px] sm:text-sm">
                   {backupCodes.map((item) => (
-                    <li key={item} className="rounded bg-background px-2 py-1 text-center">
+                    <li key={item} className="rounded bg-background px-1.5 py-1 text-center sm:px-2">
                       {item}
                     </li>
                   ))}

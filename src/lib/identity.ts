@@ -184,7 +184,7 @@ export const DEFAULT_WAREHOUSES: Warehouse[] = [
 export const DEFAULT_CHROME: StorefrontChrome = {
   siteName: "GarmentLoop",
   tagline: "Circular wardrobe atelier",
-  announcement: "Winter collection now live · Free delivery over PKR 8,000",
+  announcement: "Winter live · Free delivery over PKR 8,000",
   navbarLinks: [
     { label: "Shop", href: "/shop" },
     { label: "Winter", href: "/collection/winter-collection" },

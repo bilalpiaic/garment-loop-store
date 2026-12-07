@@ -60,7 +60,7 @@ export default async function HomePage() {
   return (
     <div className="pb-[4.5rem] md:pb-0">
       {/* Full-bleed lifestyle hero — Pakistani fashion ecommerce pattern */}
-      <section className="relative isolate min-h-[min(100svh,52rem)] overflow-hidden text-cream md:min-h-[min(88vh,46rem)] lg:min-h-[min(92vh,52rem)]">
+      <section className="relative isolate min-h-[min(100svh,52rem)] overflow-x-clip overflow-y-hidden text-cream md:min-h-[min(88vh,46rem)] lg:min-h-[min(92vh,52rem)]">
         <HeroParallax>
           <Image
             src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=2000&q=80"
@@ -72,11 +72,11 @@ export default async function HomePage() {
           />
         </HeroParallax>
         <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ink)]/90 via-[color:var(--ink)]/25 to-[color:var(--olive-deep)]/35" />
-        <div className="page-shell relative flex min-h-[min(100svh,52rem)] flex-col justify-end pb-16 pt-24 md:min-h-[min(88vh,46rem)] md:pb-20 lg:min-h-[min(92vh,52rem)] lg:pb-24">
-          <p className="animate-fade-up font-serif text-[2.65rem] leading-none tracking-[0.04em] text-cream sm:text-5xl md:text-6xl lg:text-7xl">
+        <div className="page-shell relative flex min-h-[min(100svh,52rem)] flex-col justify-end pb-20 pt-24 md:min-h-[min(88vh,46rem)] md:pb-20 lg:min-h-[min(92vh,52rem)] lg:pb-24">
+          <p className="animate-fade-up font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-none tracking-[0.04em] text-cream">
             GarmentLoop
           </p>
-          <h1 className="animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-lg font-medium leading-snug text-cream/95 sm:mt-4 sm:text-2xl md:text-3xl">
+          <h1 className="animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-[clamp(1.05rem,3.6vw,1.875rem)] font-medium leading-snug text-cream/95 sm:mt-4">
             Winter wardrobe, ready to shop.
           </h1>
           <p className="animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm leading-relaxed text-cream/75 md:max-w-md md:text-[15px]">

@@ -372,20 +372,20 @@ export function CheckoutForm({
   }
 
   return (
-    <form action={onSubmit} className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
-      <div className="space-y-8">
-        <ol className="flex flex-wrap gap-3 border-b border-champagne/25 pb-5">
+    <form action={onSubmit} className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-10">
+      <div className="min-w-0 space-y-8">
+        <ol className="flex flex-wrap gap-x-3 gap-y-2 border-b border-champagne/25 pb-4 sm:gap-3 sm:pb-5">
           {steps.map((item) => (
             <li
               key={item.id}
               className={cn(
-                "text-xs uppercase tracking-[0.16em]",
+                "text-[10px] uppercase tracking-[0.12em] sm:text-xs sm:tracking-[0.16em]",
                 step === item.id ? "text-olive" : "text-muted-foreground",
               )}
             >
               <span
                 className={cn(
-                  "mr-2 inline-flex size-5 items-center justify-center border text-[10px]",
+                  "mr-1.5 inline-flex size-5 items-center justify-center border text-[10px] sm:mr-2",
                   step === item.id
                     ? "border-olive bg-olive text-cream"
                     : "border-border text-muted-foreground",

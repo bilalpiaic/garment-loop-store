@@ -123,7 +123,7 @@ export function AdminShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="admin-topbar sticky top-0 z-30 flex items-center gap-3 px-4 py-3 md:px-7">
+        <header className="admin-topbar sticky top-0 z-30 flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 md:px-7">
           <div className="md:hidden">
             <Button
               type="button"
@@ -132,17 +132,20 @@ export function AdminShell({
               className="h-9 gap-1.5 border-champagne/35 bg-cream/70"
               aria-expanded={menuOpen}
               aria-controls="admin-mobile-nav"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
               onClick={() => setMenuOpen((open) => !open)}
             >
               {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-              {menuOpen ? "Close" : "Menu"}
+              <span className="hidden sm:inline">{menuOpen ? "Close" : "Menu"}</span>
             </Button>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="hidden text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:block">
               Back office
             </p>
-            <p className="truncate font-serif text-lg tracking-tight text-ink md:text-xl">{pageLabel}</p>
+            <p className="truncate font-serif text-base tracking-tight text-ink sm:text-lg md:text-xl">
+              {pageLabel}
+            </p>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <Link

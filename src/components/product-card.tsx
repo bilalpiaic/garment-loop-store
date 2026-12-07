@@ -100,7 +100,7 @@ export function ProductCard({
         className="mt-2 block space-y-0.5 sm:mt-1.5"
         onClick={onSelect}
       >
-        <h3 className="line-clamp-2 min-h-[2.5em] text-[12px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive md:text-[13px]">
+        <h3 className="line-clamp-2 min-h-[2.5em] text-[11px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-200 group-hover:text-olive sm:text-[12px] md:text-[13px]">
           {product.title}
         </h3>
         <p className="text-[13px] font-semibold tabular-nums tracking-tight md:text-sm">
@@ -153,9 +153,9 @@ export function ProductGrid({
       <ViewItemListTracker products={products} listId={listId} listName={listName} />
       <div
         className={cn(
-          /* Khaddi-style dense product wall — 2 phone / 3 tablet / 4+ desktop */
-          "grid grid-cols-2 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-7 md:grid-cols-3 md:gap-x-3 md:gap-y-8 lg:grid-cols-4 lg:gap-x-3 lg:gap-y-8",
-          denser && "xl:grid-cols-5 2xl:grid-cols-6 xl:gap-x-2.5 xl:gap-y-6",
+          /* Khaddi-style dense product wall — 2 phone / 3 tablet / 4 desktop; denser caps at 5 */
+          "grid grid-cols-2 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-7 md:grid-cols-3 md:gap-x-3.5 md:gap-y-8 lg:grid-cols-4 lg:gap-x-4 lg:gap-y-9",
+          denser && "xl:grid-cols-5 xl:gap-x-3 xl:gap-y-7",
         )}
       >
         {products.map((product) => (

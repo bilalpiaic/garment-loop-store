@@ -39,14 +39,14 @@ export function StickyBagBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-champagne/30 bg-[color:var(--olive-deep)] px-4 pt-3 text-cream shadow-[0_-8px_24px_-12px_rgba(14,22,18,0.45)] safe-pb-bar md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-champagne/30 bg-[color:var(--olive-deep)] px-3 pt-2.5 text-cream shadow-[0_-8px_24px_-12px_rgba(14,22,18,0.45)] safe-pb-bar sm:px-4 sm:pt-3 md:hidden",
         className,
       )}
     >
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-11 w-full items-center justify-between gap-3"
+        className="flex min-h-11 w-full items-center justify-between gap-2 sm:gap-3"
         aria-label="Open bag"
       >
         <span className="inline-flex items-center gap-2.5 text-sm font-medium">

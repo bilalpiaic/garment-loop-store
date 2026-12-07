@@ -14,10 +14,10 @@ export default async function AdminLoginPage() {
   if (session) redirect("/admin");
   return (
     <div className="admin-login-stage">
-      <div className="atelier-panel w-full max-w-md rounded-2xl p-8 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.65)]">
-        <p className="font-serif text-2xl tracking-tight text-ink">GarmentLoop</p>
+      <div className="atelier-panel w-full max-w-md rounded-2xl p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.65)] sm:p-8">
+        <p className="font-serif text-xl tracking-tight text-ink sm:text-2xl">GarmentLoop</p>
         <p className="section-kicker mt-1 text-champagne">Atelier desk</p>
-        <h1 className="mt-4 font-serif text-3xl tracking-tight text-balance">Staff sign in</h1>
+        <h1 className="mt-4 font-serif text-2xl tracking-tight text-balance sm:text-3xl">Staff sign in</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Owners, admins, and staff use{" "}
           <span className="font-medium text-foreground">email and password</span>
@@ -29,7 +29,7 @@ export default async function AdminLoginPage() {
         <p className="mt-4 border-t border-champagne/20 pt-4 text-center text-sm text-muted-foreground">
           Looking for your orders?{" "}
           <Link href="/account/login" className="font-medium text-olive underline-offset-4 hover:underline">
-            Customer email-code sign in
+            Customer authenticator sign in
           </Link>
         </p>
       </div>

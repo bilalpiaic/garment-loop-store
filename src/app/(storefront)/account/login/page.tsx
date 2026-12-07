@@ -15,10 +15,10 @@ export default async function AccountLoginPage() {
   const session = await getCustomerSession();
   if (session) redirect("/account");
   return (
-    <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
-      <div className="atelier-panel rounded-lg p-5 sm:p-8">
+    <div className="mx-auto max-w-md px-4 py-8 pb-28 sm:py-16 md:pb-16">
+      <div className="atelier-panel rounded-lg p-4 sm:p-8">
         <p className="section-kicker">Customer account</p>
-        <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Sign in</h1>
+        <h1 className="mt-2 font-serif text-[1.75rem] tracking-tight sm:text-4xl">Sign in</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Use a free authenticator app (Google Authenticator, Authy, 1Password). No email codes —
           guest checkout still works without an account.

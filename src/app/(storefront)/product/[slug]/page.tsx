@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const categoryLabel = product.category.replaceAll("-", " ");
 
   return (
-    <div className="page-shell-wide pb-36 pt-3 sm:pt-6 lg:py-8 md:pb-10">
+    <div className="page-shell-wide pb-44 pt-3 sm:pt-6 lg:py-8 md:pb-10">
       <ViewItemTracker key={product.id} product={product} />
       <RecentlyViewedTracker key={`rv-${product.id}`} product={product} />
       <JsonLd
