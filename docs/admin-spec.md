@@ -26,7 +26,7 @@ All mutations go through `platform.ts` → `mutate` → MySQL `platform_state` w
 
 | Module | Create | Read | Update | Delete/Archive | Bulk / extras |
 | --- | --- | --- | --- | --- | --- |
-| Products + variants | Yes | Yes | Yes (images, prices, stock, publish/draft) | Archive | Bulk publish/draft/archive; stock syncs inventory movements; CSV import/export |
+| Products + variants | Yes | Yes | Yes (images, prices, stock, publish/draft) | Archive (all with products.manage); **Owner hard Delete** (confirm; removes from MySQL `platform_state` + `inventory`) | Bulk publish/draft/archive; stock syncs inventory movements; CSV import/export |
 | Categories | Yes | Yes | Yes | Delete | Audited |
 | Collections | Yes | Yes | Yes + **assign products** | Delete | Audited |
 | Inventory | — | Yes + movements | Adjust qty + reason | — | Low-stock filter |

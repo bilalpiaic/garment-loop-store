@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/http";
 import { productSchema } from "@/lib/admin-schemas";
-import { deleteProduct, requireAdmin, saveProduct } from "@/lib/platform";
+import {
+  deleteProduct,
+  hardDeleteProduct,
+  requireAdmin,
+  saveProduct,
+} from "@/lib/platform";
 
 export const dynamic = "force-dynamic";
 
@@ -24,14 +29,24 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await requireAdmin("products.manage");
     const { id } = await context.params;
+    const hardParam = new URL(request.url).searchParams.get("hard");
+    const hard = hardParam === "1" || hardParam === "true";
+    if (hard) {
+      const result = await hardDeleteProduct({
+        id,
+        actorRole: session.user.role,
+        actorId: session.user.id,
+      });
+      return NextResponse.json({ ok: true, hard: true, ...result });
+    }
     await deleteProduct(id, session.user.id);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, hard: false });
   } catch (error) {
     return errorResponse(error);
   }

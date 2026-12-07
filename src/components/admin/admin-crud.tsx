@@ -15,6 +15,7 @@ import type { Discount } from "@/lib/identity";
 
 export function ProductBulkTable({
   products,
+  isOwner = false,
 }: {
   products: {
     id: string;
@@ -25,6 +26,7 @@ export function ProductBulkTable({
     price: number;
     stock: number;
   }[];
+  isOwner?: boolean;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
@@ -63,6 +65,23 @@ export function ProductBulkTable({
     if (!response.ok) toast.error(data.error ?? "Could not archive.");
     else {
       toast.success("Archived.");
+      router.refresh();
+    }
+  }
+
+  async function hardDeleteOne(id: string, title: string) {
+    if (
+      !window.confirm(
+        `Permanently delete “${title}”? This cannot be undone and removes it from MySQL.`,
+      )
+    ) {
+      return;
+    }
+    const response = await fetch(`/api/admin/products/${id}?hard=1`, { method: "DELETE" });
+    const data = (await response.json()) as { error?: string };
+    if (!response.ok) toast.error(data.error ?? "Could not delete.");
+    else {
+      toast.success("Product deleted permanently.");
       router.refresh();
     }
   }
@@ -143,6 +162,15 @@ export function ProductBulkTable({
                   <button type="button" className="text-xs text-destructive" onClick={() => archiveOne(product.id)}>
                     Archive
                   </button>
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-destructive"
+                      onClick={() => hardDeleteOne(product.id, product.title)}
+                    >
+                      Delete
+                    </button>
+                  ) : null}
                 </td>
               </tr>
             ))}

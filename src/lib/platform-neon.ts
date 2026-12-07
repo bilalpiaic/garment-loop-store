@@ -440,6 +440,23 @@ async function saveMysqlState(state: PlatformState) {
   }
 }
 
+/** Remove inventory rows for hard-deleted product variants (MySQL or Postgres). */
+export async function deleteInventoryVariants(variantIds: string[]) {
+  const ids = [...new Set(variantIds.map((id) => id.trim()).filter(Boolean))];
+  if (ids.length === 0) return;
+  await ensureDatabase();
+  if (getDialect() === "mysql") {
+    const pool = getMysqlPool();
+    if (!pool) return;
+    const placeholders = ids.map(() => "?").join(", ");
+    await pool.query(`DELETE FROM inventory WHERE variant_id IN (${placeholders})`, ids);
+    return;
+  }
+  const sql = getSql();
+  if (!sql) return;
+  await sql`DELETE FROM inventory WHERE variant_id = ANY(${ids})`;
+}
+
 export async function saveNeonState(state: PlatformState) {
   if (getDialect() === "mysql") {
     await saveMysqlState(state);
