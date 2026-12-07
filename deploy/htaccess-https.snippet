@@ -14,6 +14,10 @@
   RewriteRule ^ https://garmentloop.com%{REQUEST_URI} [L,R=301]
 </IfModule>
 
-# When proxying TLS to Node on 127.0.0.1:PORT, tell Next the original scheme:
-# RequestHeader set X-Forwarded-Proto "https"
-# (or ensure your ProxyPass block sets it from %{REQUEST_SCHEME})
+# Required when [P] proxying to http://127.0.0.1:PORT — otherwise Next sees
+# X-Forwarded-Proto=http and 308-loops back to https://garmentloop.com/.
+<IfModule mod_headers.c>
+  RequestHeader set X-Forwarded-Proto "https"
+  RequestHeader set X-Forwarded-Host "garmentloop.com"
+  RequestHeader set X-Forwarded-Port "443"
+</IfModule>
