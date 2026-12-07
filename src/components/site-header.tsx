@@ -178,7 +178,7 @@ export function SiteHeader({
             </Sheet>
             <Link
               href="/"
-              className="max-w-[9.5rem] truncate font-serif text-[1.25rem] tracking-tight text-foreground transition-colors hover:text-olive sm:max-w-[14rem] sm:text-[1.55rem] lg:max-w-none lg:text-[1.7rem]"
+              className="max-w-[9.5rem] truncate font-serif text-[1.25rem] font-medium tracking-tight text-foreground transition-colors hover:text-olive sm:max-w-[14rem] sm:text-[1.55rem] sm:font-normal lg:max-w-none lg:text-[1.7rem]"
             >
               {siteName}
             </Link>
