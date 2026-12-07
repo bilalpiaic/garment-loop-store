@@ -29,7 +29,7 @@ Audit date: 2026-11-25 (Could stubs: personalization recently-viewed, multi-ware
 | Guest multi-step checkout | Must | Done | COD verified (cPanel MySQL live) |
 | Zone shipping + tax line | Must | Done | Config rates; PK/GCC + illustrative intl notes |
 | Payments COD / bank / card_demo / Stripe | Must | Done | Stripe Payment Element when keyed; prod rejects `card_demo` unless `ALLOW_CARD_DEMO` |
-| Account OTP + orders + returns portal | Must | Done | Prod OTP hides `devCode`; RMA via admin |
+| Account TOTP + orders + returns portal | Must | Done | Free authenticator login; RMA via admin |
 | Static pages + policies + consent | Must | Done | Content editor |
 | SEO meta + Product JSON-LD + sitemap | Must | Done | `.com` canonicals; pageMeta; robots/sitemap |
 | BreadcrumbList + OG/Twitter | Should | Done | Org/WebSite/FAQ schema; default OG image |
@@ -78,7 +78,7 @@ Audit date: 2026-11-25 (Could stubs: personalization recently-viewed, multi-ware
 | Neon on Vercel (optional) | Done | |
 | cPanel MySQL on garmentloop.com | Done | |
 | Stripe Checkout + webhook | Partial | Code ready; live keys unset on cPanel as of 2026-11-25 |
-| Transactional email | Partial | Resend/SMTP code ready; live keys unset — OTP falls back to mock |
+| Transactional email | Partial | Resend/SMTP code ready for orders/returns; customer login uses free TOTP (no mail keys) |
 | WhatsApp confirm links | Done | Admin-editable number in Settings / Navbar & Footer (`platform_state`); confirmation uses rich `wa.me` owner-notify (no paid WhatsApp API) |
 | Performance / a11y AA basics | Done | Skip link + `#main-content`; PerformanceObserver RUM → `/api/rum` (no new dep) |
 | Theme / visual system | Must | Done | |
@@ -90,18 +90,18 @@ Audit date: 2026-11-25 (Could stubs: personalization recently-viewed, multi-ware
 
 | Scope | Estimate | Rationale |
 | --- | --- | --- |
-| **MVP Must items** | **~96%** | Residual: production inbox OTP / GA4 measurement ID / Stripe keys on host |
+| **MVP Must items** | **~97%** | Residual: GA4 measurement ID / Stripe keys on host (customer login is free TOTP) |
 | **Should (Phase 2)** | **~92%** | Tax commit + Photo UGC/Q&A closed; residual is live key enablement on host |
 | **Could / Phase 3 wish list** | **~80%** | Circular + gift/loyalty + hreflang + GDPR + a11y/RUM + personalization + warehouse thin demos Done; BI Partial (CSV yes / ERP not connected) |
 | **Blended “full original docs”** | **~92%** | `0.55·96 + 0.30·92 + 0.15·80 ≈ 92` |
 
 ## Honest top gaps (remaining)
 
-1. Set Resend/SMTP + Stripe + EasyPost + Avalara/TaxJar + `NEXT_PUBLIC_GA_MEASUREMENT_ID` on garmentloop.com (code already wired)  
+1. Set Stripe + EasyPost + Avalara/TaxJar + `NEXT_PUBLIC_GA_MEASUREMENT_ID` on garmentloop.com when ready (optional Resend/SMTP for order email only)  
 2. Full ERP sync / richer BI (CSV export only today)  
 3. Per-warehouse stock balances + real 3PL APIs (UI locations only)  
 
 ## Login UX
 
-- **Customers:** `/account/login` — email OTP (production: email via Resend/SMTP; no `devCode` unless `AUTH_SHOW_OTP`)  
+- **Customers:** `/account/login` — free TOTP (enroll QR + backup codes; no email keys)  
 - **Staff/Owner:** `/admin/login` — email + password; MFA optional unless `ADMIN_MFA_REQUIRED=1`

@@ -18,7 +18,7 @@
 | **Hide admin demo credentials on `/admin/login`** | Done (#12) |
 | **cPanel MySQL/MariaDB persistence for garmentloop.com** | Done (#12) |
 | Theme / colors / UI polish | Done |
-| Production customer OTP email (Resend/SMTP) | Done (code); set mail keys for inbox delivery |
+| Customer login TOTP (no paid email keys) | Done — authenticator enroll/verify |
 | Circular take-back / repair / recycling subscriptions (MVP) | Done |
 
 ## Explicitly deferred (Could / Phase 2–3)

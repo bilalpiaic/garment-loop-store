@@ -39,6 +39,29 @@ export type Customer = {
   loyaltyPoints?: number;
   /** Set when GDPR anonymize runs — email becomes a hashed placeholder. */
   anonymizedAt?: string;
+  /**
+   * AES-GCM sealed TOTP secret (`gl1.…`). Never expose to clients.
+   * Required for authenticator login (email OTP retired).
+   */
+  totpSecret?: string;
+  totpEnabled?: boolean;
+  totpEnabledAt?: string;
+  /** SHA-256 hashes of one-time backup codes. */
+  totpBackupHashes?: string[];
+};
+
+/** Short-lived customer authenticator challenge (enroll or verify). */
+export type CustomerAuthChallenge = {
+  id: string;
+  email: string;
+  purpose: "enroll" | "verify";
+  /** Pending TOTP secret while completing enrollment (plaintext, short-lived). */
+  pendingSecret?: string;
+  /** Plain backup codes shown once during enroll; hashed on confirm. */
+  pendingBackupCodes?: string[];
+  expiresAt: string;
+  createdAt: string;
+  attempts: number;
 };
 
 export type CustomerAddress = {

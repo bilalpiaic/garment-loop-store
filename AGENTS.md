@@ -7,7 +7,7 @@
 - `npm run lint` for ESLint
 
 ## Stack
-Next.js App Router, TypeScript, Tailwind, shadcn/ui. Catalog persists via **MySQL** (`mysql://` / `MYSQL_*`, cPanel garmentloop.com), **Neon/Postgres** (`postgresql://`, Vercel option), or the demo memory/file store when unset; seeded from `src/lib/catalog.ts`. Cart is client-side (Zustand + localStorage). Checkout is `POST /api/checkout`. Customer accounts use email OTP. Admin uses password login with Owner / Admin / Staff roles at `/admin` — **never render seed passwords on the login page**.
+Next.js App Router, TypeScript, Tailwind, shadcn/ui. Catalog persists via **MySQL** (`mysql://` / `MYSQL_*`, cPanel garmentloop.com), **Neon/Postgres** (`postgresql://`, Vercel option), or the demo memory/file store when unset; seeded from `src/lib/catalog.ts`. Cart is client-side (Zustand + localStorage). Checkout is `POST /api/checkout`. Customer accounts use free TOTP (authenticator app). Admin uses password login with Owner / Admin / Staff roles at `/admin` — **never render seed passwords on the login page**.
 
 ## Conventions
 - TypeScript strict. React function components.
@@ -18,7 +18,7 @@ Next.js App Router, TypeScript, Tailwind, shadcn/ui. Catalog persists via **MySQ
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

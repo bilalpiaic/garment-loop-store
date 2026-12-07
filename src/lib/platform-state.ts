@@ -4,6 +4,7 @@ import type {
   AdminUser,
   Customer,
   CustomerAddress,
+  CustomerAuthChallenge,
   Discount,
   InventoryMovement,
   MfaChallenge,
@@ -43,7 +44,10 @@ export type PlatformState = {
   addresses: CustomerAddress[];
   adminUsers: AdminUser[];
   sessions: SessionRecord[];
+  /** @deprecated Email OTP retired — kept empty for older platform_state JSON. */
   otp: OtpChallenge[];
+  /** Customer authenticator enroll/verify challenges. */
+  customerAuth: CustomerAuthChallenge[];
   discounts: Discount[];
   inventoryMovements: InventoryMovement[];
   settings: StoreSettings;
@@ -93,6 +97,7 @@ export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings
     adminUsers: [],
     sessions: [],
     otp: [],
+    customerAuth: [],
     discounts: seedDiscounts(),
     inventoryMovements: [],
     settings: { ...settings },

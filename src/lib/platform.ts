@@ -13,7 +13,7 @@ import {
 import { appendAudit, type AuditEntry } from "@/lib/audit";
 import { buildProductsFromCsv, parseProductCsv, productsToCsv } from "@/lib/csv-products";
 import { hashPassword, sha256, verifyPassword } from "@/lib/password";
-import { createId, createOtpCode, createToken } from "@/lib/ids";
+import { createId, createToken } from "@/lib/ids";
 import { rejectCardDemoIfDisallowed } from "@/lib/card-demo";
 import { slugify } from "@/lib/slug";
 import {
@@ -75,21 +75,23 @@ import {
 } from "@/lib/circular";
 import { stripeConfigured } from "@/lib/stripe";
 import {
-  publicEmailError,
-  sendLoginOtpEmail,
   sendOrderConfirmation,
   sendReturnRequestNotice,
   sendShipmentNotice,
 } from "@/lib/email";
 import { ensureDemoWalkthrough } from "@/lib/seed-demo";
+import { openSecret, sealSecret } from "@/lib/secret-box";
 import {
   adminMfaRequiredByPolicy,
   buildOtpAuthUri,
+  generateBackupCodes,
   generateTotpSecret,
+  hashBackupCode,
+  normalizeBackupCode,
   verifyTotpCode,
 } from "@/lib/totp";
 
-const OTP_TTL_MS = 10 * 60 * 1000;
+const CUSTOMER_AUTH_TTL_MS = 15 * 60 * 1000;
 const CUSTOMER_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const ADMIN_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const MFA_CHALLENGE_MS = 10 * 60 * 1000;
@@ -311,7 +313,11 @@ export function persistenceInfo() {
 function pruneExpired(state: PlatformState) {
   const now = Date.now();
   state.sessions = state.sessions.filter((session) => new Date(session.expiresAt).getTime() > now);
-  state.otp = state.otp.filter((item) => new Date(item.expiresAt).getTime() > now);
+  // Email OTP retired — drop any leftover challenges from older deploys.
+  state.otp = [];
+  state.customerAuth = (state.customerAuth ?? []).filter(
+    (item) => new Date(item.expiresAt).getTime() > now,
+  );
   state.mfaChallenges = (state.mfaChallenges ?? []).filter(
     (item) => new Date(item.expiresAt).getTime() > now,
   );
@@ -1357,93 +1363,174 @@ export async function deleteDiscount(id: string, actorId?: string) {
   });
 }
 
-export async function requestCustomerOtp(emailRaw: string) {
+function customerTotpEnrolled(customer: { totpEnabled?: boolean; totpSecret?: string } | undefined) {
+  return Boolean(customer?.totpEnabled && customer?.totpSecret);
+}
+
+/**
+ * Start customer authenticator login.
+ * - New / unenrolled emails → enroll (QR + secret + backup codes), no email required.
+ * - Enrolled emails → verify with authenticator (or a backup code).
+ */
+export async function startCustomerAuth(emailRaw: string) {
   const email = emailRaw.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new PlatformError("Enter a valid email.");
   }
-  const code = createOtpCode();
-  const expiresMinutes = Math.round(OTP_TTL_MS / 60_000);
-  await mutate((state) => {
-    const recent = state.otp.filter(
+
+  return mutate((state) => {
+    state.customerAuth = state.customerAuth ?? [];
+    const recent = state.customerAuth.filter(
       (item) => item.email === email && Date.now() - new Date(item.createdAt).getTime() < 60 * 60 * 1000,
     );
-    if (recent.length >= 5) {
+    if (recent.length >= 8) {
       throw new PlatformError("Too many login attempts. Try again in an hour.", 429);
     }
-    state.otp = state.otp.filter((item) => item.email !== email);
-    state.otp.push({
+
+    state.customerAuth = state.customerAuth.filter((item) => item.email !== email);
+    const customer = state.customers.find((item) => item.email === email && !item.anonymizedAt);
+
+    if (customerTotpEnrolled(customer)) {
+      const challengeId = createToken();
+      state.customerAuth.push({
+        id: challengeId,
+        email,
+        purpose: "verify",
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + CUSTOMER_AUTH_TTL_MS).toISOString(),
+        attempts: 0,
+      });
+      return {
+        ok: true as const,
+        status: "verify" as const,
+        challengeId,
+      };
+    }
+
+    const secret = generateTotpSecret();
+    const backupCodes = generateBackupCodes();
+    const challengeId = createToken();
+    state.customerAuth.push({
+      id: challengeId,
       email,
-      codeHash: sha256(`${email}:${code}`),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS).toISOString(),
-      attempts: 0,
+      purpose: "enroll",
+      pendingSecret: secret,
+      pendingBackupCodes: backupCodes,
       createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + CUSTOMER_AUTH_TTL_MS).toISOString(),
+      attempts: 0,
     });
+
+    return {
+      ok: true as const,
+      status: "enroll" as const,
+      challengeId,
+      secret,
+      otpauthUrl: buildOtpAuthUri({
+        secret,
+        email,
+        issuer: "GarmentLoop",
+      }),
+      backupCodes,
+    };
   });
-
-  const mail = await sendLoginOtpEmail(email, code, expiresMinutes);
-  if (!mail.ok) {
-    console.error("[auth] OTP email failed", mail.mode, mail.error);
-  }
-
-  // Never return or log the code in production unless AUTH_SHOW_OTP=1.
-  const show = process.env.AUTH_SHOW_OTP === "1" || process.env.NODE_ENV !== "production";
-  if (show) {
-    console.info(`[auth] OTP for ${email}: ${code} (email=${mail.mode}${mail.ok ? "" : ":failed"})`);
-  } else {
-    console.info(`[auth] OTP issued for ${email} (email=${mail.mode}${mail.ok ? "" : ":failed"})`);
-  }
-
-  return {
-    ok: true as const,
-    // Mock always returns ok — only treat Resend/SMTP as a real inbox delivery.
-    emailed: mail.ok && mail.mode !== "mock",
-    emailMode: mail.mode,
-    emailError: publicEmailError(mail),
-    devCode: show ? code : undefined,
-  };
 }
 
-export async function verifyCustomerOtp(emailRaw: string, code: string) {
+export async function verifyCustomerAuth(
+  emailRaw: string,
+  codeRaw: string,
+  challengeIdRaw?: string,
+) {
   const email = emailRaw.trim().toLowerCase();
+  const code = codeRaw.trim();
+  if (!code) throw new PlatformError("Enter the authenticator code.");
+
   const sessionId = await mutate((state) => {
-    const challenge = state.otp.find((item) => item.email === email);
-    if (!challenge) throw new PlatformError("Request a new code first.");
+    state.customerAuth = state.customerAuth ?? [];
+    const challenge = state.customerAuth.find((item) => {
+      if (item.email !== email) return false;
+      if (challengeIdRaw && item.id !== challengeIdRaw) return false;
+      return true;
+    });
+    if (!challenge) throw new PlatformError("Start sign-in again from your email.");
     if (new Date(challenge.expiresAt).getTime() < Date.now()) {
-      throw new PlatformError("That code has expired.");
+      throw new PlatformError("That sign-in step expired. Start again.");
     }
     challenge.attempts += 1;
-    if (challenge.attempts > 5) {
-      throw new PlatformError("Too many attempts. Request a new code.");
+    if (challenge.attempts > 8) {
+      throw new PlatformError("Too many attempts. Start sign-in again.", 429);
     }
-    if (challenge.codeHash !== sha256(`${email}:${code.trim()}`)) {
-      throw new PlatformError("That code is incorrect.");
-    }
-    state.otp = state.otp.filter((item) => item.email !== email);
-    let customer = state.customers.find((item) => item.email === email);
-    if (!customer) {
-      customer = {
-        id: createId("cus"),
-        email,
-        createdAt: new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
-      };
-      state.customers.unshift(customer);
+
+    let customer = state.customers.find((item) => item.email === email && !item.anonymizedAt);
+
+    if (challenge.purpose === "enroll") {
+      if (!challenge.pendingSecret) {
+        throw new PlatformError("Enrollment expired. Start again.");
+      }
+      if (!verifyTotpCode(challenge.pendingSecret, code)) {
+        throw new PlatformError("Invalid authenticator code.", 401);
+      }
+      if (!customer) {
+        customer = {
+          id: createId("cus"),
+          email,
+          createdAt: new Date().toISOString(),
+        };
+        state.customers.unshift(customer);
+      }
+      customer.totpSecret = sealSecret(challenge.pendingSecret);
+      customer.totpEnabled = true;
+      customer.totpEnabledAt = new Date().toISOString();
+      customer.totpBackupHashes = (challenge.pendingBackupCodes ?? []).map(hashBackupCode);
+      customer.lastLoginAt = new Date().toISOString();
     } else {
+      if (!customerTotpEnrolled(customer) || !customer?.totpSecret) {
+        throw new PlatformError("Authenticator is not set up for this email. Start again to enroll.");
+      }
+      let accepted = false;
+      try {
+        accepted = verifyTotpCode(openSecret(customer.totpSecret), code);
+      } catch {
+        accepted = false;
+      }
+      if (!accepted) {
+        const backupHash = hashBackupCode(normalizeBackupCode(code));
+        const idx = (customer.totpBackupHashes ?? []).indexOf(backupHash);
+        if (idx >= 0) {
+          customer.totpBackupHashes = (customer.totpBackupHashes ?? []).filter((_, i) => i !== idx);
+          accepted = true;
+        }
+      }
+      if (!accepted) {
+        throw new PlatformError("Invalid authenticator or backup code.", 401);
+      }
       customer.lastLoginAt = new Date().toISOString();
     }
+
+    state.customerAuth = state.customerAuth.filter((item) => item.email !== email);
     const sessionId = createToken();
     state.sessions.push({
       id: sessionId,
       kind: "customer",
-      userId: customer.id,
+      userId: customer!.id,
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + CUSTOMER_SESSION_MS).toISOString(),
     });
     return sessionId;
   });
+
   await setSessionCookie(CUSTOMER_COOKIE, sessionId, CUSTOMER_SESSION_MS);
   return { ok: true as const };
+}
+
+/** @deprecated Email OTP retired — use startCustomerAuth. */
+export async function requestCustomerOtp(emailRaw: string) {
+  return startCustomerAuth(emailRaw);
+}
+
+/** @deprecated Email OTP retired — use verifyCustomerAuth. */
+export async function verifyCustomerOtp(emailRaw: string, code: string, challengeId?: string) {
+  return verifyCustomerAuth(emailRaw, code, challengeId);
 }
 
 export async function loginAdmin(emailRaw: string, password: string) {
@@ -2450,6 +2537,11 @@ export async function anonymizeCustomer(customerId: string, actorId?: string) {
       (session) => !(session.kind === "customer" && session.userId === customerId),
     );
     state.otp = state.otp.filter((item) => item.email !== email);
+    state.customerAuth = (state.customerAuth ?? []).filter((item) => item.email !== email);
+    customer.totpSecret = undefined;
+    customer.totpEnabled = false;
+    customer.totpEnabledAt = undefined;
+    customer.totpBackupHashes = undefined;
 
     writeAudit(state, auditActor(state, actorId), {
       action: "customer.anonymize",

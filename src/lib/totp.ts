@@ -1,4 +1,5 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { sha256 } from "@/lib/password";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -21,6 +22,25 @@ export function buildOtpAuthUri(params: {
     period: "30",
   });
   return `otpauth://totp/${label}?${query.toString()}`;
+}
+
+/** Eight one-time backup codes (plain). Store only hashes after showing once. */
+export function generateBackupCodes(count = 8) {
+  const codes: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const left = String(randomInt(1000, 10000));
+    const right = String(randomInt(1000, 10000));
+    codes.push(`${left}-${right}`);
+  }
+  return codes;
+}
+
+export function hashBackupCode(code: string) {
+  return sha256(code.trim().toUpperCase().replace(/\s+/g, ""));
+}
+
+export function normalizeBackupCode(code: string) {
+  return code.trim().toUpperCase().replace(/\s+/g, "");
 }
 
 export function verifyTotpCode(secret: string, codeRaw: string, window = 1) {

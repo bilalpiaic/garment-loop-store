@@ -20,7 +20,7 @@ Dialect detection: [`src/db/client.ts`](https://github.com/bilalpiaic/garment-lo
 | Neon | `DATABASE_URL` postgresql://… | Demo memory/file |
 | Stripe payments | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | COD / bank / card_demo |
 | Email | `RESEND_API_KEY` or `SMTP_*` + optional `EMAIL_FROM` | Console mock |
-| Customer OTP | Same email stack; `AUTH_SHOW_OTP` for API `devCode` outside prod | Mock / failed send returns safe `emailError` |
+| Customer TOTP | Free authenticator (Google Authenticator–compatible); secrets sealed in `platform_state` | No email keys required |
 | GA4 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | No scripts / events when unset |
 | Meta Pixel | `NEXT_PUBLIC_META_PIXEL_ID` | No scripts / events when unset |
 | EasyPost shipping | `EASYPOST_API_KEY` + `EASYPOST_FROM_*` | Zone rates |
@@ -41,11 +41,11 @@ Checkout `POST /api/shipping/rates` returns EasyPost carrier options when the AP
 
 Consent banner (`garmentloop-consent`) gates marketing tags. Both measurement IDs are optional — never invent them.
 
-## Auth email (customer OTP)
+## Customer auth (TOTP)
 
-`POST /api/auth/otp/request` hashes a 6-digit code and sends via the email stack. Production omits `devCode` unless `AUTH_SHOW_OTP=1`.
+`POST /api/auth/otp/request` starts authenticator enroll (QR + secret + backup codes) or verify for returning shoppers. `POST /api/auth/otp/verify` confirms the 6-digit TOTP or a one-time backup code. Email OTP / mock inbox codes are retired — no Resend/SMTP required for login.
 
-**Admin UI:** `/admin/login` shows email/password fields only — no on-page demo password list.
+**Admin UI:** `/admin/login` shows email/password fields only — no on-page demo password list. Optional admin TOTP unchanged.
 
 ## Related
 
