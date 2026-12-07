@@ -20,7 +20,7 @@ Visible first-viewport upgrade for GarmentLoop’s circular atelier brand (Soft 
 | Surface | Change |
 | --- | --- |
 | Global | Fixed ochre/sage radial washes + light paper grain; named brand utilities including charcoal; `fade-up` / `fade-in` / `soft-rise` + reduced-motion guard; `.atelier-panel` |
-| Home hero | Brand-first Newsreader lockup; olive→charcoal→rust wash; staggered fade-up for brand / headline / copy / CTAs; trust strip remains below fold |
+| Home hero | Brand-first Montserrat lockup; olive→charcoal→rust wash; staggered fade-up for brand / headline / copy / CTAs; trust strip remains below fold |
 | Header / footer | Olive-deep announcement bar; cream glass sticky header; olive wordmark; sage section labels in footer |
 | Product cards | Softer radius; Rust sale badge; cream New badge; serif title → olive on hover; scale hover retained |
 | Cart / checkout | Sage eyebrows; atelier-panel summaries; olive-selected shipping/payment radios |

@@ -16,7 +16,7 @@ Ship a **complete, shoppable GarmentLoop** store that runs locally (demo, no DB 
 
 ## Brand
 
-Soft Cream `#F5F1E8`, Warm Ochre `#E5B65B`, Deep Olive `#4A5F43`, Charcoal `#333333`, Rust `#B35D44`, Sage `#7D8B6B`. Serif headlines (Newsreader) + sans body (Geist). WCAG AA.
+Soft Cream `#F5F1E8`, Warm Ochre `#E5B65B`, Deep Olive `#4A5F43`, Charcoal `#333333`, Rust `#B35D44`, Sage `#7D8B6B`. PK fashion typography: Montserrat for headlines + body (MTJ/Khaadi-equivalent geometric). WCAG AA.
 
 ## Repo
 
