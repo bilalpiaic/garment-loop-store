@@ -2997,6 +2997,29 @@ export async function updateReturnRequest(
   adminNote?: string,
   actorId?: string,
 ) {
+  // SEC-020: run Stripe reverse outside the platform lock (network RTT).
+  let refundNote: string | undefined;
+  if (action === "refund") {
+    const snapshot = await readPlatform((state) => {
+      const request = (state.returns ?? []).find((item) => item.id === id);
+      if (!request) return null;
+      const order = state.orders.find((item) => item.orderNumber === request.orderNumber);
+      return { request, order };
+    });
+    if (!snapshot) throw new PlatformError("Return not found.", 404);
+    if (!snapshot.order) throw new PlatformError("Order not found for this return.", 404);
+    if (
+      snapshot.request.status === "refunded" ||
+      snapshot.order.paymentStatus === "refunded"
+    ) {
+      throw new PlatformError("This return/order is already marked refunded.", 409);
+    }
+    const { refundStripePaymentForOrder } = await import("@/lib/stripe");
+    const psp = await refundStripePaymentForOrder(snapshot.order);
+    if (!psp.ok) throw new PlatformError(psp.error, 502);
+    refundNote = psp.mode === "stripe" ? `Stripe refund ${psp.refundId}` : psp.reason;
+  }
+
   return mutate(async (state) => {
     const request = (state.returns ?? []).find((item) => item.id === id);
     if (!request) throw new PlatformError("Return not found.", 404);
@@ -3031,12 +3054,20 @@ export async function updateReturnRequest(
       }
       request.status = "restocked";
     } else if (action === "refund") {
-      // Soft refund: marks RMA + order payment as refunded (no PSP reverse yet).
-      request.status = "refunded";
       const order = state.orders.find((item) => item.orderNumber === request.orderNumber);
-      if (order) {
+      if (!order) throw new PlatformError("Order not found for this return.", 404);
+      if (request.status === "refunded" || order.paymentStatus === "refunded") {
+        // Idempotent if Stripe already reversed and a prior attempt partially applied.
+        request.status = "refunded";
+        order.paymentStatus = "refunded";
+      } else {
+        request.status = "refunded";
         order.paymentStatus = "refunded";
         order.updatedAt = now;
+      }
+      const noteBits = [adminNote?.trim(), refundNote].filter(Boolean);
+      if (noteBits.length) {
+        request.adminNote = noteBits.join(" — ");
       }
     }
     writeAudit(state, auditActor(state, actorId), {

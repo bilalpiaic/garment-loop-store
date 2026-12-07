@@ -34,7 +34,7 @@ All mutations go through `platform.ts` → `mutate` → MySQL `platform_state` w
 | Customers | — | List/profile + orders | Notes, tags, name, phone (owner/admin) | Anonymize (GDPR) | Audited; addresses CRUD |
 | Discounts | Yes | Yes | Yes (inline) | Delete | Audited |
 | Reviews / Q&A | — | Queue | Approve/reject + reply/answer | Delete | Audited |
-| Returns/RMA | Admin open RMA | Queue | Approve (+restock), reject, restock, refund (status) | — | Audited; refund is soft (no PSP reverse yet) |
+| Returns/RMA | Admin open RMA | Queue | Approve (+restock), reject, restock, refund | — | Audited; Stripe PI reverse when configured; COD/bank soft-local |
 | Content pages | Yes | Yes | Edit About/Sustainability/FAQ/Policies | Delete | MySQL platform_state |
 | Users | Invite/create | Yes | Role / profile / activate | Delete non-owner (block last owner) | Owner-only |
 | Settings | — | Persistence/Stripe/email status | Store settings + warehouses | Remove warehouse (keep ≥1) | Shows **MySQL / Neon / demo** mode |
@@ -50,7 +50,7 @@ All mutations go through `platform.ts` → `mutate` → MySQL `platform_state` w
 
 ## Deferred (Phase 2+)
 
-Carrier label print (API stub 501), multi-warehouse, Ctrl+K command palette, saved views, homepage block CMS scheduling, Stripe/PSP reverse refunds.
+Carrier label print (API stub 501), multi-warehouse, Ctrl+K command palette, saved views, homepage block CMS scheduling.
 
 ## Seeds
 
