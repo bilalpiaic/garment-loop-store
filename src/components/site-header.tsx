@@ -64,7 +64,7 @@ export function SiteHeader({
     <>
       {announcement ? (
         <div className="bg-[color:var(--olive-deep)] text-cream">
-          <p className="page-shell truncate py-1.5 text-center text-[10px] tracking-[0.08em] uppercase text-cream/90 sm:overflow-visible sm:whitespace-normal sm:py-2 sm:text-[11px] sm:tracking-[0.16em] md:tracking-[0.2em]">
+          <p className="page-shell truncate py-1.5 text-center text-[11px] tracking-[0.08em] uppercase text-cream sm:overflow-visible sm:whitespace-normal sm:py-2 sm:text-[11px] sm:tracking-[0.16em] md:tracking-[0.2em]">
             <span className="sm:hidden">{announcementShort}</span>
             <span className="hidden sm:inline">{announcement}</span>
           </p>
@@ -96,7 +96,7 @@ export function SiteHeader({
                       {siteName}
                     </SheetTitle>
                     {config.tagline ? (
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-cream/80">
                         {config.tagline}
                       </p>
                     ) : null}
@@ -114,16 +114,14 @@ export function SiteHeader({
                         </Link>
                       ))}
                     </div>
-                    <p className="mt-6 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                      Categories
-                    </p>
+                    <p className="section-kicker mt-6 px-2">Categories</p>
                     <div className="mt-1.5 space-y-0.5">
                       {categories.map((category) => (
                         <Link
                           key={category.slug}
                           href={`/category/${category.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
+                          className="block px-2 py-2.5 text-[15px] text-ink hover:text-olive"
                         >
                           {category.name}
                         </Link>
@@ -131,16 +129,14 @@ export function SiteHeader({
                     </div>
                     {config.showCollectionsInNav ? (
                       <>
-                        <p className="mt-5 px-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                          Collections
-                        </p>
+                        <p className="section-kicker mt-5 px-2">Collections</p>
                         <div className="mt-1.5 space-y-0.5 pb-4">
                           {collections.map((collection) => (
                             <Link
                               key={collection.slug}
                               href={`/collection/${collection.slug}`}
                               onClick={() => setMobileOpen(false)}
-                              className="block px-2 py-2.5 text-sm text-foreground/90 hover:text-olive"
+                              className="block px-2 py-2.5 text-[15px] text-ink hover:text-olive"
                             >
                               {collection.name}
                             </Link>
@@ -149,18 +145,18 @@ export function SiteHeader({
                       </>
                     ) : null}
                   </nav>
-                  <div className="mt-auto border-t border-border/55 bg-[color:var(--ivory)] px-4 py-3">
-                    <div className="mb-3 flex overflow-hidden border border-border/70 text-[11px] font-medium">
+                  <div className="mt-auto border-t border-border/55 bg-[color:var(--ivory)] px-4 py-4 safe-pb-bar">
+                    <div className="mb-3.5 flex overflow-hidden border border-border/70 text-xs font-medium">
                       {(["PKR", "USD"] as const).map((code) => (
                         <button
                           key={code}
                           type="button"
                           onClick={() => setCurrency(code)}
                           className={cn(
-                            "flex-1 px-2.5 py-1.5",
+                            "min-h-10 flex-1 px-2.5 py-2",
                             currency === code
                               ? "bg-primary text-primary-foreground"
-                              : "text-muted-foreground",
+                              : "text-foreground/70",
                           )}
                         >
                           {code}
@@ -170,7 +166,7 @@ export function SiteHeader({
                     <Link
                       href={customerEmail ? "/account" : "/account/login"}
                       onClick={() => setMobileOpen(false)}
-                      className="block text-sm font-medium text-olive"
+                      className="block py-1 text-[15px] font-medium text-olive"
                     >
                       {customerEmail ? "Account" : "Sign in"}
                     </Link>
