@@ -4,6 +4,15 @@ import type { ReturnRequest } from "@/lib/commerce-types";
 import { formatMoney } from "@/lib/money";
 import { site } from "@/lib/site";
 
+async function brandName() {
+  try {
+    const { getSiteName } = await import("@/lib/platform");
+    return await getSiteName();
+  } catch {
+    return site.name;
+  }
+}
+
 export type EmailMode = "resend" | "smtp" | "mock";
 
 export type EmailResult = {
@@ -23,8 +32,10 @@ export function emailMode(): EmailMode {
   return "mock";
 }
 
-function fromAddress() {
-  return process.env.EMAIL_FROM ?? `GarmentLoop <orders@${site.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || "garmentloop.store"}>`;
+async function fromAddress() {
+  if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
+  const name = await brandName();
+  return `${name} <orders@${site.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || "garmentloop.store"}>`;
 }
 
 async function sendRaw(input: { to: string; subject: string; html: string; text: string }): Promise<EmailResult> {
@@ -38,7 +49,7 @@ async function sendRaw(input: { to: string; subject: string; html: string; text:
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: fromAddress(),
+          from: await fromAddress(),
           to: [input.to],
           subject: input.subject,
           html: input.html,
@@ -78,7 +89,7 @@ async function sendRaw(input: { to: string; subject: string; html: string; text:
         },
       });
       const info = await transporter.sendMail({
-        from: fromAddress(),
+        from: await fromAddress(),
         to: input.to,
         subject: input.subject,
         html: input.html,
@@ -114,8 +125,9 @@ function orderLinesText(order: Order) {
     .join("\n");
 }
 
-export function orderConfirmationEmail(order: Order) {
-  const subject = `GarmentLoop order ${order.orderNumber} confirmed`;
+export async function orderConfirmationEmail(order: Order) {
+  const name = await brandName();
+  const subject = `${name} order ${order.orderNumber} confirmed`;
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     process.env.SITE_URL?.replace(/\/$/, "") ||
@@ -138,7 +150,7 @@ export function orderConfirmationEmail(order: Order) {
     .join("\n");
   const html = `
     <div style="font-family:Georgia,serif;color:#333;max-width:560px">
-      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">GarmentLoop</p>
+      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">${escapeHtml(name)}</p>
       <h1 style="font-weight:normal;font-size:28px">Thank you, ${escapeHtml(order.customer.fullName.split(" ")[0] ?? "")}.</h1>
       <p>Order <strong>${escapeHtml(order.orderNumber)}</strong> is ${escapeHtml(order.status)} · payment ${escapeHtml(order.paymentStatus)}.</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0">${orderLinesHtml(order)}</table>
@@ -150,8 +162,9 @@ export function orderConfirmationEmail(order: Order) {
   return { subject, text, html };
 }
 
-export function shipmentEmail(order: Order) {
-  const subject = `GarmentLoop order ${order.orderNumber} is on its way`;
+export async function shipmentEmail(order: Order) {
+  const name = await brandName();
+  const subject = `${name} order ${order.orderNumber} is on its way`;
   const tracking = order.trackingNumber
     ? `Tracking: ${order.courier ? `${order.courier} ` : ""}${order.trackingNumber}`
     : "Tracking details will follow shortly.";
@@ -162,7 +175,7 @@ export function shipmentEmail(order: Order) {
   ].join("\n");
   const html = `
     <div style="font-family:Georgia,serif;color:#333;max-width:560px">
-      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">GarmentLoop</p>
+      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">${escapeHtml(name)}</p>
       <h1 style="font-weight:normal;font-size:28px">Your order is on its way.</h1>
       <p>Order <strong>${escapeHtml(order.orderNumber)}</strong> is marked shipped.</p>
       <p>${escapeHtml(tracking)}</p>
@@ -172,8 +185,9 @@ export function shipmentEmail(order: Order) {
   return { subject, text, html };
 }
 
-export function returnRequestEmail(ret: ReturnRequest) {
-  const subject = `GarmentLoop return request ${ret.id} received`;
+export async function returnRequestEmail(ret: ReturnRequest) {
+  const name = await brandName();
+  const subject = `${name} return request ${ret.id} received`;
   const lines = ret.items.map((item) => `- ${item.productTitle} ×${item.quantity}`).join("\n");
   const text = [
     `We received your return request for order ${ret.orderNumber}.`,
@@ -184,7 +198,7 @@ export function returnRequestEmail(ret: ReturnRequest) {
   ].join("\n");
   const html = `
     <div style="font-family:Georgia,serif;color:#333;max-width:560px">
-      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">GarmentLoop</p>
+      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">${escapeHtml(name)}</p>
       <h1 style="font-weight:normal;font-size:28px">Return request received</h1>
       <p>Order <strong>${escapeHtml(ret.orderNumber)}</strong> · RMA <strong>${escapeHtml(ret.id)}</strong></p>
       <p>${escapeHtml(ret.reason)}</p>
@@ -204,30 +218,31 @@ function escapeHtml(value: string) {
 }
 
 export async function sendOrderConfirmation(order: Order) {
-  const content = orderConfirmationEmail(order);
+  const content = await orderConfirmationEmail(order);
   return sendRaw({ to: order.customer.email, ...content });
 }
 
 export async function sendShipmentNotice(order: Order) {
-  const content = shipmentEmail(order);
+  const content = await shipmentEmail(order);
   return sendRaw({ to: order.customer.email, ...content });
 }
 
-export function loginOtpEmail(input: { code: string; expiresMinutes: number }) {
-  const subject = "Your GarmentLoop sign-in code";
+export async function loginOtpEmail(input: { code: string; expiresMinutes: number }) {
+  const name = await brandName();
+  const subject = `Your ${name} sign-in code`;
   const text = [
-    "Your GarmentLoop sign-in code is:",
+    `Your ${name} sign-in code is:`,
     "",
     input.code,
     "",
     `This code expires in ${input.expiresMinutes} minutes.`,
     "If you did not request this, you can ignore this email.",
     "",
-    `— ${site.name}`,
+    `— ${name}`,
   ].join("\n");
   const html = `
     <div style="font-family:Georgia,serif;color:#333;max-width:560px">
-      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">GarmentLoop</p>
+      <p style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#7d8b6b">${escapeHtml(name)}</p>
       <h1 style="font-weight:normal;font-size:28px">Your sign-in code</h1>
       <p style="font-size:32px;letter-spacing:.35em;font-weight:bold;margin:24px 0">${escapeHtml(input.code)}</p>
       <p style="color:#5c6358;font-size:14px">Expires in ${input.expiresMinutes} minutes. If you did not request this, ignore this email.</p>
@@ -237,7 +252,7 @@ export function loginOtpEmail(input: { code: string; expiresMinutes: number }) {
 }
 
 export async function sendLoginOtpEmail(to: string, code: string, expiresMinutes = 10) {
-  const content = loginOtpEmail({ code, expiresMinutes });
+  const content = await loginOtpEmail({ code, expiresMinutes });
   return sendRaw({ to, ...content });
 }
 
@@ -259,7 +274,7 @@ export function publicEmailError(result: EmailResult): string | undefined {
       "Sign-in codes can only be emailed to the Resend account owner while EMAIL_FROM uses " +
       "onboarding@resend.dev. Request a code with that account email, or verify your domain at " +
       "resend.com/domains and set EMAIL_FROM to an address on that domain " +
-      "(for example GarmentLoop <orders@garmentloop.store>)."
+      "(for example Store <orders@garmentloop.store>)."
     );
   }
 
@@ -274,6 +289,6 @@ export function publicEmailError(result: EmailResult): string | undefined {
   return "Email delivery failed. Try again or contact support.";
 }
 export async function sendReturnRequestNotice(ret: ReturnRequest) {
-  const content = returnRequestEmail(ret);
+  const content = await returnRequestEmail(ret);
   return sendRaw({ to: ret.customerEmail, ...content });
 }

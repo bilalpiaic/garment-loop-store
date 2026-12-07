@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { OrderEmailLookup } from "@/components/order-email-lookup";
 import { StripePayPage } from "@/components/stripe-pay-page";
 import { Button } from "@/components/ui/button";
+import { resolveSiteName } from "@/lib/brand";
 import { authorizeOrderAccess, orderAccessPath, publicOrderView } from "@/lib/order-access";
-import { pageMeta } from "@/lib/seo";
+import { getSettings } from "@/lib/platform";
+import { brandedPageMeta } from "@/lib/seo";
 import { stripeConfigured } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Pay with Stripe",
   description: "Complete your GarmentLoop payment.",
   path: "/order",
@@ -25,12 +27,14 @@ export default async function OrderPayPage({
 }) {
   const { orderNumber } = await params;
   const query = await searchParams;
+  const settings = await getSettings();
+  const siteName = resolveSiteName(settings);
   const access = await authorizeOrderAccess(orderNumber, {
     token: query.t,
     email: query.email,
   });
   if (!access.ok) {
-    return <OrderEmailLookup orderNumber={orderNumber} />;
+    return <OrderEmailLookup orderNumber={orderNumber} siteName={siteName} />;
   }
   const order = publicOrderView(access.order);
   const viewHref = orderAccessPath(order.orderNumber, access.order.accessToken);
@@ -64,5 +68,5 @@ export default async function OrderPayPage({
     );
   }
 
-  return <StripePayPage order={order} />;
+  return <StripePayPage order={order} siteName={siteName} />;
 }

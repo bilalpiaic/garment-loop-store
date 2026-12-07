@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import type { Order } from "@/lib/order-model";
 import { formatMoney } from "@/lib/money";
 
-function PayForm({ order }: { order: Order }) {
+function PayForm({ order, siteName }: { order: Order; siteName: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -171,7 +171,7 @@ function PayForm({ order }: { order: Order }) {
         <PaymentElement
           options={{
             layout: "tabs",
-            business: { name: "GarmentLoop" },
+            business: { name: siteName },
           }}
         />
         <p className="text-xs text-muted-foreground">
@@ -192,12 +192,15 @@ export function StripeExpressPay({
   order,
   clientSecret,
   publishableKey,
+  siteName = "GarmentLoop",
 }: {
   order: Order;
   clientSecret: string;
   publishableKey: string;
+  siteName?: string;
 }) {
   const stripePromise = useMemo(() => loadStripe(publishableKey), [publishableKey]);
+  const brand = siteName.trim() || "GarmentLoop";
 
   return (
     <div className="mx-auto max-w-lg px-4 py-12">
@@ -220,7 +223,7 @@ export function StripeExpressPay({
             },
           }}
         >
-          <PayForm order={order} />
+          <PayForm order={order} siteName={brand} />
         </Elements>
       </div>
     </div>

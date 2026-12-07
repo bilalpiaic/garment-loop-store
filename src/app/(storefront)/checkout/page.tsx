@@ -1,18 +1,20 @@
 import { CheckoutForm } from "@/components/checkout-form";
 import { BeginCheckoutTracker } from "@/components/analytics/begin-checkout-tracker";
-import { getCustomerSession } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { resolveSiteName } from "@/lib/brand";
+import { getCustomerSession, getSettings } from "@/lib/platform";
+import { brandedPageMeta } from "@/lib/seo";
 import { stripeConfigured } from "@/lib/stripe";
 
-export const metadata = pageMeta({
-  title: "Checkout",
-  description: "Guest checkout with cash on delivery across Pakistan.",
-  path: "/checkout",
-  index: false,
-});
+export const generateMetadata = () =>
+  brandedPageMeta({
+    title: "Checkout",
+    description: "Guest checkout with cash on delivery across Pakistan.",
+    path: "/checkout",
+    index: false,
+  });
 
 export default async function CheckoutPage() {
-  const session = await getCustomerSession();
+  const [session, settings] = await Promise.all([getCustomerSession(), getSettings()]);
   const defaultAddress = session?.addresses.find((item) => item.isDefault) ?? session?.addresses[0];
   const stripeEnabled = stripeConfigured();
   return (
@@ -30,6 +32,7 @@ export default async function CheckoutPage() {
         <BeginCheckoutTracker />
         <CheckoutForm
           stripeEnabled={stripeEnabled}
+          storeName={resolveSiteName(settings)}
           defaults={
             session
               ? {

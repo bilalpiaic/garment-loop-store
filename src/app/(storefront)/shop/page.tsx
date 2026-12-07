@@ -3,9 +3,9 @@ import { ShopPersonalizedGrid, RecentlyViewedShelf } from "@/components/recently
 import { ShopFilters } from "@/components/shop-filters";
 import { filterProducts } from "@/lib/catalog";
 import { getPublishedCatalog } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Shop",
   description: "Browse GarmentLoop jackets, knitwear, trousers, and winter accessories.",
   path: "/shop",

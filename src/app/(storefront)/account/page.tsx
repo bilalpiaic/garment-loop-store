@@ -5,9 +5,9 @@ import { formatDateTime } from "@/lib/admin-nav";
 import { AddressForm, SignOutButton } from "@/components/account/account-forms";
 import { PrivacyControls } from "@/components/account/privacy-controls";
 import { redirect } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Account",
   description: "Your GarmentLoop customer account.",
   path: "/account",

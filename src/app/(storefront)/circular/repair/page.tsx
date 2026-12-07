@@ -2,9 +2,9 @@ import Link from "next/link";
 import { CircularStatusLookup } from "@/components/circular/status-lookup";
 import { RepairForm } from "@/components/circular/repair-form";
 import { getCustomerSession } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Repair booking",
   description: "Request a GarmentLoop atelier repair with quote and scheduling.",
   path: "/circular/repair",

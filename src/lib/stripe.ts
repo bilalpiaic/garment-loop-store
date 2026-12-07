@@ -2,6 +2,15 @@ import Stripe from "stripe";
 import type { Order } from "@/lib/order-model";
 import { site } from "@/lib/site";
 
+async function brandName() {
+  try {
+    const { getSiteName } = await import("@/lib/platform");
+    return await getSiteName();
+  } catch {
+    return site.name;
+  }
+}
+
 export function stripeConfigured() {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
 }
@@ -94,11 +103,12 @@ export async function getOrCreateStripePaymentIntent(order: Order) {
     }
 
     const { currency, amount } = stripeChargeAmount(order);
+    const name = await brandName();
     const intent = await stripe.paymentIntents.create({
       amount,
       currency,
       receipt_email: order.customer.email,
-      description: `${site.name} order ${order.orderNumber}`,
+      description: `${name} order ${order.orderNumber}`,
       metadata: {
         orderNumber: order.orderNumber,
       },
@@ -141,6 +151,7 @@ export async function createStripeCheckoutSession(order: Order, origin: string) 
   }
 
   const { currency, amount } = stripeChargeAmount(order);
+  const name = await brandName();
 
   // Hosted Checkout fallback. Wallets appear when the domain is verified in Stripe.
   // BNPL methods are listed when the Stripe account has them enabled; we omit forced
@@ -159,7 +170,7 @@ export async function createStripeCheckoutSession(order: Order, origin: string) 
           currency,
           unit_amount: amount,
           product_data: {
-            name: `${site.name} order ${order.orderNumber}`,
+            name: `${name} order ${order.orderNumber}`,
             description: order.items.map((item) => `${item.productTitle} ×${item.quantity}`).join(", "),
           },
         },
@@ -257,6 +268,7 @@ export async function createCircularSubscriptionCheckoutSession(input: {
   }
 
   const unitAmount = Math.max(50, Math.round((input.pricePkr / site.usdRate) * 100));
+  const name = await brandName();
   const lineItem = input.stripePriceId
     ? { price: input.stripePriceId, quantity: 1 }
     : {
@@ -266,7 +278,7 @@ export async function createCircularSubscriptionCheckoutSession(input: {
           unit_amount: unitAmount,
           recurring: { interval: input.billingInterval },
           product_data: {
-            name: `${site.name} ${input.planName}`,
+            name: `${name} ${input.planName}`,
             description: input.planDescription,
           },
         },

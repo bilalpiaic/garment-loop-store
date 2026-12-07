@@ -10,9 +10,11 @@ import { cn } from "@/lib/utils";
 /** Floating WhatsApp help CTA — clears sticky bag / ATC on phone. */
 export function WhatsAppFab({
   whatsapp,
+  siteName = "GarmentLoop",
   className,
 }: {
   whatsapp?: string | null;
+  siteName?: string;
   className?: string;
 }) {
   const hydrated = useHydrated();
@@ -25,8 +27,9 @@ export function WhatsAppFab({
   if (!isWhatsAppConfigured(whatsapp)) return null;
 
   const digits = normalizeWhatsAppDigits(whatsapp);
+  const brand = siteName.trim() || "GarmentLoop";
   const href = `https://wa.me/${digits}?text=${encodeURIComponent(
-    "Hi GarmentLoop — I have a question about sizing / an order.",
+    `Hi ${brand} — I have a question about sizing / an order.`,
   )}`;
 
   // Clear sticky ATC (~4.5rem) and/or bag bar (~4.75rem) on phone; desktop stays cornered.

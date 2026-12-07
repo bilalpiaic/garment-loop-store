@@ -3,9 +3,9 @@ import { ProductGrid } from "@/components/product-card";
 import { EmptyCommerce } from "@/components/empty-commerce";
 import { searchProducts } from "@/lib/catalog";
 import { getPublishedCatalog } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Search",
   description: "Search GarmentLoop jackets, knits, and circular wardrobe essentials.",
   path: "/search",

@@ -17,7 +17,13 @@ import { RecentlyViewedTracker } from "@/components/recently-viewed-tracker";
 import { RecentlyViewedShelf } from "@/components/recently-viewed-shelf";
 import { JsonLd } from "@/components/json-ld";
 import { getProductBySlug, relatedProducts } from "@/lib/catalog";
-import { getPublishedCatalog, listApprovedQuestions, listApprovedReviews } from "@/lib/platform";
+import { resolveSiteName } from "@/lib/brand";
+import {
+  getPublishedCatalog,
+  getSettings,
+  listApprovedQuestions,
+  listApprovedReviews,
+} from "@/lib/platform";
 import { site } from "@/lib/site";
 import { absoluteUrl, breadcrumbJsonLd, pageMeta } from "@/lib/seo";
 
@@ -27,7 +33,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const catalog = await getPublishedCatalog();
+  const [catalog, settings] = await Promise.all([getPublishedCatalog(), getSettings()]);
   const product = getProductBySlug(slug, catalog.products);
   if (!product) return { title: "Product" };
   return pageMeta({
@@ -35,12 +41,14 @@ export async function generateMetadata({
     description: product.description,
     path: `/product/${product.slug}`,
     images: product.images[0] ? [product.images[0].src] : undefined,
+    brandName: resolveSiteName(settings),
   });
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const catalog = await getPublishedCatalog();
+  const [catalog, settings] = await Promise.all([getPublishedCatalog(), getSettings()]);
+  const brandName = resolveSiteName(settings);
   const product = getProductBySlug(slug, catalog.products);
   if (!product) notFound();
   const related = relatedProducts(product, 8, catalog.products);
@@ -67,7 +75,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     image: product.images.map((image) => image.src),
     url: productUrl,
     sku: firstSku,
-    brand: { "@type": "Brand", name: site.name },
+    brand: { "@type": "Brand", name: brandName },
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "PKR",
@@ -173,8 +181,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
       </div>
 
-      <ProductReviews productId={product.id} productSlug={product.slug} initialReviews={reviews} />
-      <ProductQa productId={product.id} productSlug={product.slug} initialQuestions={questions} />
+      <ProductReviews
+        productId={product.id}
+        productSlug={product.slug}
+        initialReviews={reviews}
+        siteName={brandName}
+      />
+      <ProductQa
+        productId={product.id}
+        productSlug={product.slug}
+        initialQuestions={questions}
+        siteName={brandName}
+      />
 
       {related.length > 0 ? (
         <section className="mt-10 border-t border-border/50 pt-8 sm:mt-14 sm:pt-12">

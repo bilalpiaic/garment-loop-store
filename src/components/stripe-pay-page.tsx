@@ -13,7 +13,13 @@ type StoredPay = {
   publishableKey: string;
 };
 
-export function StripePayPage({ order }: { order: Order }) {
+export function StripePayPage({
+  order,
+  siteName = "GarmentLoop",
+}: {
+  order: Order;
+  siteName?: string;
+}) {
   const [payload, setPayload] = useState<StoredPay | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,6 +114,7 @@ export function StripePayPage({ order }: { order: Order }) {
       order={order}
       clientSecret={payload.clientSecret}
       publishableKey={payload.publishableKey}
+      siteName={siteName}
     />
   );
 }

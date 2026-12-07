@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandDescription, resolveSiteName } from "@/lib/brand";
 import { site } from "@/lib/site";
 
 /** Absolute public origin for canonicals, sitemap, and JSON-LD. */
@@ -24,6 +25,8 @@ type PageMetaInput = {
   index?: boolean;
   /** Skip the root layout title template (e.g. home brand title). */
   absoluteTitle?: boolean;
+  /** Chrome / Settings site name; defaults to seed brand. */
+  brandName?: string;
 };
 
 export function pageMeta({
@@ -33,12 +36,13 @@ export function pageMeta({
   images,
   index = true,
   absoluteTitle = false,
+  brandName = site.name,
 }: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
   const ogImages = (images?.length ? images : [DEFAULT_OG_IMAGE]).map((src) =>
     src.startsWith("http") ? src : absoluteUrl(src),
   );
-  const displayTitle = absoluteTitle ? title : `${title} · ${site.name}`;
+  const displayTitle = absoluteTitle ? title : `${title} · ${brandName}`;
 
   return {
     title: absoluteTitle ? { absolute: title } : title,
@@ -54,7 +58,7 @@ export function pageMeta({
       title: displayTitle,
       description,
       url,
-      siteName: site.name,
+      siteName: brandName,
       locale: "en_PK",
       type: "website",
       images: ogImages,
@@ -71,11 +75,30 @@ export function pageMeta({
   };
 }
 
-export function organizationJsonLd() {
+/** Async page meta that substitutes the owner-edited site name. */
+export async function brandedPageMeta(
+  input: Omit<PageMetaInput, "brandName"> & {
+    title: string;
+    description: string;
+  },
+): Promise<Metadata> {
+  const { getSettings } = await import("@/lib/platform");
+  const settings = await getSettings();
+  const brandName = resolveSiteName(settings);
+  const { withBrandName } = await import("@/lib/brand");
+  return pageMeta({
+    ...input,
+    brandName,
+    title: withBrandName(input.title, brandName),
+    description: withBrandName(input.description, brandName),
+  });
+}
+
+export function organizationJsonLd(brandName: string = site.name) {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: site.name,
+    name: brandName,
     url: siteOrigin(),
     email: site.email,
     telephone: site.phone,
@@ -85,17 +108,17 @@ export function organizationJsonLd() {
       addressCountry: "PK",
     },
     logo: absoluteUrl("/icon.svg"),
-    description: site.description,
+    description: brandDescription(brandName),
   };
 }
 
-export function websiteJsonLd() {
+export function websiteJsonLd(brandName: string = site.name) {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: site.name,
+    name: brandName,
     url: siteOrigin(),
-    description: site.description,
+    description: brandDescription(brandName),
     potentialAction: {
       "@type": "SearchAction",
       target: {

@@ -1,15 +1,24 @@
 import { ContentPageView } from "@/components/content-page-view";
-import { getContentPage } from "@/lib/platform";
+import { resolveSiteName, withBrandName } from "@/lib/brand";
+import { getContentPage, getSettings } from "@/lib/platform";
 import { seedContentPages } from "@/lib/seed-demo";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Sustainability",
   description: "Circular wardrobe principles at GarmentLoop.",
   path: "/sustainability",
 });
 
 export default async function SustainabilityPage() {
-  const page = (await getContentPage("sustainability")) ?? seedContentPages().find((item) => item.slug === "sustainability")!;
-  return <ContentPageView eyebrow="Circular atelier" title={page.title} body={page.body} />;
+  const [page, settings] = await Promise.all([getContentPage("sustainability"), getSettings()]);
+  const resolved = page ?? seedContentPages().find((item) => item.slug === "sustainability")!;
+  const brandName = resolveSiteName(settings);
+  return (
+    <ContentPageView
+      eyebrow="Circular atelier"
+      title={withBrandName(resolved.title, brandName)}
+      body={withBrandName(resolved.body, brandName)}
+    />
+  );
 }

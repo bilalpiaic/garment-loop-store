@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { CustomerLoginForm } from "@/components/account/customer-login-form";
-import { getCustomerSession } from "@/lib/platform";
+import { resolveSiteName } from "@/lib/brand";
+import { getCustomerSession, getSettings } from "@/lib/platform";
 import { redirect } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Sign in",
   description: "Sign in to your GarmentLoop customer account with an authenticator app.",
   path: "/account/login",
@@ -12,8 +13,9 @@ export const metadata = pageMeta({
 });
 
 export default async function AccountLoginPage() {
-  const session = await getCustomerSession();
+  const [session, settings] = await Promise.all([getCustomerSession(), getSettings()]);
   if (session) redirect("/account");
+  const siteName = resolveSiteName(settings);
   return (
     <div className="mx-auto max-w-md px-4 py-8 pb-28 sm:py-16 md:pb-16">
       <div className="atelier-panel rounded-lg p-4 sm:p-8">
@@ -25,7 +27,7 @@ export default async function AccountLoginPage() {
         </p>
         <div className="mt-8">
           <Suspense>
-            <CustomerLoginForm />
+            <CustomerLoginForm siteName={siteName} />
           </Suspense>
         </div>
       </div>

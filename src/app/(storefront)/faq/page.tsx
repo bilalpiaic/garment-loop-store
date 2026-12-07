@@ -1,7 +1,7 @@
 import { JsonLd } from "@/components/json-ld";
-import { faqPageJsonLd, pageMeta } from "@/lib/seo";
+import { faqPageJsonLd, brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Shipping & returns",
   description:
     "Cash on delivery, shipping rates, delivery times, returns, and sizing help for GarmentLoop orders.",

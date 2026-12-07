@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product-card";
 import { ShopFilters } from "@/components/shop-filters";
 import { JsonLd } from "@/components/json-ld";
+import { resolveSiteName } from "@/lib/brand";
 import { filterProducts, getCollection, productsByCollection } from "@/lib/catalog";
-import { getPublishedCatalog } from "@/lib/platform";
+import { getPublishedCatalog, getSettings } from "@/lib/platform";
 import { breadcrumbJsonLd, pageMeta } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -14,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const catalog = await getPublishedCatalog();
+  const [catalog, settings] = await Promise.all([getPublishedCatalog(), getSettings()]);
   const collection = getCollection(slug, catalog.collections);
   if (!collection) return { title: "Collection" };
   return pageMeta({
@@ -22,6 +23,7 @@ export async function generateMetadata({
     description: collection.description,
     path: `/collection/${slug}`,
     images: collection.image ? [collection.image] : undefined,
+    brandName: resolveSiteName(settings),
   });
 }
 

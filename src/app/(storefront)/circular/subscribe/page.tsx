@@ -2,9 +2,9 @@ import Link from "next/link";
 import { SubscribeForm } from "@/components/circular/subscribe-form";
 import { CIRCULAR_PLANS } from "@/lib/circular";
 import { getCustomerSession, shouldUseMockCircularSubscription } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Circular subscriptions",
   description: "Care, Repair+, and Recycle Loop memberships from GarmentLoop.",
   path: "/circular/subscribe",

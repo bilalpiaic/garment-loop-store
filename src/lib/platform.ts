@@ -29,6 +29,7 @@ import {
   type StorefrontLink,
   type StoreSettings,
 } from "@/lib/identity";
+import { resolveSiteName } from "@/lib/brand";
 import { withLock } from "@/lib/lock";
 import type {
   CheckoutCustomer,
@@ -432,6 +433,11 @@ function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
 
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   return readPlatform((state) => mergeSettings(state.settings));
+});
+
+/** Public storefront brand name from chrome / Settings (Navbar & Footer). */
+export const getSiteName = cache(async (): Promise<string> => {
+  return resolveSiteName(await getSettings());
 });
 
 export async function updateSettings(patch: Partial<StoreSettings>, actorId?: string) {
@@ -1507,7 +1513,7 @@ export async function startCustomerAuth(emailRaw: string) {
       otpauthUrl: buildOtpAuthUri({
         secret,
         email,
-        issuer: "GarmentLoop",
+        issuer: resolveSiteName(mergeSettings(state.settings)),
       }),
       backupCodes,
     };

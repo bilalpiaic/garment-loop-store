@@ -12,11 +12,14 @@ export function ProductQa({
   productId,
   productSlug,
   initialQuestions,
+  siteName = "GarmentLoop",
 }: {
   productId: string;
   productSlug: string;
   initialQuestions: ProductQuestion[];
+  siteName?: string;
 }) {
+  const brand = siteName.trim() || "GarmentLoop";
   const [questions] = useState(initialQuestions);
   const [pending, setPending] = useState(false);
 
@@ -66,7 +69,7 @@ export function ProductQa({
               <p className="text-sm font-medium">{question.body}</p>
               {question.answer ? (
                 <p className="mt-3 rounded-lg bg-secondary/40 px-3 py-2 text-sm">
-                  <span className="font-medium">GarmentLoop:</span> {question.answer}
+                  <span className="font-medium">{brand}:</span> {question.answer}
                 </p>
               ) : null}
               <p className="mt-3 text-xs text-muted-foreground">

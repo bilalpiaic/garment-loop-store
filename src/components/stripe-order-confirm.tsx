@@ -13,12 +13,14 @@ export function StripeOrderConfirm({
   paymentIntentId,
   initialOrder,
   whatsappNumber = "",
+  siteName = "GarmentLoop",
 }: {
   orderNumber: string;
   sessionId?: string;
   paymentIntentId?: string;
   initialOrder?: Order | null;
   whatsappNumber?: string;
+  siteName?: string;
 }) {
   const [order, setOrder] = useState<Order | null>(initialOrder ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +87,7 @@ export function StripeOrderConfirm({
         order={order}
         recordPurchase
         whatsappNumber={whatsappNumber}
+        siteName={siteName}
         autoOpenWhatsApp
       />
     );
@@ -101,7 +104,7 @@ export function StripeOrderConfirm({
         </p>
         {order ? (
           <div className="mt-8">
-            <OrderReceipt order={order} whatsappNumber={whatsappNumber} />
+            <OrderReceipt order={order} whatsappNumber={whatsappNumber} siteName={siteName} />
           </div>
         ) : null}
       </div>
@@ -125,6 +128,7 @@ export function StripeOrderConfirm({
               order={order}
               recordPurchase
               whatsappNumber={whatsappNumber}
+              siteName={siteName}
               autoOpenWhatsApp
             />
           </div>
@@ -133,6 +137,7 @@ export function StripeOrderConfirm({
             orderNumber={orderNumber}
             recordPurchase
             whatsappNumber={whatsappNumber}
+            siteName={siteName}
             autoOpenWhatsApp
           />
         )}
