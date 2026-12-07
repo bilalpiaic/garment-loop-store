@@ -112,7 +112,8 @@ All are optional for a demo-style run; production on your domain should set pers
 | --- | --- |
 | `DATABASE_URL` | Prefer **cPanel MySQL/MariaDB** as `mysql://USER:PASS@localhost:3306/DB` (or Postgres/Neon). Do not commit secrets. |
 | `MYSQL_HOST` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` / `MYSQL_PORT` | Alternative to a MySQL `DATABASE_URL` |
-| `RESEND_API_KEY` **or** `SMTP_HOST` + `SMTP_PORT` + `SMTP_USER` + `SMTP_PASS` | Order/return email + customer login OTP |
+| `RESEND_API_KEY` **or** `SMTP_HOST` + `SMTP_PORT` + `SMTP_USER` + `SMTP_PASS` | Optional order/return email (customer login uses free TOTP) |
+| `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` | Optional seal key for customer TOTP secrets |
 | `EMAIL_FROM` | From-address (verify domain in Resend for non-owner recipients) |
 
 Create the DB in cPanel → **MySQL® Databases**. Put credentials only in server `.env.production`. Run `npm run db:migrate`. Admin → Settings should report **MySQL / MariaDB**.
@@ -134,7 +135,6 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist |
 | `ADMIN_MFA_REQUIRED` | Require TOTP for owner/admin when `1`/`true` (recommended in production) |
 | `ALLOW_CARD_DEMO` | Opt-in sandbox `card_demo` payments in production |
-| `AUTH_SHOW_OTP` | Expose OTP in API/UI (keep off in production) |
 
 ### Storefront / analytics / shipping / tax (optional)
 
@@ -153,7 +153,7 @@ Also set `NODE_ENV=production` if the panel does not set it automatically.
 
 ## Path B — Fallback: PHP / Apache only (no Node.js App)
 
-**Next.js App Router cannot be fully static-exported without losing this store’s APIs and auth.** Checkout (`POST /api/checkout`), admin (`/api/admin/*`), customer OTP, Stripe webhooks, shipping/tax quotes, and Neon-backed mutations all need a **Node.js server**.
+**Next.js App Router cannot be fully static-exported without losing this store’s APIs and auth.** Checkout (`POST /api/checkout`), admin (`/api/admin/*`), customer TOTP login, Stripe webhooks, shipping/tax quotes, and Neon-backed mutations all need a **Node.js server**.
 
 If your cPanel plan has **no** “Setup Node.js App”:
 

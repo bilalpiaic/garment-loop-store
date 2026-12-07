@@ -1,11 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+type Step = "email" | "enroll" | "verify";
+
+type StartResponse = {
+  error?: string;
+  ok?: boolean;
+  status?: "enroll" | "verify";
+  challengeId?: string;
+  secret?: string;
+  otpauthUrl?: string;
+  backupCodes?: string[];
+};
 
 export function CustomerLoginForm() {
   const router = useRouter();
@@ -13,11 +25,42 @@ export function CustomerLoginForm() {
   const next = params.get("next") || "/account";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string>();
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [step, setStep] = useState<Step>("email");
   const [pending, setPending] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [otpauthUrl, setOtpauthUrl] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  async function requestCode() {
+  useEffect(() => {
+    let cancelled = false;
+    async function buildQr() {
+      if (!otpauthUrl) {
+        setQrDataUrl(null);
+        return;
+      }
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const url = await QRCode.toDataURL(otpauthUrl, {
+          margin: 1,
+          width: 220,
+          errorCorrectionLevel: "M",
+          color: { dark: "#1c1917", light: "#ffffff" },
+        });
+        if (!cancelled) setQrDataUrl(url);
+      } catch {
+        if (!cancelled) setQrDataUrl(null);
+      }
+    }
+    void buildQr();
+    return () => {
+      cancelled = true;
+    };
+  }, [otpauthUrl]);
+
+  async function startAuth() {
     setPending(true);
     try {
       const response = await fetch("/api/auth/otp/request", {
@@ -25,33 +68,27 @@ export function CustomerLoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = (await response.json()) as {
-        error?: string;
-        devCode?: string;
-        emailed?: boolean;
-        emailMode?: string;
-        emailError?: string;
-      };
+      const data = (await response.json()) as StartResponse;
       if (!response.ok) {
-        toast.error(data.error ?? "Could not send a code.");
+        toast.error(data.error ?? "Could not start sign-in.");
         return;
       }
-      setDevCode(data.devCode);
-      setStep("code");
-      if (data.devCode) {
-        toast.success(`Dev code: ${data.devCode}`);
-      } else if (data.emailed) {
-        toast.success("Check your email for a sign-in code.");
-      } else if (data.emailMode === "mock") {
-        toast.message(
-          "We couldn’t email a code right now. Guest checkout still works — or try again later.",
-        );
-      } else {
-        toast.error(
-          data.emailError ??
-            "Code generated, but email delivery failed. Try again or contact support.",
-        );
+      setChallengeId(data.challengeId ?? null);
+      setCode("");
+      if (data.status === "enroll") {
+        setSecret(data.secret ?? null);
+        setOtpauthUrl(data.otpauthUrl ?? null);
+        setBackupCodes(data.backupCodes ?? []);
+        setStep("enroll");
+        toast.message("Add GarmentLoop to your authenticator app, then confirm with a code.");
+        return;
       }
+      setSecret(null);
+      setOtpauthUrl(null);
+      setBackupCodes([]);
+      setQrDataUrl(null);
+      setStep("verify");
+      toast.message("Enter the 6-digit code from your authenticator app.");
     } finally {
       setPending(false);
     }
@@ -63,7 +100,7 @@ export function CustomerLoginForm() {
       const response = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ email, code, challengeId }),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
@@ -77,53 +114,175 @@ export function CustomerLoginForm() {
     }
   }
 
+  async function copyBackupCodes() {
+    if (!backupCodes.length) return;
+    try {
+      await navigator.clipboard.writeText(backupCodes.join("\n"));
+      setCopied(true);
+      toast.success("Backup codes copied.");
+    } catch {
+      toast.message("Select and copy the backup codes below.");
+    }
+  }
+
+  function resetToEmail() {
+    setStep("email");
+    setCode("");
+    setChallengeId(null);
+    setSecret(null);
+    setOtpauthUrl(null);
+    setBackupCodes([]);
+    setQrDataUrl(null);
+    setCopied(false);
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          className="h-10"
-          autoComplete="email"
-        />
-      </div>
-      {step === "code" ? (
-        <div className="space-y-2">
-          <Label htmlFor="code">One-time code</Label>
-          <Input
-            id="code"
-            inputMode="numeric"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            className="h-10 tracking-[0.3em]"
-            placeholder="000000"
-          />
-          {devCode ? (
-            <p className="text-xs text-muted-foreground">
-              Development mode — use code <span className="font-medium text-foreground">{devCode}</span>
+    <div className="space-y-5">
+      {step === "email" ? (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="h-11"
+              autoComplete="email"
+              inputMode="email"
+              placeholder="you@example.com"
+            />
+          </div>
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={pending || !email.trim()}
+            onClick={startAuth}
+          >
+            {pending ? "Please wait…" : "Continue"}
+          </Button>
+        </>
+      ) : null}
+
+      {step === "enroll" ? (
+        <>
+          <div className="space-y-3 rounded-md border border-border/70 bg-muted/30 p-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Scan this QR with Google Authenticator, Authy, or 1Password. On a phone, you can also
+              enter the secret manually.
             </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">Enter the 6-digit code we sent to your email.</p>
-          )}
-        </div>
+            {qrDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrDataUrl}
+                alt="Authenticator QR code"
+                className="mx-auto h-[220px] w-[220px] rounded-md bg-white p-2"
+              />
+            ) : null}
+            {secret ? (
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  Manual secret
+                </p>
+                <code className="block break-all rounded-md bg-background px-3 py-2 text-sm tracking-wide">
+                  {secret}
+                </code>
+              </div>
+            ) : null}
+            {backupCodes.length ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    Backup codes
+                  </p>
+                  <button
+                    type="button"
+                    className="text-xs font-medium underline-offset-4 hover:underline"
+                    onClick={copyBackupCodes}
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                </div>
+                <ul className="grid grid-cols-2 gap-1.5 font-mono text-sm">
+                  {backupCodes.map((item) => (
+                    <li key={item} className="rounded bg-background px-2 py-1 text-center">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Save these somewhere safe. Each works once if you lose your authenticator.
+                </p>
+              </div>
+            ) : null}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="enroll-code">Authenticator code</Label>
+            <Input
+              id="enroll-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              className="h-11 tracking-[0.3em]"
+              placeholder="000000"
+            />
+          </div>
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={pending || code.trim().length < 6}
+            onClick={verify}
+          >
+            {pending ? "Enabling…" : "Enable and sign in"}
+          </Button>
+          <button
+            type="button"
+            className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
+            onClick={resetToEmail}
+          >
+            Use a different email
+          </button>
+        </>
       ) : null}
-      <Button
-        type="button"
-        className="h-11 w-full"
-        disabled={pending || !email}
-        onClick={step === "email" ? requestCode : verify}
-      >
-        {pending ? "Please wait…" : step === "email" ? "Send code" : "Sign in"}
-      </Button>
-      {step === "code" ? (
-        <button type="button" className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={requestCode}>
-          Resend code
-        </button>
+
+      {step === "verify" ? (
+        <>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Signing in as <span className="font-medium text-foreground">{email}</span>. Open your
+            authenticator app and enter the 6-digit code (or a backup code).
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="verify-code">Authenticator code</Label>
+            <Input
+              id="verify-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              className="h-11 tracking-[0.3em]"
+              placeholder="000000"
+            />
+          </div>
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={pending || code.trim().length < 6}
+            onClick={verify}
+          >
+            {pending ? "Signing in…" : "Sign in"}
+          </Button>
+          <button
+            type="button"
+            className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
+            onClick={resetToEmail}
+          >
+            Use a different email
+          </button>
+        </>
       ) : null}
-      <p className="pt-2 text-center text-xs text-muted-foreground">
+
+      <p className="pt-1 text-center text-xs text-muted-foreground">
         Prefer not to sign in?{" "}
         <a href="/checkout" className="font-medium text-foreground underline-offset-4 hover:underline">
           Continue as guest

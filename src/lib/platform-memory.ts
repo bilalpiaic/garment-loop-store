@@ -54,6 +54,7 @@ function hydrate(parsed: Partial<PlatformState>): PlatformState {
     adminUsers: parsed.adminUsers ?? [],
     sessions: parsed.sessions ?? [],
     otp: parsed.otp ?? [],
+    customerAuth: parsed.customerAuth ?? [],
     discounts: parsed.discounts?.length ? parsed.discounts : base.discounts,
     inventoryMovements: parsed.inventoryMovements ?? [],
     settings: { ...DEFAULT_SETTINGS, ...parsed.settings },

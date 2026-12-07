@@ -52,9 +52,9 @@ Preferred: Node 20+ + `server.js` (or Apache reverse-proxy to Node when Passenge
 | `STRIPE_WEBHOOK_SECRET` | `/api/stripe/webhook` |
 | `CIRCULAR_SUBSCRIPTIONS_MOCK` | Force mock circular memberships even when Stripe is keyed |
 | `STRIPE_PRICE_*_MONTHLY` | Optional Stripe Price IDs for Care / Repair+ / Recycle Loop |
-| `RESEND_API_KEY` or `SMTP_HOST` + `SMTP_USER` (+ `SMTP_PASS`) | Real transactional email (orders, returns, **customer login OTP**) |
+| `RESEND_API_KEY` or `SMTP_HOST` + `SMTP_USER` (+ `SMTP_PASS`) | Real transactional email (orders, returns) — optional; customer login uses free TOTP |
 | `EMAIL_FROM` | From address. Resend test sender `onboarding@resend.dev` can only deliver to the Resend account owner email. After verifying a domain at resend.com/domains, use e.g. `GarmentLoop <orders@garmentloop.store>` (or `noreply@your-verified-domain`). |
-| `AUTH_SHOW_OTP` | Return OTP in API / UI (default on outside production; keep off in prod) |
+| `TOTP_ENCRYPTION_KEY` / `AUTH_SECRET` | Optional key material to seal customer TOTP secrets at rest |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Optional fallback WhatsApp digits; prefer Admin → Settings / Navbar & Footer (persisted in `platform_state`) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 ecommerce (consent-gated; no-op when unset) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel (consent-gated; no-op when unset) |
