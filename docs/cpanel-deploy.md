@@ -34,7 +34,7 @@ Point the domain at the cPanel server (values from your host’s welcome email o
 2. In cPanel → **Domains** (or Addon Domains / Parked Domains), attach **garmentloop.com** to the account if it is not already the primary domain.
 3. Wait for DNS to propagate (often minutes; can take longer). Check with your host’s DNS tools or `dig garmentloop.com`.
 
-SSL: after DNS resolves, use cPanel → **SSL/TLS Status** or **Let’s Encrypt** to issue a certificate for `garmentloop.com` and `www`.
+SSL: after DNS resolves, use cPanel → **SSL/TLS Status** or **Let’s Encrypt** to issue a certificate for `garmentloop.com` and `www`. Prefer cPanel **Force HTTPS Redirect** when available. Otherwise merge `deploy/htaccess-https.snippet` into `public_html/.htaccess` **above** the reverse-proxy `[P]` rules so plain `http://` never serves the storefront. Ensure the proxy sets `X-Forwarded-Proto` so Next (`src/proxy.ts`) can still 308 to HTTPS as a backstop.
 
 ### 2. What to click in cPanel (Node.js App)
 

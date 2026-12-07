@@ -1,8 +1,60 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "@/lib/identity";
 
+const CANONICAL_HOST = "garmentloop.com";
+
+function firstHeaderValue(value: string | null): string {
+  if (!value) return "";
+  return value.split(",")[0]?.trim() ?? "";
+}
+
+function forwardedProto(request: NextRequest): string {
+  return firstHeaderValue(request.headers.get("x-forwarded-proto")).toLowerCase();
+}
+
+function forwardedHost(request: NextRequest): string {
+  return firstHeaderValue(
+    request.headers.get("x-forwarded-host") || request.headers.get("host"),
+  ).toLowerCase();
+}
+
+function isLocalHost(host: string): boolean {
+  const bare = host.split(":")[0] ?? "";
+  return bare === "localhost" || bare === "127.0.0.1" || bare === "0.0.0.0";
+}
+
+function withHttpsHeaders(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Strict-Transport-Security",
+    "max-age=31536000; includeSubDomains",
+  );
+  return response;
+}
+
+/**
+ * Force public traffic onto https://garmentloop.com (no http, no www),
+ * then keep admin/customer session gates.
+ * Relies on Apache/cPanel setting X-Forwarded-Proto when reverse-proxying TLS.
+ */
 export function proxy(request: NextRequest) {
+  if (process.env.NODE_ENV === "production") {
+    const proto = forwardedProto(request);
+    const host = forwardedHost(request);
+    if (host && !isLocalHost(host)) {
+      const bareHost = host.split(":")[0] ?? host;
+      const needsHttps = proto === "http";
+      const needsApex = bareHost === `www.${CANONICAL_HOST}`;
+      if (needsHttps || needsApex) {
+        const url = request.nextUrl.clone();
+        url.protocol = "https:";
+        url.hostname = needsApex ? CANONICAL_HOST : bareHost;
+        url.port = "";
+        return NextResponse.redirect(url, 308);
+      }
+    }
+  }
+
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
@@ -10,7 +62,7 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.search = "";
-      return NextResponse.redirect(url);
+      return withHttpsHeaders(NextResponse.redirect(url));
     }
   }
 
@@ -19,13 +71,19 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/account/login";
       url.searchParams.set("next", pathname);
-      return NextResponse.redirect(url);
+      return withHttpsHeaders(NextResponse.redirect(url));
     }
   }
 
-  return NextResponse.next();
+  return withHttpsHeaders(NextResponse.next());
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/account", "/account/:path*"],
+  matcher: [
+    /*
+     * HTTPS / apex on public routes; auth gates on admin + account.
+     * Skip Next internals and common static assets.
+     */
+    "/((?!_next/static|_next/image|.*\\.(?:ico|png|jpg|jpeg|gif|webp|svg|woff2?)$).*)",
+  ],
 };
