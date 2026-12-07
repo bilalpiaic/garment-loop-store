@@ -251,6 +251,99 @@ export function circularSubscriptionIdFromStripeSession(
   return session.metadata?.circularSubscriptionId ?? undefined;
 }
 
+/**
+ * SEC-020 — attempt a Stripe PaymentIntent refund when the order was charged via Stripe.
+ * Returns `skipped` for COD/bank/demo (admin soft-marks locally). Fails closed if Stripe
+ * is configured and the charge reverse errors (admin must fix in Dashboard before soft mark).
+ */
+export async function refundStripePaymentForOrder(order: Order): Promise<
+  | { ok: true; mode: "stripe"; refundId: string }
+  | { ok: true; mode: "skipped"; reason: string }
+  | { ok: false; error: string }
+> {
+  if (order.paymentMethod !== "stripe") {
+    return {
+      ok: true,
+      mode: "skipped",
+      reason: "Non-Stripe payment — local soft refund only.",
+    };
+  }
+
+  const stripe = getStripe();
+  if (!stripe) {
+    return {
+      ok: true,
+      mode: "skipped",
+      reason: "Stripe is not configured — local soft refund only.",
+    };
+  }
+
+  const paymentIntentId = order.stripePaymentIntentId?.trim();
+  if (!paymentIntentId) {
+    return {
+      ok: false,
+      error:
+        "This Stripe order has no payment intent on file. Refund in Stripe Dashboard, then retry Mark refunded.",
+    };
+  }
+
+  try {
+    const intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+      expand: ["latest_charge"],
+    });
+    const metaOrder = intent.metadata?.orderNumber;
+    if (metaOrder && metaOrder !== order.orderNumber) {
+      return {
+        ok: false,
+        error: "Payment intent metadata does not match this order number.",
+      };
+    }
+
+    if (intent.status === "canceled") {
+      return { ok: true, mode: "stripe", refundId: `canceled:${intent.id}` };
+    }
+
+    const charge =
+      intent.latest_charge && typeof intent.latest_charge !== "string"
+        ? intent.latest_charge
+        : null;
+    if (charge?.refunded) {
+      return { ok: true, mode: "stripe", refundId: `already:${intent.id}` };
+    }
+
+    const existing = await stripe.refunds.list({ payment_intent: paymentIntentId, limit: 5 });
+    const prior = existing.data.find(
+      (item) => item.status === "succeeded" || item.status === "pending",
+    );
+    if (prior) {
+      return { ok: true, mode: "stripe", refundId: prior.id };
+    }
+
+    if (intent.status !== "succeeded") {
+      return {
+        ok: false,
+        error: `Payment intent status is ${intent.status}; cannot refund until succeeded (or cancel in Dashboard).`,
+      };
+    }
+
+    const refund = await stripe.refunds.create({
+      payment_intent: paymentIntentId,
+      reason: "requested_by_customer",
+      metadata: { orderNumber: order.orderNumber },
+    });
+    return { ok: true, mode: "stripe", refundId: refund.id };
+  } catch (error) {
+    console.error("[stripe] refund", error);
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Stripe refund failed. Complete the reverse in Dashboard, then retry.",
+    };
+  }
+}
+
 /** Create a Stripe Checkout Session for a circular wardrobe subscription. */
 export async function createCircularSubscriptionCheckoutSession(input: {
   subscriptionId: string;

@@ -30,13 +30,22 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 - Production throws if `TOTP_ENCRYPTION_KEY` and `AUTH_SECRET` are both unset
 - Set one of those names on live (value never in docs/chat)
 
-### SEC-010 Inventory (MySQL)
-- Checkout uses conditional `UPDATE inventory … AND stock >= ?`
-- Full platform saves no longer absolute-overwrite inventory rows
+### SEC-010 Inventory (MySQL + Neon place_order)
+- Checkout uses conditional `UPDATE inventory … AND stock >= ?` on MySQL
+- Neon SQL `place_order` uses the same conditional pattern
+- Full platform MySQL saves no longer absolute-overwrite inventory rows
+- Demo/memory Accepted on single-node
 
 ### SEC-011 Guest order lookup
 - Prefer confirmation links with `?t=`
 - Email fallback: `POST /api/orders/:orderNumber/lookup` (not query-string email)
+- GET with `?email=` and no token → **400**
+- Residual enumeration within rate limits **Accepted** for guest UX
+
+### SEC-020 Refunds
+- Admin RMA **Refund** calls `refundStripePaymentForOrder` when `paymentMethod === stripe` and Stripe keys + PI exist
+- COD / bank / unset Stripe → soft-local mark only (documented in admin copy)
+- Stripe failure → 502; do not soft-mark until Dashboard reverse succeeds (or retry)
 
 ### SEC-007 Session invalidation
 - Password/role/deactivate clears that admin’s sessions automatically
@@ -55,14 +64,15 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 6. Enable GitHub branch protection + CI running `npm test && npm run build`.
 7. Rotate any credentials that may have appeared in historical chat/logs (out of band).
 
-## Residual handling
+## Residual handling (Accepted)
 
 | Threat | Guidance |
 | --- | --- |
-| SEC-010 (Postgres/demo) | Still process-local; MySQL path uses conditional UPDATE |
-| SEC-011 residual | Sequential order numbers + known email within rate limits |
+| SEC-010 (demo / platform-state Neon mutate) | Live MySQL + Neon `place_order` conditional; single-node OK |
+| SEC-011 residual | Sequential order numbers + known email within rate limits — keep POST + limits |
 | SEC-015 tooling deps | Dev-only `cross-spawn`; keep `npm audit` in cadence |
-| Soft refunds | Process refunds in Stripe Dashboard; mark RMA in admin |
+| SEC-018 restart reset | Accepted on single-node cPanel; Shared store only if multi-instance |
+| SEC-020 non-Stripe | Soft-local by design; Stripe path attempts PI reverse |
 
 ## Verification commands
 

@@ -138,22 +138,22 @@ The store already had meaningful controls (server-side price recalculation, orde
 | --- | --- |
 | Severity | **Medium** |
 | Likelihood | Low–Medium on multi-node |
-| Status | **Confirmed** → **Mitigated** (MySQL) |
-| Components | `src/lib/lock.ts`, `src/lib/mysql-inventory.ts`, `platform-neon.ts` save |
-| Observed | Process lock remains; MySQL checkout uses conditional `UPDATE … AND stock >= ?` in a transaction. Full-state saves no longer absolute-overwrite inventory rows (INSERT IGNORE only). |
-| Risk | Oversell under concurrent multi-instance checkouts on non-MySQL or if helpers are bypassed. |
-| Remediation | MySQL path hardened without schema rewrite. Postgres/demo still rely on process-local lock (acceptable on single-node cPanel). |
+| Status | **Confirmed** → **Mitigated** (MySQL + Neon `place_order`) / **Accepted** (demo + platform-state Neon mutate on single-node) |
+| Components | `src/lib/lock.ts`, `src/lib/mysql-inventory.ts`, `src/db/migrate.ts` `place_order`, `platform-neon.ts` save |
+| Observed | Process lock remains; MySQL checkout uses conditional `UPDATE … AND stock >= ?` in a transaction. Neon SQL `place_order` also conditional. Full-state MySQL saves no longer absolute-overwrite inventory rows (INSERT IGNORE only). |
+| Risk | Oversell under concurrent multi-instance checkouts on demo/memory or if helpers are bypassed. |
+| Remediation | Live cPanel is MySQL single-node. Multi-instance Node would need shared locking (owner decision). |
 
 ### SEC-011 — Guest order access via email + sequential order numbers
 | | |
 | --- | --- |
 | Severity | **Medium** |
 | Likelihood | Medium |
-| Status | **Confirmed** → **Mitigated** (residual remains) |
+| Status | **Confirmed** → **Mitigated** / residual **Accepted** |
 | Components | `order-access.ts`, `POST /api/orders/[orderNumber]/lookup`, order email UI |
 | Observed | Confirmation emails prefer `?t=` access tokens. Email lookup moved to POST (no email in query/Referer). GET rejects email-only. Tighter IP + orderNumber rate limits (8 / 15 min). Guest COD tracking preserved. |
 | Risk | Targeted enumeration of sequential order numbers with a known email still possible within rate limits. |
-| Remediation | Prefer token links; POST lookup + rate limits; do not remove guest email form. |
+| Remediation | Prefer token links; POST lookup + rate limits. Removing guest email form would break guest UX without reliable token email delivery — residual **Accepted**. |
 
 ### SEC-012 — Stripe present and reasonably wired
 | | |
@@ -178,8 +178,8 @@ The store already had meaningful controls (server-side price recalculation, orde
 | | |
 | --- | --- |
 | Severity | High → mitigated for drizzle; Critical tooling residual |
-| Status | **Confirmed** |
-| Actions | Upgraded `drizzle-orm` to `0.45.4`. `cross-spawn` critical remains via eslint/shadcn **dev tooling**, not runtime storefront path. |
+| Status | **Confirmed** → **Accepted** (dev tooling) |
+| Actions | Upgraded `drizzle-orm` to `0.45.4`. `cross-spawn` critical remains via eslint/shadcn **dev tooling**, not runtime storefront path. Periodic `npm audit` is the owner cadence. |
 
 ### SEC-016 — Reviews / UGC XSS
 | | |
@@ -208,12 +208,12 @@ The store already had meaningful controls (server-side price recalculation, orde
 | 6 | MySQL vs Postgres | Dual; verified |
 | 7 | Ownership checks | Account APIs session-scoped; order access gated |
 | 8 | Order duplicates/idempotency | Potential — no client idempotency key; sequential `orderSeq` under lock |
-| 9 | Inventory concurrency | Process lock only — residual SEC-010 |
+| 9 | Inventory concurrency | MySQL + Neon `place_order` conditional; demo Accepted |
 | 10–11 | Stripe / webhooks | Present optional; signatures required when active |
-| 12 | Refunds | Soft status; no live PSP reverse in-repo |
+| 12 | Refunds | Stripe PI reverse when configured; COD/bank soft-local |
 | 13 | COD | PK-only validation retained |
-| 14 | Rate limiting | Added for auth/checkout/order email |
-| 15 | PII exposure | SEC-001/002 fixed; email lookup residual |
+| 14 | Rate limiting | Added for auth/checkout/order email (process-local Accepted) |
+| 15 | PII exposure | SEC-001/002 fixed; guest email lookup residual Accepted |
 | 16 | Session invalidation | Fixed for password/role/deactivate |
 | 17 | Git secrets | `.env*` ignored; example placeholders only (this workspace) |
 | 18 | Env / client exposure | Stripe publishable + analytics public by design |

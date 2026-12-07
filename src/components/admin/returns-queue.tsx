@@ -57,7 +57,7 @@ function ReturnActions({
             disabled={pending}
             onClick={() => onAct("refund", adminNote)}
           >
-            Mark refunded
+            Refund (Stripe if charged)
           </Button>
         ) : null}
       </div>

@@ -138,3 +138,13 @@ describe("mysqlInventory helpers", () => {
     assert.equal(mysqlInventoryActive(), false);
   });
 });
+
+describe("SEC-018 rate-limit durability note", () => {
+  it("resets buckets when the process helper clears them (restart analogue)", () => {
+    const key = "restart:ip";
+    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 1 }).ok, true);
+    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 2 }).ok, false);
+    resetRateLimitBuckets();
+    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 3 }).ok, true);
+  });
+});

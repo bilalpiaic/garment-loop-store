@@ -16,7 +16,8 @@ export default async function AdminReturnsPage() {
         <h1 className="mt-1 font-serif text-3xl">Returns / RMA</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Customer portal requests land here alongside admin-created RMAs. Approve restocks
-          inventory; mark refunds when payment is reversed. Carrier labels are Phase 2.
+          inventory. Refund reverses a Stripe PaymentIntent when configured; COD/bank stay
+          soft-local (mark paid outside the app). Carrier labels are Phase 2.
         </p>
       </div>
       <ReturnsQueue returns={returns} />
