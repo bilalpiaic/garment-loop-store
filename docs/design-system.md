@@ -41,11 +41,15 @@ Supporting neutrals: champagne-tinted borders (`#D4C7B2`), muted moss-gray for s
 
 ## Typography
 
+PK fashion stack (matched to Khaddi / Elo / J. / MTJ as closely as licensing allows):
+
 | Role | Family | Notes |
 | --- | --- | --- |
-| Headlines / brand | **Newsreader** | Hero brand ~4–6rem; must dominate first viewport |
-| Body / UI | **Geist** | Clear labels; not Inter/Roboto |
-| Mono | Geist Mono | SKUs |
+| Headlines / brand | **Montserrat** | Geometric sans — same family as body (MTJ pattern; free stand-in for proprietary Khaadi) |
+| Body / UI | **Montserrat** | Elo uses Barlow; MTJ uses Montserrat for both; we standardize on Montserrat |
+| Mono | JetBrains Mono | SKUs / codes |
+
+Loaded via `next/font` in `src/app/layout.tsx`; CSS tokens `--font-sans`, `--font-heading`, `--font-serif` (alias → heading), `--font-mono`.
 
 ## Motion (quality over noise)
 
@@ -77,7 +81,7 @@ First viewport: **GarmentLoop** (hero-level) + one headline + one sentence + CTA
 
 ## Do / Don’t
 
-**Do:** Ink depth, champagne accents, jewel olive CTAs, serif brand, intentional motion.  
+**Do:** Ink depth, champagne accents, jewel olive CTAs, Montserrat brand/UI, intentional motion.  
 **Don’t:** Purple-indigo AI defaults, flat cream-only clichés, terracotta-on-cream tropes, emoji clutter, noisy infinite loops.
 
 ## Files
