@@ -19,7 +19,8 @@ import { Price } from "@/components/price";
 import { cn } from "@/lib/utils";
 import { cardDemoAllowed } from "@/lib/card-demo";
 import type { CustomerAddress } from "@/lib/identity";
-import { orderAccessPath, type Order } from "@/lib/order-model";
+import type { Order } from "@/lib/order-model";
+import { cleanOrderPath } from "@/lib/order-session-shared";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import { trackAddPaymentInfo, trackAddShippingInfo } from "@/lib/analytics/track";
 import { variantToItem } from "@/lib/analytics/items";
@@ -87,9 +88,20 @@ export function CheckoutForm({
   const [ratesLoading, setRatesLoading] = useState(false);
   const [quote, setQuote] = useState<QuoteContext | null>(null);
   const ratesRequestId = useRef(0);
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [taxQuote, setTaxQuote] = useState<TaxQuote>(() =>
     estimateTaxLocal(0, defaults?.address?.country ?? "PK"),
   );
+
+  function ensureIdempotencyKey() {
+    if (idempotencyKeyRef.current) return idempotencyKeyRef.current;
+    const key =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `cko_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    idempotencyKeyRef.current = key;
+    return key;
+  }
   const steps = [
     { id: 1 as const, label: "Contact & address" },
     { id: 2 as const, label: "Shipping & payment" },
@@ -289,6 +301,7 @@ export function CheckoutForm({
       shippingMethodId: effectiveShippingMethodId,
       currency,
       items,
+      idempotencyKey: ensureIdempotencyKey(),
     };
     if (ratesLoading) {
       toast.error("Wait for shipping rates to finish loading.");
@@ -320,6 +333,7 @@ export function CheckoutForm({
         clientSecret?: string;
         publishableKey?: string;
         payPath?: string;
+        orderPath?: string;
       };
       if (!response.ok || !data.orderNumber) {
         toast.error(data.error ?? "Could not place the order.");
@@ -327,8 +341,25 @@ export function CheckoutForm({
       }
       const accessToken = data.order?.accessToken;
       if (data.order) {
-        sessionStorage.setItem(`garmentloop-order:${data.orderNumber}`, JSON.stringify(data.order));
+        try {
+          sessionStorage.setItem(`garmentloop-order:${data.orderNumber}`, JSON.stringify(data.order));
+        } catch {
+          /* ignore */
+        }
       }
+      // SEC-019: move long-lived token into HttpOnly cookie; navigate with a clean path.
+      if (accessToken) {
+        try {
+          await fetch(`/api/orders/${encodeURIComponent(data.orderNumber)}/session`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ token: accessToken }),
+          });
+        } catch {
+          /* cookie optional — sessionStorage still holds the receipt */
+        }
+      }
+      idempotencyKeyRef.current = null;
       if (data.clientSecret && data.publishableKey) {
         try {
           sessionStorage.setItem(
@@ -342,9 +373,7 @@ export function CheckoutForm({
           /* ignore */
         }
         clear();
-        router.push(
-          data.payPath ?? orderAccessPath(data.orderNumber, accessToken, "/pay"),
-        );
+        router.push(data.payPath ?? cleanOrderPath(data.orderNumber, "/pay"));
         return;
       }
       if (data.checkoutUrl) {
@@ -353,7 +382,7 @@ export function CheckoutForm({
         return;
       }
       clear();
-      router.push(orderAccessPath(data.orderNumber, accessToken));
+      router.push(data.orderPath ?? cleanOrderPath(data.orderNumber));
     } catch {
       toast.error("Network error. Please try again.");
     } finally {

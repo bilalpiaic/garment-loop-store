@@ -42,6 +42,7 @@ export async function createOrder(input: {
   shippingMethodId: string;
   discountCode?: string;
   customerId?: string;
-}): Promise<{ ok: true; order: Order } | { ok: false; error: string }> {
+  idempotencyKey?: string;
+}): Promise<{ ok: true; order: Order; reused?: boolean } | { ok: false; error: string }> {
   return platformCreateOrder(input);
 }

@@ -156,6 +156,8 @@ function buildMeta(raw: Partial<StoredMeta> | undefined, base: PlatformState): S
     questions: raw?.questions ?? [],
     giftCards: raw?.giftCards?.length ? raw.giftCards : base.giftCards,
     orderTaxMeta: raw?.orderTaxMeta ?? {},
+    checkoutIdempotency: raw?.checkoutIdempotency ?? {},
+    orderAccessGrants: raw?.orderAccessGrants ?? [],
   };
 }
 
@@ -269,6 +271,8 @@ async function savePostgresState(state: PlatformState) {
     questions: state.questions ?? [],
     giftCards: state.giftCards ?? [],
     orderTaxMeta: state.orderTaxMeta ?? {},
+    checkoutIdempotency: state.checkoutIdempotency ?? {},
+    orderAccessGrants: state.orderAccessGrants ?? [],
   };
   const payload = JSON.stringify(meta);
   await sql`
@@ -277,11 +281,12 @@ async function savePostgresState(state: PlatformState) {
     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
   `;
 
+  // SEC-010: do not absolute-overwrite inventory — sales/restocks use conditional helpers.
   for (const [variantId, stock] of Object.entries(state.stock)) {
     await sql`
       INSERT INTO inventory (variant_id, stock)
       VALUES (${variantId}, ${stock})
-      ON CONFLICT (variant_id) DO UPDATE SET stock = EXCLUDED.stock
+      ON CONFLICT (variant_id) DO NOTHING
     `;
   }
 
@@ -377,6 +382,8 @@ async function saveMysqlState(state: PlatformState) {
     questions: state.questions ?? [],
     giftCards: state.giftCards ?? [],
     orderTaxMeta: state.orderTaxMeta ?? {},
+    checkoutIdempotency: state.checkoutIdempotency ?? {},
+    orderAccessGrants: state.orderAccessGrants ?? [],
   };
   const payload = JSON.stringify(meta);
   const connection = await pool.getConnection();

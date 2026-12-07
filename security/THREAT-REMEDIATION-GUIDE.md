@@ -7,11 +7,11 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 ### SEC-001 Enrollment ATO
 - **Code:** `startCustomerAuth(email, { orderNumber, accessToken })`
 - **UI:** Customer login shows proof step when API returns `proof_required`
-- **Ops:** Order confirmation emails/links should keep `?t=` access tokens so shoppers can enroll
+- **Ops:** Confirmation emails carry short-lived `?g=` grants; guests can paste the long-lived token from the message if needed
 
 ### SEC-002 Secret leakage
 - Always map customers through `publicCustomer()` before JSON responses
-- Never return `mfaSecret` / `totpSecret` / `totpBackupHashes` to clients (`listAdminUsers` already public-shaped)
+- Never return `mfaSecret` / `totpSecret` / `totpBackupHashes` to clients
 
 ### SEC-003 DB fail-closed
 - Production + configured `DATABASE_URL`/`MYSQL_*`: unavailable DB → `DatabaseUnavailableError` (503)
@@ -23,63 +23,75 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 - Emergency: `ADMIN_MFA_REQUIRED=0` then re-enable
 
 ### SEC-006 / SEC-018 Rate limits
-- Process-local (`src/lib/rate-limit.ts`) — acceptable for single-node cPanel/Passenger
-- Multi-instance Node only: replace with Redis/Upstash (owner decision; not justified on current host)
+- Durable single-node store: `.data/rate-limit.json` (`src/lib/rate-limit.ts`)
+- Survives process restart; override path with `RATE_LIMIT_STORE_PATH` if needed
+- Multi-instance Node only: replace with Redis/Upstash (owner decision)
 
 ### SEC-009 Seal key
 - Production throws if `TOTP_ENCRYPTION_KEY` and `AUTH_SECRET` are both unset
-- Set one of those names on live (value never in docs/chat)
 
-### SEC-010 Inventory (MySQL + Neon place_order)
-- Checkout uses conditional `UPDATE inventory … AND stock >= ?` on MySQL
-- Neon SQL `place_order` uses the same conditional pattern
-- Full platform MySQL saves no longer absolute-overwrite inventory rows
-- Demo/memory Accepted on single-node
+### SEC-010 Inventory concurrency
+- MySQL **and** Neon/Postgres: conditional `UPDATE … AND stock >= ?` via `src/lib/db-inventory.ts`
+- Platform saves no longer absolute-overwrite inventory rows (INSERT IGNORE / ON CONFLICT DO NOTHING)
+- Demo/memory: serialized with `withLock("platform")` (single Node on cPanel)
 
-### SEC-011 Guest order lookup
-- Prefer confirmation links with `?t=`
-- Email fallback: `POST /api/orders/:orderNumber/lookup` (not query-string email)
-- GET with `?email=` and no token → **400**
-- Residual enumeration within rate limits **Accepted** for guest UX
+### SEC-011 Guest order access
+- Email+orderNumber no longer grants PII in the HTTP response
+- Guests use: confirmation `?g=` grant → HttpOnly cookie, pasted access token → `/session`, or resend-link (`POST /lookup`) with **uniform** message
+- GET with `?email=` and no token/grant → **400**
+
+### SEC-019 URL tokens
+- Short-lived grants (`?g=`, 48h, one-time exchange)
+- Checkout navigates to clean paths after `POST /api/orders/:id/session`
+- Long-lived `accessToken` stays off the address bar after first landing
 
 ### SEC-020 Refunds
 - Admin RMA **Refund** calls `refundStripePaymentForOrder` when `paymentMethod === stripe` and Stripe keys + PI exist
 - COD / bank / unset Stripe → soft-local mark only (documented in admin copy)
 - Stripe failure → 502; do not soft-mark until Dashboard reverse succeeds (or retry)
 
+### SEC-026 Checkout idempotency
+- Client sends `idempotencyKey` (UUID) on `POST /api/checkout`
+- Server stores fingerprint → orderNumber; duplicate key reuses order; mismatched payload → 409
+
 ### SEC-007 Session invalidation
 - Password/role/deactivate clears that admin’s sessions automatically
 
 ### SEC-008 Headers
 - Central list in `src/lib/security-headers.ts`
-- If a third-party script breaks, extend CSP `script-src`/`connect-src` carefully
+
+### SEC-015 Dependencies
+- `overrides.cross-spawn = 7.1.2`
+- Production audit: `npm audit --omit=dev` → **0**
+- Remaining moderate esbuild advisory is **dev-only** via `drizzle-kit` (do not `--force` to ancient drizzle-kit)
+
+### SEC-017 CI
+- `.github/workflows/ci.yml` — `npm test` + `npm run build`
+- Branch protection: see `security/BRANCH-PROTECTION.md` (Externally managed)
 
 ## Owner / hosting actions (external)
 
-1. Set `TOTP_ENCRYPTION_KEY` (or `AUTH_SECRET`) on cPanel/Vercel — **required for production sealing**.
+1. Set `TOTP_ENCRYPTION_KEY` (or `AUTH_SECRET`) on cPanel — **required for production sealing**.
 2. Confirm `ADMIN_EMAIL` / `ADMIN_PASSWORD` only in private env (never commit).
 3. Leave `ALLOW_CARD_DEMO` and `ALLOW_DEMO_FALLBACK` unset in production.
 4. Configure Stripe webhook signing secret if Stripe is enabled.
 5. Ensure Apache/cPanel sets `X-Forwarded-Proto https`.
-6. Enable GitHub branch protection + CI running `npm test && npm run build`.
+6. Enable GitHub branch protection per `BRANCH-PROTECTION.md` (UI; API often cannot).
 7. Rotate any credentials that may have appeared in historical chat/logs (out of band).
 
-## Residual handling (Accepted)
+## Externally managed (not Accepted code residuals)
 
 | Threat | Guidance |
 | --- | --- |
-| SEC-010 (demo / platform-state Neon mutate) | Live MySQL + Neon `place_order` conditional; single-node OK |
-| SEC-011 residual | Sequential order numbers + known email within rate limits — keep POST + limits |
-| SEC-015 tooling deps | Dev-only `cross-spawn`; keep `npm audit` in cadence |
-| SEC-018 restart reset | Accepted on single-node cPanel; Shared store only if multi-instance |
-| SEC-020 non-Stripe | Soft-local by design; Stripe path attempts PI reverse |
+| SEC-012 Stripe Dashboard | Webhook secret + allowed methods |
+| SEC-014 card_demo flag | Keep unset in prod |
+| SEC-015 drizzle-kit/esbuild | Dev-only; periodic `npm audit` |
+| SEC-017 branch protection | Owner enables in GitHub UI |
 
 ## Verification commands
 
 ```bash
 npm test
-npx tsc --noEmit
 npm run build
+npm audit --omit=dev
 ```
-
-Do **not** run security tests against https://garmentloop.com.

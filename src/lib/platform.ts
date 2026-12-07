@@ -32,11 +32,19 @@ import {
 import { resolveSiteName } from "@/lib/brand";
 import { withLock } from "@/lib/lock";
 import {
-  mysqlDecrementStock,
-  mysqlIncrementStock,
-  mysqlInventoryActive,
-  mysqlSetStock,
+  checkoutFingerprint,
+  normalizeIdempotencyKey,
+} from "@/lib/checkout-idempotency";
+import {
+  dbDecrementStock,
+  dbIncrementStock,
+  dbInventoryActive,
+  dbSetStock,
 } from "@/lib/mysql-inventory";
+import {
+  createOrderAccessGrant,
+  grantIsFresh,
+} from "@/lib/order-session-shared";
 import type {
   CheckoutCustomer,
   CheckoutItem,
@@ -195,6 +203,14 @@ export async function readPlatform<T>(fn: MutateFn<T>): Promise<T> {
 
 async function ensureSeed(state: PlatformState) {
   let changed = false;
+  if (!state.checkoutIdempotency) {
+    state.checkoutIdempotency = {};
+    changed = true;
+  }
+  if (!state.orderAccessGrants) {
+    state.orderAccessGrants = [];
+    changed = true;
+  }
   if (state.catalog.products.length === 0) {
     changed = true;
     state.catalog.products = seedProducts.map((product) => ({
@@ -606,7 +622,9 @@ export async function createOrder(input: {
   shippingMethodId: string;
   discountCode?: string;
   customerId?: string;
-}): Promise<{ ok: true; order: Order } | { ok: false; error: string }> {
+  /** Client-generated key so double-submit / retry returns the same order. */
+  idempotencyKey?: string;
+}): Promise<{ ok: true; order: Order; reused?: boolean } | { ok: false; error: string }> {
   try {
     const cardDemoBlock = rejectCardDemoIfDisallowed(input.paymentMethod);
     if (cardDemoBlock) {
@@ -620,6 +638,35 @@ export async function createOrder(input: {
         ok: false,
         error: "Card payments are unavailable. Choose COD or bank transfer.",
       };
+    }
+
+    const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
+    const fingerprint = checkoutFingerprint({
+      items: input.items,
+      customer: input.customer,
+      paymentMethod: input.paymentMethod,
+      currency: input.currency,
+      shippingMethodId: input.shippingMethodId,
+      discountCode: input.discountCode,
+    });
+
+    if (idempotencyKey) {
+      const prior = await readPlatform((state) => {
+        state.checkoutIdempotency = state.checkoutIdempotency ?? {};
+        return state.checkoutIdempotency[idempotencyKey] ?? null;
+      });
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) {
+          return {
+            ok: false,
+            error: "This checkout key was already used with different details.",
+          };
+        }
+        const existing = await getOrder(prior.orderNumber);
+        if (existing) {
+          return { ok: true, order: existing, reused: true };
+        }
+      }
     }
 
     // Resolve EasyPost outside mutate so we can await the carrier API safely.
@@ -743,14 +790,14 @@ export async function createOrder(input: {
       const orderNumber = `GL-${String(state.orderSeq).padStart(4, "0")}`;
       const now = new Date().toISOString();
 
-      // SEC-010: MySQL conditional UPDATE before memory decrement (multi-request safe).
-      let mysqlReserved: { variantId: string; quantity: number }[] | null = null;
-      if (mysqlInventoryActive()) {
+      // SEC-010: durable conditional UPDATE (MySQL / Neon) before memory decrement.
+      let dbReserved: { variantId: string; quantity: number }[] | null = null;
+      if (dbInventoryActive()) {
         const seed: Record<string, number> = {};
         for (const line of lines) {
           seed[line.variantId] = state.stock[line.variantId] ?? 0;
         }
-        const reserved = await mysqlDecrementStock(
+        const reserved = await dbDecrementStock(
           lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
           seed,
         );
@@ -764,7 +811,7 @@ export async function createOrder(input: {
               : "One of the items is out of stock.",
           );
         }
-        mysqlReserved = lines.map((line) => ({
+        dbReserved = lines.map((line) => ({
           variantId: line.variantId,
           quantity: line.quantity,
         }));
@@ -817,11 +864,38 @@ export async function createOrder(input: {
         };
         writeOrderTaxMeta(state, order);
         state.orders.unshift(order);
+
+        if (idempotencyKey) {
+          state.checkoutIdempotency = state.checkoutIdempotency ?? {};
+          state.checkoutIdempotency[idempotencyKey] = {
+            orderNumber,
+            fingerprint,
+            createdAt: now,
+          };
+          // Bound map growth (keep newest ~500 keys).
+          const keys = Object.keys(state.checkoutIdempotency);
+          if (keys.length > 500) {
+            const sorted = keys.sort((a, b) =>
+              (state.checkoutIdempotency[a]?.createdAt ?? "").localeCompare(
+                state.checkoutIdempotency[b]?.createdAt ?? "",
+              ),
+            );
+            for (const key of sorted.slice(0, keys.length - 500)) {
+              delete state.checkoutIdempotency[key];
+            }
+          }
+        }
+
+        // Short-lived email grant issued with confirmation mail (SEC-019).
+        state.orderAccessGrants = state.orderAccessGrants ?? [];
+        state.orderAccessGrants.push(createOrderAccessGrant(orderNumber, Date.parse(now)));
+        pruneOrderAccessGrants(state);
+
         return order;
       } catch (error) {
-        if (mysqlReserved) {
-          await mysqlIncrementStock(mysqlReserved).catch((releaseError) =>
-            console.error("[mysql-inventory] release after failed checkout", releaseError),
+        if (dbReserved) {
+          await dbIncrementStock(dbReserved).catch((releaseError) =>
+            console.error("[db-inventory] release after failed checkout", releaseError),
           );
         }
         throw error;
@@ -899,6 +973,98 @@ export async function getOrder(orderNumber: string) {
   );
 }
 
+function pruneOrderAccessGrants(state: PlatformState, now = Date.now()) {
+  state.orderAccessGrants = (state.orderAccessGrants ?? []).filter((grant) => grantIsFresh(grant, now));
+  if (state.orderAccessGrants.length > 400) {
+    state.orderAccessGrants = state.orderAccessGrants
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 400);
+  }
+}
+
+/** Issue a short-lived grant for email / share links (SEC-019). */
+export async function issueOrderAccessGrant(orderNumber: string) {
+  return mutate((state) => {
+    const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
+    if (!order?.accessToken) return null;
+    pruneOrderAccessGrants(state);
+    const grant = createOrderAccessGrant(order.orderNumber);
+    state.orderAccessGrants = state.orderAccessGrants ?? [];
+    state.orderAccessGrants.push(grant);
+    return grant;
+  });
+}
+
+/**
+ * Consume a one-time (or still-fresh) grant for an order.
+ * Returns the long-lived accessToken so the caller can set an HttpOnly cookie.
+ */
+export async function consumeOrderAccessGrant(
+  orderNumber: string,
+  grantId: string,
+): Promise<{ ok: true; accessToken: string } | { ok: false }> {
+  return mutate((state) => {
+    pruneOrderAccessGrants(state);
+    const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
+    if (!order?.accessToken) return { ok: false as const };
+    const idx = (state.orderAccessGrants ?? []).findIndex(
+      (grant) => grant.id === grantId && grant.orderNumber === order.orderNumber,
+    );
+    if (idx < 0) return { ok: false as const };
+    const grant = state.orderAccessGrants[idx]!;
+    if (!grantIsFresh(grant)) {
+      state.orderAccessGrants.splice(idx, 1);
+      return { ok: false as const };
+    }
+    // One-time exchange — remove grant after successful match.
+    state.orderAccessGrants.splice(idx, 1);
+    return { ok: true as const, accessToken: order.accessToken };
+  });
+}
+
+/**
+ * SEC-011: guest recovery without enumeration — always returns the same shape.
+ * Sends a fresh grant link only when email matches the order.
+ */
+export async function requestGuestOrderLink(orderNumber: string, email: string) {
+  const normalized = email.trim().toLowerCase();
+  const result = await mutate(async (state) => {
+    pruneOrderAccessGrants(state);
+    const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
+    if (!order?.accessToken) return { matched: false as const };
+    if (order.customer.email.trim().toLowerCase() !== normalized) {
+      return { matched: false as const };
+    }
+    const grant = createOrderAccessGrant(order.orderNumber);
+    state.orderAccessGrants = state.orderAccessGrants ?? [];
+    state.orderAccessGrants.push(grant);
+    return { matched: true as const, order, grant };
+  });
+
+  if (result.matched) {
+    await sendOrderConfirmation(result.order, { grantId: result.grant.id }).catch((error) =>
+      console.error("[email]", error),
+    );
+  }
+  return {
+    message:
+      "If that order exists for this email, we sent a fresh access link. Check your inbox.",
+  };
+}
+
+/** Latest fresh grant for an order (for confirmation email URL). */
+export async function peekOrderAccessGrant(orderNumber: string) {
+  const upper = orderNumber.toUpperCase();
+  const now = Date.now();
+  return readPlatform((state) => {
+    return (
+      (state.orderAccessGrants ?? [])
+        .filter((grant) => grant.orderNumber === upper && grantIsFresh(grant, now))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+    );
+  });
+}
+
 export async function listOrders() {
   return readPlatform((state) =>
     [...state.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -961,8 +1127,8 @@ export async function updateOrder(
           reason: "Order cancelled",
         });
       }
-      if (mysqlInventoryActive()) {
-        await mysqlIncrementStock(
+      if (dbInventoryActive()) {
+        await dbIncrementStock(
           order.items.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
         );
       }
@@ -1009,8 +1175,8 @@ export async function saveProduct(input: Product, actorId?: string) {
       const previous = state.stock[variant.id];
       if (previous === undefined) {
         state.stock[variant.id] = variant.stock;
-        if (mysqlInventoryActive()) {
-          await mysqlSetStock(variant.id, variant.stock);
+        if (dbInventoryActive()) {
+          await dbSetStock(variant.id, variant.stock);
         }
         state.inventoryMovements.unshift({
           id: createId("mov"),
@@ -1026,8 +1192,8 @@ export async function saveProduct(input: Product, actorId?: string) {
       const delta = variant.stock - previous;
       if (delta !== 0) {
         state.stock[variant.id] = variant.stock;
-        if (mysqlInventoryActive()) {
-          await mysqlSetStock(variant.id, variant.stock);
+        if (dbInventoryActive()) {
+          await dbSetStock(variant.id, variant.stock);
         }
         state.inventoryMovements.unshift({
           id: createId("mov"),
@@ -1366,8 +1532,8 @@ export async function adjustInventory(input: {
     const next = current + change;
     if (next < 0) throw new PlatformError("Stock cannot go below zero.");
     state.stock[input.variantId] = next;
-    if (mysqlInventoryActive()) {
-      await mysqlSetStock(input.variantId, next);
+    if (dbInventoryActive()) {
+      await dbSetStock(input.variantId, next);
     }
     writeAudit(state, auditActor(state, input.actorId), {
       action: "inventory.adjust",
@@ -2051,8 +2217,8 @@ export async function importProductCsv(csvText: string, actorId: string) {
         const previous = state.stock[variant.id];
         state.stock[variant.id] = variant.stock;
         if (previous === undefined || previous !== variant.stock) {
-          if (mysqlInventoryActive()) {
-            await mysqlSetStock(variant.id, variant.stock);
+          if (dbInventoryActive()) {
+            await dbSetStock(variant.id, variant.stock);
           }
           state.inventoryMovements.unshift({
             id: createId("mov"),
@@ -2492,7 +2658,12 @@ export async function markOrderPaid(orderNumber: string, stripeSessionId?: strin
     return { order, newlyPaid };
   });
   if (result.newlyPaid) {
-    await sendOrderConfirmation(result.order).catch((error) => console.error("[email]", error));
+    const grant =
+      (await peekOrderAccessGrant(result.order.orderNumber)) ??
+      (await issueOrderAccessGrant(result.order.orderNumber));
+    await sendOrderConfirmation(result.order, {
+      grantId: grant?.id,
+    }).catch((error) => console.error("[email]", error));
     await applyTaxCommit(result.order.orderNumber).catch((error) =>
       console.error("[tax:commit]", error),
     );
@@ -3029,8 +3200,8 @@ export async function updateReturnRequest(
     if (action === "approve") {
       // Approve + restock stub in one step for ops speed.
       restockReturnItems(state, request, now);
-      if (mysqlInventoryActive()) {
-        await mysqlIncrementStock(
+      if (dbInventoryActive()) {
+        await dbIncrementStock(
           request.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
         );
       }
@@ -3047,8 +3218,8 @@ export async function updateReturnRequest(
         throw new PlatformError("This return was already restocked.", 409);
       }
       restockReturnItems(state, request, now);
-      if (mysqlInventoryActive()) {
-        await mysqlIncrementStock(
+      if (dbInventoryActive()) {
+        await dbIncrementStock(
           request.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
         );
       }

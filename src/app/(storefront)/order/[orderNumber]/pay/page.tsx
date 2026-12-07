@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { OrderEmailLookup } from "@/components/order-email-lookup";
+import { redirect } from "next/navigation";
+import { OrderGuestAccess } from "@/components/order-guest-access";
 import { StripePayPage } from "@/components/stripe-pay-page";
 import { Button } from "@/components/ui/button";
 import { resolveSiteName } from "@/lib/brand";
-import { authorizeOrderAccess, orderAccessPath, publicOrderView } from "@/lib/order-access";
+import { authorizeOrderAccess, publicOrderView } from "@/lib/order-access";
 import { getSettings } from "@/lib/platform";
+import { cleanOrderPath, writeOrderAccessCookie } from "@/lib/order-session";
 import { brandedPageMeta } from "@/lib/seo";
 import { stripeConfigured } from "@/lib/stripe";
 
@@ -23,21 +24,30 @@ export default async function OrderPayPage({
   searchParams,
 }: {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ t?: string; email?: string }>;
+  searchParams: Promise<{ t?: string; g?: string; email?: string }>;
 }) {
   const { orderNumber } = await params;
   const query = await searchParams;
   const settings = await getSettings();
   const siteName = resolveSiteName(settings);
-  const access = await authorizeOrderAccess(orderNumber, {
-    token: query.t,
-    email: query.email,
-  });
+
+  if (query.t || query.g) {
+    const exchanged = await authorizeOrderAccess(orderNumber, {
+      token: query.t,
+      grant: query.g,
+    });
+    if (exchanged.ok && exchanged.order.accessToken) {
+      await writeOrderAccessCookie(orderNumber, exchanged.order.accessToken);
+      redirect(cleanOrderPath(orderNumber, "/pay"));
+    }
+  }
+
+  const access = await authorizeOrderAccess(orderNumber, {});
   if (!access.ok) {
-    return <OrderEmailLookup orderNumber={orderNumber} siteName={siteName} />;
+    return <OrderGuestAccess orderNumber={orderNumber} siteName={siteName} />;
   }
   const order = publicOrderView(access.order);
-  const viewHref = orderAccessPath(order.orderNumber, access.order.accessToken);
+  const viewHref = cleanOrderPath(order.orderNumber);
 
   if (!stripeConfigured()) {
     return (

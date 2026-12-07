@@ -125,15 +125,28 @@ function orderLinesText(order: Order) {
     .join("\n");
 }
 
-export async function orderConfirmationEmail(order: Order) {
+export async function orderConfirmationEmail(
+  order: Order,
+  opts?: { grantId?: string },
+) {
   const name = await brandName();
   const subject = `${name} order ${order.orderNumber} confirmed`;
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     process.env.SITE_URL?.replace(/\/$/, "") ||
     site.url;
-  const path = order.accessToken
-    ? `/order/${encodeURIComponent(order.orderNumber)}?t=${encodeURIComponent(order.accessToken)}`
+  // SEC-019: prefer short-lived grant ids in URLs over long-lived access tokens.
+  let grantId = opts?.grantId;
+  if (!grantId) {
+    try {
+      const { peekOrderAccessGrant } = await import("@/lib/platform");
+      grantId = (await peekOrderAccessGrant(order.orderNumber))?.id;
+    } catch {
+      grantId = undefined;
+    }
+  }
+  const path = grantId
+    ? `/order/${encodeURIComponent(order.orderNumber)}?g=${encodeURIComponent(grantId)}`
     : `/order/${encodeURIComponent(order.orderNumber)}`;
   const viewUrl = `${origin}${path}`;
   const text = [
@@ -217,8 +230,8 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-export async function sendOrderConfirmation(order: Order) {
-  const content = await orderConfirmationEmail(order);
+export async function sendOrderConfirmation(order: Order, opts?: { grantId?: string }) {
+  const content = await orderConfirmationEmail(order, opts);
   return sendRaw({ to: order.customer.email, ...content });
 }
 

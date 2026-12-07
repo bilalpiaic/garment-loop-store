@@ -1,5 +1,11 @@
 import type { Order } from "@/lib/order-model";
-import { getCustomerSession, getOrder, requireAdmin } from "@/lib/platform";
+import {
+  consumeOrderAccessGrant,
+  getCustomerSession,
+  getOrder,
+  requireAdmin,
+} from "@/lib/platform";
+import { readOrderAccessCookie } from "@/lib/order-session";
 import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
 
 export { emailsMatch, tokensMatch };
@@ -11,11 +17,21 @@ export function publicOrderView(order: Order): Omit<Order, "accessToken"> {
   return rest;
 }
 
-export type OrderAccessSource = "token" | "email" | "customer" | "admin";
+export type OrderAccessSource = "token" | "grant" | "cookie" | "customer" | "admin";
 
+/**
+ * Authorize viewing a private order (SEC-011 / SEC-019).
+ * Guest paths: opaque access token, short-lived grant, or HttpOnly cookie.
+ * Email+orderNumber enumeration is intentionally not accepted.
+ */
 export async function authorizeOrderAccess(
   orderNumber: string,
-  opts: { token?: string | null; email?: string | null } = {},
+  opts: {
+    token?: string | null;
+    grant?: string | null;
+    /** @deprecated Ignored — email-only guest lookup removed (SEC-011). */
+    email?: string | null;
+  } = {},
 ): Promise<{ ok: true; order: Order; source: OrderAccessSource } | { ok: false }> {
   const order = await getOrder(orderNumber);
   if (!order) return { ok: false };
@@ -24,8 +40,16 @@ export async function authorizeOrderAccess(
     return { ok: true, order, source: "token" };
   }
 
-  if (emailsMatch(order.customer.email, opts.email ?? undefined)) {
-    return { ok: true, order, source: "email" };
+  if (opts.grant?.trim()) {
+    const consumed = await consumeOrderAccessGrant(orderNumber, opts.grant.trim());
+    if (consumed.ok && tokensMatch(order.accessToken, consumed.accessToken)) {
+      return { ok: true, order, source: "grant" };
+    }
+  }
+
+  const cookieToken = await readOrderAccessCookie(orderNumber);
+  if (tokensMatch(order.accessToken, cookieToken ?? undefined)) {
+    return { ok: true, order, source: "cookie" };
   }
 
   const session = await getCustomerSession();
