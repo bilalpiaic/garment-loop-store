@@ -441,6 +441,26 @@
     background: color-mix(in oklab, var(--atmosphere-mid) 88%, transparent);
     border-bottom-color: color-mix(in oklab, var(--champagne) 22%, transparent);
   }
+  /* Hero copy legibility without full-bleed scrim (mobile) */
+  .hero-copy {
+    color: var(--cream);
+  }
+  .hero-copy-muted {
+    color: color-mix(in oklab, var(--cream) 92%, white);
+  }
+  @media (max-width: 767.98px) {
+    /* Tight halo only — avoids a soft dark “scrim” under the copy */
+    .hero-copy {
+      text-shadow:
+        0 1px 0 color-mix(in oklab, var(--ink) 70%, transparent),
+        0 0 10px color-mix(in oklab, var(--ink) 45%, transparent);
+    }
+    .hero-copy-muted {
+      text-shadow:
+        0 1px 0 color-mix(in oklab, var(--ink) 65%, transparent),
+        0 0 8px color-mix(in oklab, var(--ink) 40%, transparent);
+    }
+  }
   .atelier-panel {
     background:
       linear-gradient(
@@ -691,5 +711,80 @@
   .hero-parallax-media {
     /* Parallax scale(1.06) bleeds past the hero edges — clip at the section. */
     transform-origin: center top;
+  }
+
+  /*
+    Mobile (~390px) theme readability — stronger ink/cream contrast for
+    text, chrome, footer, and overlays without changing desktop brand wash.
+  */
+  @media (max-width: 767.98px) {
+    :root {
+      --foreground: #141816;
+      --muted-foreground: #3a453c;
+      --border: #c9bba8;
+      --input: #c9bba8;
+      --secondary: #e6dccb;
+      --muted: #e6dccb;
+      --card: #f8f2ea;
+      --popover: #f8f2ea;
+    }
+    .dark {
+      --foreground: #f5eee3;
+      --muted-foreground: #c9d2c5;
+      --border: #3d5246;
+      --input: #3d5246;
+      --card: #18221c;
+      --popover: #1c2822;
+      --secondary: #1e2c24;
+      --muted: #1e2c24;
+      --sage-ink: #c9d2c5;
+    }
+    .glass-header {
+      background: color-mix(in oklab, var(--cream) 98%, transparent);
+      border-bottom-color: color-mix(in oklab, var(--champagne) 48%, transparent);
+    }
+    .dark .glass-header {
+      background: color-mix(in oklab, var(--atmosphere-mid) 97%, transparent);
+      border-bottom-color: color-mix(in oklab, var(--champagne) 32%, transparent);
+    }
+    .ink-band {
+      background:
+        linear-gradient(
+          180deg,
+          color-mix(in oklab, var(--olive-deep) 22%, var(--ivory)),
+          color-mix(in oklab, var(--ink) 14%, color-mix(in oklab, var(--secondary) 68%, var(--ivory)))
+        );
+      color: var(--charcoal);
+      border-color: color-mix(in oklab, var(--champagne) 48%, transparent);
+    }
+    .ink-band a {
+      color: var(--ink);
+      text-decoration-thickness: 1px;
+    }
+    .dark .ink-band {
+      background:
+        linear-gradient(
+          180deg,
+          color-mix(in oklab, var(--olive-deep) 78%, var(--ink)),
+          color-mix(in oklab, var(--ink) 92%, #070c0a)
+        );
+      color: color-mix(in oklab, var(--cream) 96%, white);
+      border-color: color-mix(in oklab, var(--champagne) 38%, transparent);
+    }
+    .dark .ink-band a {
+      color: color-mix(in oklab, var(--cream) 96%, white);
+    }
+    .section-kicker {
+      color: var(--sage-ink);
+      opacity: 1;
+    }
+    [data-slot="sheet-overlay"],
+    [data-slot="dialog-overlay"] {
+      background: color-mix(in oklab, var(--ink) 58%, transparent);
+    }
+    .dark [data-slot="sheet-overlay"],
+    .dark [data-slot="dialog-overlay"] {
+      background: color-mix(in oklab, black 72%, transparent);
+    }
   }
 }

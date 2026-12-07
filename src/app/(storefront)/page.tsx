@@ -78,15 +78,19 @@ export default async function HomePage() {
             sizes="100vw"
           />
         </HeroParallax>
-        <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ink)]/90 via-[color:var(--ink)]/25 to-[color:var(--olive-deep)]/35" />
+        {/* Brand ink/olive scrim — desktop only; mobile shows the photo clean */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[color:var(--ink)]/90 via-[color:var(--ink)]/25 to-[color:var(--olive-deep)]/35 md:block"
+        />
         <div className="page-shell relative flex min-h-[min(100svh,52rem)] flex-col justify-end pb-20 pt-24 md:min-h-[min(88vh,46rem)] md:pb-20 lg:min-h-[min(92vh,52rem)] lg:pb-24">
-          <p className="animate-fade-up font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-none tracking-[0.04em] text-cream">
+          <p className="hero-copy animate-fade-up font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-none tracking-[0.04em] text-cream">
             {brandName}
           </p>
-          <h1 className="animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-[clamp(1.05rem,3.6vw,1.875rem)] font-medium leading-snug text-cream/95 sm:mt-4">
+          <h1 className="hero-copy animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-[clamp(1.05rem,3.6vw,1.875rem)] font-medium leading-snug text-cream sm:mt-4 md:text-cream/95">
             Winter wardrobe, ready to shop.
           </h1>
-          <p className="animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm leading-relaxed text-cream/75 md:max-w-md md:text-[15px]">
+          <p className="hero-copy-muted animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm leading-relaxed text-cream md:max-w-md md:text-[15px] md:text-cream/80">
             Jackets, knits & layers — guest checkout and COD across Pakistan.
           </p>
           <div className="animate-fade-up animation-delay-300 mt-7 flex w-full flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap">
@@ -98,7 +102,7 @@ export default async function HomePage() {
             </Button>
             <Button
               variant="outline"
-              className="btn-lux h-12 w-full rounded-none border-cream/50 bg-transparent px-6 text-sm text-cream hover:bg-cream/10 hover:text-cream sm:h-12 sm:w-auto sm:rounded-sm"
+              className="btn-lux h-12 w-full rounded-none border-cream bg-cream px-6 text-sm text-ink shadow-none hover:bg-[color:var(--champagne-soft)] hover:text-ink dark:border-cream dark:bg-cream dark:text-ink dark:hover:bg-[color:var(--champagne-soft)] dark:hover:text-ink sm:h-12 sm:w-auto sm:rounded-sm md:border-cream/50 md:bg-transparent md:text-cream md:hover:bg-cream/10 md:hover:text-cream md:dark:border-cream/50 md:dark:bg-transparent md:dark:text-cream md:dark:hover:bg-cream/10 md:dark:hover:text-cream"
               render={<Link href="/collection/winter-collection" />}
             >
               Winter edit
@@ -109,8 +113,8 @@ export default async function HomePage() {
 
       {/* Utility strip */}
       <div className="border-b border-border/50 bg-card">
-        <div className="page-shell rail-scroll flex gap-5 overflow-x-auto py-3 text-[11px] uppercase tracking-[0.12em] text-foreground/70 sm:justify-center sm:gap-8 sm:overflow-visible sm:text-[11px] sm:tracking-[0.14em]">
-          <span className="shrink-0 text-foreground">Free delivery over PKR {site.freeShippingThresholdPkr.toLocaleString("en-PK")}</span>
+        <div className="page-shell rail-scroll flex gap-5 overflow-x-auto py-3 text-[11px] uppercase tracking-[0.12em] text-foreground/85 sm:justify-center sm:gap-8 sm:overflow-visible sm:text-[11px] sm:tracking-[0.14em] sm:text-foreground/70">
+          <span className="shrink-0 font-medium text-foreground">Free delivery over PKR {site.freeShippingThresholdPkr.toLocaleString("en-PK")}</span>
           <span className="shrink-0">COD in Pakistan</span>
           <span className="shrink-0">Easy returns</span>
         </div>

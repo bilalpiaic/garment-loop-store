@@ -57,21 +57,25 @@ export function ConsentBanner() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 p-3.5 shadow-lg backdrop-blur safe-pb-bar sm:p-4">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background p-3.5 shadow-lg backdrop-blur safe-pb-bar sm:bg-background/95 sm:p-4">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[13px] leading-relaxed text-foreground/80 sm:text-sm">
+        <p className="text-[13px] leading-relaxed text-foreground sm:text-sm sm:text-foreground/85">
           We use essential cookies for cart and login.
           {hasPixels
             ? " Analytics (Google Analytics and marketing pixels) load only if you accept."
             : " Analytics tags stay off until measurement IDs are configured."}{" "}
           See our{" "}
-          <Link href="/policies/privacy" className="underline underline-offset-4">
+          <Link href="/policies/privacy" className="font-medium underline underline-offset-4">
             privacy policy
           </Link>
           .
         </p>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <Button variant="outline" className="h-10 flex-1 px-4 sm:flex-none sm:px-5" onClick={decline}>
+          <Button
+            variant="outline"
+            className="h-10 flex-1 border-foreground/35 px-4 text-foreground sm:flex-none sm:border-border sm:px-5"
+            onClick={decline}
+          >
             Essential only
           </Button>
           <Button className="h-10 flex-1 px-4 sm:flex-none sm:px-5" onClick={accept}>

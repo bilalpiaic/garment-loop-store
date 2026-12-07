@@ -26,7 +26,7 @@ export function SiteFooter({
           <p className="font-serif text-[1.75rem] leading-none tracking-tight sm:text-2xl">
             {siteName}
           </p>
-          <p className="max-w-md text-base leading-relaxed opacity-80 sm:text-[15px]">
+          <p className="max-w-md text-base leading-relaxed opacity-90 sm:text-[15px] sm:opacity-80">
             {config.footerBlurb}
           </p>
         </div>
@@ -65,10 +65,10 @@ export function SiteFooter({
         ))}
         <div className="min-w-0">
           <p className="section-kicker mb-3.5">Contact</p>
-          <ul className="space-y-1 text-base opacity-90 sm:space-y-2 sm:text-[15px]">
+          <ul className="space-y-1 text-base opacity-95 sm:space-y-2 sm:text-[15px] sm:opacity-90">
             {isWhatsAppConfigured(whatsapp) ? (
               <li className="flex min-h-10 flex-wrap items-center gap-x-1.5 py-1 sm:min-h-0 sm:py-0.5">
-                <span className="opacity-70">WhatsApp</span>
+                <span className="opacity-80 sm:opacity-70">WhatsApp</span>
                 <a href={`https://wa.me/${normalizeWhatsAppDigits(whatsapp)}`}>
                   {phone || whatsapp}
                 </a>
@@ -96,7 +96,7 @@ export function SiteFooter({
         </div>
       </div>
       <div className="border-t border-champagne/35">
-        <p className="page-shell py-4 text-sm leading-relaxed opacity-75">
+        <p className="page-shell py-4 text-sm leading-relaxed opacity-85 sm:opacity-75">
           © {new Date().getFullYear()} {siteName}
           {config.footerBottomNote ? `. ${config.footerBottomNote}` : ""}
         </p>
