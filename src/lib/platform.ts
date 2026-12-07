@@ -25,6 +25,8 @@ import {
   type AdminUser,
   type CustomerAddress,
   type Discount,
+  type StorefrontChrome,
+  type StorefrontLink,
   type StoreSettings,
 } from "@/lib/identity";
 import { withLock } from "@/lib/lock";
@@ -376,12 +378,34 @@ export const getAdminCatalog = cache(async (): Promise<CatalogData> => {
   return readPlatform((state) => mergeStockIntoCatalog(state));
 });
 
+function isRetiredAboutHref(href: string | undefined): boolean {
+  if (!href) return false;
+  const path = href.trim().replace(/\/+$/, "") || "/";
+  return path === "/about" || path.toLowerCase() === "/about";
+}
+
+function withoutAboutLinks(links: StorefrontLink[] | undefined): StorefrontLink[] | undefined {
+  if (!links) return links;
+  return links.filter((link) => !isRetiredAboutHref(link.href));
+}
+
+function withoutAboutChrome(chrome: StorefrontChrome): StorefrontChrome {
+  return {
+    ...chrome,
+    navbarLinks: withoutAboutLinks(chrome.navbarLinks) ?? chrome.navbarLinks,
+    footerColumns: chrome.footerColumns.map((column) => ({
+      ...column,
+      links: withoutAboutLinks(column.links) ?? column.links,
+    })),
+  };
+}
+
 function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
   const settings = { ...DEFAULT_SETTINGS, ...raw };
   const rawChrome = raw?.chrome;
   // Keep Settings and Navbar/Footer chrome in lockstep for brand/contact fields.
   // Prefer explicit Settings values when present so Settings form edits show on the storefront.
-  const chrome = {
+  const chrome = withoutAboutChrome({
     ...DEFAULT_CHROME,
     ...(rawChrome ?? {}),
     siteName: settings.storeName || rawChrome?.siteName || DEFAULT_CHROME.siteName,
@@ -397,7 +421,7 @@ function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
     navbarLinks: rawChrome?.navbarLinks ?? DEFAULT_CHROME.navbarLinks,
     navbarCategorySlugs: rawChrome?.navbarCategorySlugs ?? DEFAULT_CHROME.navbarCategorySlugs,
     footerColumns: rawChrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
-  };
+  });
   return { ...settings, chrome };
 }
 
@@ -411,7 +435,7 @@ export async function updateSettings(patch: Partial<StoreSettings>, actorId?: st
     if (patch.whatsapp !== undefined) {
       next.whatsapp = normalizeWhatsAppDigits(patch.whatsapp);
     }
-    const baseChrome = {
+    const baseChrome = withoutAboutChrome({
       ...DEFAULT_CHROME,
       ...(state.settings.chrome ?? {}),
       ...(patch.chrome ?? {}),
@@ -423,7 +447,7 @@ export async function updateSettings(patch: Partial<StoreSettings>, actorId?: st
         DEFAULT_CHROME.navbarCategorySlugs,
       footerColumns:
         patch.chrome?.footerColumns ?? state.settings.chrome?.footerColumns ?? DEFAULT_CHROME.footerColumns,
-    };
+    });
 
     if (patch.chrome) {
       if (patch.chrome.siteName) next.storeName = patch.chrome.siteName;
