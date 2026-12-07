@@ -135,7 +135,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               New arrival
             </p>
           ) : null}
-          <h1 className="mt-1 font-serif text-[1.65rem] leading-tight tracking-tight text-ink sm:text-3xl lg:text-4xl">
+          <h1 className="mt-1 font-serif text-[1.65rem] leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl">
             {product.title}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2">{product.subtitle}</p>

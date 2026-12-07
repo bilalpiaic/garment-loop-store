@@ -180,7 +180,7 @@ export function ShopFilters({
 
   return (
     <div className="lg:contents">
-      <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-4 backdrop-blur-md sm:top-[4.25rem] sm:-mx-5 sm:px-5 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+      <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-border/60 bg-background/96 px-4 backdrop-blur-md sm:top-[4.25rem] sm:-mx-5 sm:px-5 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-border/40 py-2.5 sm:gap-x-3 lg:border-b lg:border-border/55 lg:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             {typeof resultCount === "number" ? (
@@ -207,7 +207,7 @@ export function ShopFilters({
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="flex w-[min(100%,22rem)] flex-col border-r border-champagne/30 bg-[color:var(--cream)] p-0 sm:max-w-sm"
+                className="flex w-[min(100%,22rem)] flex-col border-r border-champagne/30 bg-background p-0 sm:max-w-sm"
               >
                 <SheetHeader className="border-b border-border/50 px-5 py-4 text-left">
                   <SheetTitle className="font-serif text-xl font-normal tracking-tight">

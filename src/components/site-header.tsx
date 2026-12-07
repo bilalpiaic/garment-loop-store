@@ -18,6 +18,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { SearchDialog } from "@/components/search-dialog";
 import { CartDrawer } from "@/components/cart-drawer";
 import { StickyBagBar } from "@/components/sticky-bag-bar";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { DEFAULT_CHROME, type StorefrontChrome } from "@/lib/identity";
 
@@ -89,7 +90,7 @@ export function SiteHeader({
               {mobileOpen ? (
                 <SheetContent
                   side="left"
-                  className="flex w-[min(100%,20rem)] flex-col border-r border-champagne/30 bg-[color:var(--cream)] p-0 sm:max-w-sm"
+                  className="flex w-[min(100%,20rem)] flex-col border-r border-champagne/30 bg-background p-0 sm:max-w-sm"
                 >
                   <SheetHeader className="border-b border-border/50 bg-[color:var(--olive-deep)] px-5 py-5 text-left">
                     <SheetTitle className="font-serif text-2xl font-normal tracking-[0.04em] text-cream">
@@ -108,7 +109,7 @@ export function SiteHeader({
                           key={`${item.href}-${item.label}`}
                           href={item.href}
                           onClick={() => setMobileOpen(false)}
-                          className="nav-link block px-2 py-3 text-[15px] text-ink"
+                          className="nav-link block px-2 py-3 text-[15px] text-foreground"
                         >
                           {item.label}
                         </Link>
@@ -121,7 +122,7 @@ export function SiteHeader({
                           key={category.slug}
                           href={`/category/${category.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="block px-2 py-2.5 text-[15px] text-ink hover:text-olive"
+                          className="block px-2 py-2.5 text-[15px] text-foreground hover:text-olive"
                         >
                           {category.name}
                         </Link>
@@ -136,7 +137,7 @@ export function SiteHeader({
                               key={collection.slug}
                               href={`/collection/${collection.slug}`}
                               onClick={() => setMobileOpen(false)}
-                              className="block px-2 py-2.5 text-[15px] text-ink hover:text-olive"
+                              className="block px-2 py-2.5 text-[15px] text-foreground hover:text-olive"
                             >
                               {collection.name}
                             </Link>
@@ -145,7 +146,7 @@ export function SiteHeader({
                       </>
                     ) : null}
                   </nav>
-                  <div className="mt-auto border-t border-border/55 bg-[color:var(--ivory)] px-4 py-4 safe-pb-bar">
+                  <div className="mt-auto border-t border-border/55 bg-card px-4 py-4 safe-pb-bar">
                     <div className="mb-3.5 flex overflow-hidden border border-border/70 text-xs font-medium">
                       {(["PKR", "USD"] as const).map((code) => (
                         <button
@@ -163,6 +164,7 @@ export function SiteHeader({
                         </button>
                       ))}
                     </div>
+                    <ThemeToggle className="mb-2" />
                     <Link
                       href={customerEmail ? "/account" : "/account/login"}
                       onClick={() => setMobileOpen(false)}
@@ -176,7 +178,7 @@ export function SiteHeader({
             </Sheet>
             <Link
               href="/"
-              className="max-w-[9.5rem] truncate font-serif text-[1.25rem] tracking-tight text-ink transition-colors hover:text-olive sm:max-w-[14rem] sm:text-[1.55rem] lg:max-w-none lg:text-[1.7rem]"
+              className="max-w-[9.5rem] truncate font-serif text-[1.25rem] tracking-tight text-foreground transition-colors hover:text-olive sm:max-w-[14rem] sm:text-[1.55rem] lg:max-w-none lg:text-[1.7rem]"
             >
               {siteName}
             </Link>
@@ -186,13 +188,13 @@ export function SiteHeader({
               <Link
                 key={`${item.href}-${item.label}`}
                 href={item.href}
-                className="nav-link text-foreground/85 hover:text-ink"
+                className="nav-link text-foreground/85 hover:text-foreground"
               >
                 {item.label}
               </Link>
             ))}
             <div className="group relative">
-              <button type="button" className="nav-link text-foreground/85 hover:text-ink">
+              <button type="button" className="nav-link text-foreground/85 hover:text-foreground">
                 Categories
               </button>
               <div className="invisible absolute left-0 top-full z-50 min-w-48 border border-champagne/25 bg-popover p-2 opacity-0 shadow-[0_18px_40px_-24px_rgba(14,22,18,0.45)] transition duration-300 group-hover:visible group-hover:opacity-100">
@@ -235,6 +237,7 @@ export function SiteHeader({
                 </button>
               ))}
             </div>
+            <ThemeToggle compact />
             <button
               type="button"
               aria-label="Search"
@@ -271,7 +274,7 @@ export function SiteHeader({
             >
               <ShoppingBag className="size-5" />
               {hydrated && count > 0 ? (
-                <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-champagne text-[10px] font-semibold text-ink sm:top-1 sm:right-1">
+                <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-champagne text-[10px] font-semibold text-[color:var(--ink)] sm:top-1 sm:right-1">
                   {count}
                 </span>
               ) : null}
