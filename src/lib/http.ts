@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
-import { PlatformError, requireAdmin } from "@/lib/platform";
+import { DatabaseUnavailableError, PlatformError, requireAdmin } from "@/lib/platform";
 import type { Permission } from "@/lib/roles";
 
 export function errorResponse(error: unknown) {
   if (error instanceof PlatformError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof DatabaseUnavailableError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
   console.error(error);

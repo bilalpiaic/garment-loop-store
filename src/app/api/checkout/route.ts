@@ -4,6 +4,7 @@ import { checkoutSchema } from "@/lib/checkout-schema";
 import { createOrder } from "@/lib/orders";
 import { orderAccessPath } from "@/lib/order-model";
 import { attachStripePaymentIntent, getCustomerSession } from "@/lib/platform";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 import {
   createStripeCheckoutSession,
   getOrCreateStripePaymentIntent,
@@ -13,6 +14,18 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const limited = rateLimit({
+    key: clientKeyFromRequest(request, "checkout"),
+    limit: 30,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
