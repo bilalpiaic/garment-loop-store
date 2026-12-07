@@ -27,6 +27,7 @@ export default async function AdminProductsPage({
       price: Math.min(...product.variants.map((variant) => variant.salePricePkr ?? variant.pricePkr)),
       stock: product.variants.reduce((sum, variant) => sum + variant.stock, 0),
     }));
+  const isOwner = access.session.user.role === "owner";
 
   return (
     <div className="space-y-6">
@@ -55,7 +56,7 @@ export default async function AdminProductsPage({
           </Link>
         ))}
       </div>
-      <ProductBulkTable products={products} />
+      <ProductBulkTable products={products} isOwner={isOwner} />
     </div>
   );
 }

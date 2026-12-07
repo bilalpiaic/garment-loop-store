@@ -5,6 +5,7 @@ export type AuditAction =
   | "product.create"
   | "product.update"
   | "product.archive"
+  | "product.delete"
   | "product.bulk_status"
   | "product.csv_import"
   | "inventory.adjust"

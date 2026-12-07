@@ -42,7 +42,12 @@ import type {
 import { normalizeWhatsAppDigits } from "@/lib/whatsapp";
 import { readDemoState, writeDemoState } from "@/lib/platform-memory";
 import { getDialect } from "@/db/client";
-import { loadNeonState, neonAvailable, saveNeonState } from "@/lib/platform-neon";
+import {
+  deleteInventoryVariants,
+  loadNeonState,
+  neonAvailable,
+  saveNeonState,
+} from "@/lib/platform-neon";
 import {
   mergeStockIntoCatalog,
   publicCatalog,
@@ -960,6 +965,55 @@ export async function deleteProduct(id: string, actorId?: string) {
     });
     return product;
   });
+}
+
+/** Owner-only permanent removal from catalog + inventory (not soft archive). */
+export async function hardDeleteProduct(input: {
+  id: string;
+  actorRole: Role;
+  actorId?: string;
+}) {
+  if (input.actorRole !== "owner") {
+    throw new PlatformError("Only the owner can permanently delete products.", 403);
+  }
+  const result = await mutate((state) => {
+    const index = state.catalog.products.findIndex((item) => item.id === input.id);
+    if (index < 0) throw new PlatformError("Product not found.", 404);
+    const product = state.catalog.products[index]!;
+    const variantIds = product.variants.map((variant) => variant.id);
+    state.catalog.products.splice(index, 1);
+    for (const variantId of variantIds) {
+      delete state.stock[variantId];
+    }
+    if (state.reviews?.length) {
+      state.reviews = state.reviews.filter((review) => review.productId !== product.id);
+    }
+    if (state.questions?.length) {
+      state.questions = state.questions.filter((question) => question.productId !== product.id);
+    }
+    if (state.wishlists) {
+      for (const customerId of Object.keys(state.wishlists)) {
+        const entries = state.wishlists[customerId] ?? [];
+        state.wishlists[customerId] = entries.filter((entry) => entry.productId !== product.id);
+      }
+    }
+    writeAudit(state, auditActor(state, input.actorId), {
+      action: "product.delete",
+      entity: "product",
+      entityId: product.id,
+      summary: `Permanently deleted product ${product.title}`,
+      meta: { slug: product.slug, variantIds },
+    });
+    return { id: product.id, title: product.title, variantIds };
+  });
+  if (neonAvailable() && result.variantIds.length > 0) {
+    try {
+      await deleteInventoryVariants(result.variantIds);
+    } catch (error) {
+      console.error("[platform] Failed to prune inventory rows after hard delete.", error);
+    }
+  }
+  return result;
 }
 
 export async function bulkSetProductStatus(ids: string[], status: Product["status"], actorId?: string) {

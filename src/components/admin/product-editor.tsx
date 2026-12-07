@@ -26,10 +26,12 @@ export function ProductEditor({
   product,
   categories,
   collections,
+  isOwner = false,
 }: {
   product?: Product;
   categories: Category[];
   collections: Collection[];
+  isOwner?: boolean;
 }) {
   const router = useRouter();
   const [productId] = useState(() => product?.id ?? `prd-${crypto.randomUUID().slice(0, 8)}`);
@@ -351,31 +353,68 @@ export function ProductEditor({
           {pending ? "Saving…" : "Save product"}
         </Button>
         {product ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11"
-            disabled={pending}
-            onClick={async () => {
-              if (!window.confirm("Archive this product? It will be hidden from the storefront.")) return;
-              setPending(true);
-              try {
-                const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
-                const data = (await response.json()) as { error?: string };
-                if (!response.ok) {
-                  toast.error(data.error ?? "Could not archive.");
-                  return;
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              disabled={pending}
+              onClick={async () => {
+                if (!window.confirm("Archive this product? It will be hidden from the storefront.")) return;
+                setPending(true);
+                try {
+                  const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
+                  const data = (await response.json()) as { error?: string };
+                  if (!response.ok) {
+                    toast.error(data.error ?? "Could not archive.");
+                    return;
+                  }
+                  toast.success("Product archived.");
+                  router.push("/admin/products");
+                  router.refresh();
+                } finally {
+                  setPending(false);
                 }
-                toast.success("Product archived.");
-                router.push("/admin/products");
-                router.refresh();
-              } finally {
-                setPending(false);
-              }
-            }}
-          >
-            Archive product
-          </Button>
+              }}
+            >
+              Archive product
+            </Button>
+            {isOwner ? (
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-11"
+                disabled={pending}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      `Permanently delete “${product.title}”? This cannot be undone and removes it from MySQL.`,
+                    )
+                  ) {
+                    return;
+                  }
+                  setPending(true);
+                  try {
+                    const response = await fetch(`/api/admin/products/${product.id}?hard=1`, {
+                      method: "DELETE",
+                    });
+                    const data = (await response.json()) as { error?: string };
+                    if (!response.ok) {
+                      toast.error(data.error ?? "Could not delete.");
+                      return;
+                    }
+                    toast.success("Product deleted permanently.");
+                    router.push("/admin/products");
+                    router.refresh();
+                  } finally {
+                    setPending(false);
+                  }
+                }}
+              >
+                Delete permanently
+              </Button>
+            ) : null}
+          </>
         ) : null}
       </div>
     </div>
