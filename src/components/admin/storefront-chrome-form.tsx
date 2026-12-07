@@ -261,13 +261,19 @@ export function StorefrontChromeForm({
               className="h-10"
             />
           </Field>
-          <Field label="WhatsApp digits">
+          <Field label="WhatsApp (country code + digits)">
             <Input
               value={draft.footerWhatsapp}
               onChange={(event) => setDraft({ ...draft, footerWhatsapp: event.target.value })}
               className="h-10"
               placeholder="923001234567"
+              inputMode="numeric"
+              autoComplete="tel"
             />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Footer link + order notify target. Synced with Settings → WhatsApp. Empty hides
+              storefront WhatsApp CTAs.
+            </p>
           </Field>
           <Field label="Bottom copyright note">
             <Input

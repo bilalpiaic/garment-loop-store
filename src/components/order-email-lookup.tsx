@@ -11,9 +11,13 @@ import type { Order } from "@/lib/order-model";
 export function OrderEmailLookup({
   orderNumber,
   recordPurchase = false,
+  whatsappNumber = "",
+  autoOpenWhatsApp = false,
 }: {
   orderNumber: string;
   recordPurchase?: boolean;
+  whatsappNumber?: string;
+  autoOpenWhatsApp?: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
@@ -45,7 +49,14 @@ export function OrderEmailLookup({
   }
 
   if (order) {
-    return <OrderReceipt order={order} recordPurchase={recordPurchase} />;
+    return (
+      <OrderReceipt
+        order={order}
+        recordPurchase={recordPurchase}
+        whatsappNumber={whatsappNumber}
+        autoOpenWhatsApp={autoOpenWhatsApp}
+      />
+    );
   }
 
   return (

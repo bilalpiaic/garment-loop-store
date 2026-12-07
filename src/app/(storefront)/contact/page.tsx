@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { site } from "@/lib/site";
+import { getSettings } from "@/lib/platform";
+import { isWhatsAppConfigured, resolveStoreWhatsApp } from "@/lib/whatsapp";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -8,10 +9,14 @@ export const metadata = pageMeta({
   path: "/contact",
 });
 
-export default function ContactPage() {
-  const hasWhatsApp = Boolean(site.whatsapp && site.whatsapp !== "923001234567");
+export default async function ContactPage() {
+  const settings = await getSettings();
+  const whatsapp = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
+  const hasWhatsApp = isWhatsAppConfigured(whatsapp);
+  const phone = settings.supportPhone || settings.chrome?.footerPhone || "";
+  const email = settings.supportEmail || settings.chrome?.footerEmail || "hello@garmentloop.com";
   const wa = hasWhatsApp
-    ? `https://wa.me/${site.whatsapp}?text=${encodeURIComponent("Hi GarmentLoop, I have a question about an order / size.")}`
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent("Hi GarmentLoop, I have a question about an order / size.")}`
     : null;
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
@@ -25,21 +30,21 @@ export default function ContactPage() {
           : "Email us for size advice, order status, and returns. We reply within one business day."}
       </p>
       <div className="mt-8 space-y-3 text-sm">
-        {wa && site.phone ? (
+        {wa && phone ? (
           <p>
             WhatsApp ·{" "}
             <a className="underline underline-offset-4" href={wa}>
-              {site.phone}
+              {phone}
             </a>
           </p>
         ) : null}
         <p>
           Email ·{" "}
-          <a className="underline underline-offset-4" href={`mailto:${site.email}`}>
-            {site.email}
+          <a className="underline underline-offset-4" href={`mailto:${email}`}>
+            {email}
           </a>
         </p>
-        <p>Studio · {site.address}</p>
+        <p>Studio · Lahore, Pakistan</p>
         <p>Hours · Sunday–Thursday, 11:00–19:00 PKT</p>
       </div>
       {wa ? (
@@ -47,7 +52,7 @@ export default function ContactPage() {
           Open WhatsApp
         </Button>
       ) : (
-        <Button className="mt-8 h-11 px-6" render={<a href={`mailto:${site.email}`} />}>
+        <Button className="mt-8 h-11 px-6" render={<a href={`mailto:${email}`} />}>
           Email us
         </Button>
       )}

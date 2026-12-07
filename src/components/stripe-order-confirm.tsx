@@ -12,11 +12,13 @@ export function StripeOrderConfirm({
   sessionId,
   paymentIntentId,
   initialOrder,
+  whatsappNumber = "",
 }: {
   orderNumber: string;
   sessionId?: string;
   paymentIntentId?: string;
   initialOrder?: Order | null;
+  whatsappNumber?: string;
 }) {
   const [order, setOrder] = useState<Order | null>(initialOrder ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +80,14 @@ export function StripeOrderConfirm({
   }, [orderNumber, sessionId, paymentIntentId]);
 
   if (order && order.paymentStatus === "paid") {
-    return <OrderReceipt order={order} recordPurchase />;
+    return (
+      <OrderReceipt
+        order={order}
+        recordPurchase
+        whatsappNumber={whatsappNumber}
+        autoOpenWhatsApp
+      />
+    );
   }
 
   if (processing) {
@@ -92,7 +101,7 @@ export function StripeOrderConfirm({
         </p>
         {order ? (
           <div className="mt-8">
-            <OrderReceipt order={order} />
+            <OrderReceipt order={order} whatsappNumber={whatsappNumber} />
           </div>
         ) : null}
       </div>
@@ -112,10 +121,20 @@ export function StripeOrderConfirm({
         </div>
         {order ? (
           <div className="mt-8">
-            <OrderReceipt order={order} recordPurchase />
+            <OrderReceipt
+              order={order}
+              recordPurchase
+              whatsappNumber={whatsappNumber}
+              autoOpenWhatsApp
+            />
           </div>
         ) : (
-          <ClientOrderLookup orderNumber={orderNumber} recordPurchase />
+          <ClientOrderLookup
+            orderNumber={orderNumber}
+            recordPurchase
+            whatsappNumber={whatsappNumber}
+            autoOpenWhatsApp
+          />
         )}
       </div>
     );

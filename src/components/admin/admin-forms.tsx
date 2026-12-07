@@ -530,8 +530,19 @@ export function SettingsForm({
       <Field label="Phone">
         <Input name="supportPhone" defaultValue={settings.supportPhone} className="h-10" />
       </Field>
-      <Field label="WhatsApp (digits)">
-        <Input name="whatsapp" defaultValue={settings.whatsapp} className="h-10" />
+      <Field label="WhatsApp (country code + digits)">
+        <Input
+          name="whatsapp"
+          defaultValue={settings.whatsapp}
+          className="h-10"
+          placeholder="923001234567"
+          inputMode="numeric"
+          autoComplete="tel"
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Used for order confirmation “Continue on WhatsApp” and owner notify (wa.me). Leave empty
+          to hide the CTA. Synced with Navbar &amp; Footer.
+        </p>
       </Field>
       <Field label="Free shipping threshold (PKR)">
         <Input name="freeShippingThresholdPkr" type="number" defaultValue={settings.freeShippingThresholdPkr} className="h-10" />

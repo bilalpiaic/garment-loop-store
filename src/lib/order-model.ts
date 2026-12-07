@@ -96,13 +96,14 @@ export type Order = {
   taxCommittedAt?: string;
 };
 
-export function whatsappOrderLink(order: Order) {
-  const number = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "923001234567";
-  const text = encodeURIComponent(
-    `Hi GarmentLoop, I placed order ${order.orderNumber} for ${order.customer.fullName}. Please confirm delivery to ${order.customer.city}.`,
-  );
-  return `https://wa.me/${number}?text=${text}`;
-}
+export {
+  buildOrderWhatsAppMessage,
+  isWhatsAppConfigured,
+  normalizeWhatsAppDigits,
+  resolveStoreWhatsApp,
+  whatsappOrderNotifyLink,
+  whatsappOrderNotifyLink as whatsappOrderLink,
+} from "@/lib/whatsapp";
 
 /** Guest confirmation / pay URL with opaque access token. */
 export function orderAccessPath(orderNumber: string, accessToken?: string, suffix = "") {

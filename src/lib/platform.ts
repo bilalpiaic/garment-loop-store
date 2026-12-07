@@ -37,6 +37,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from "@/lib/order-model";
+import { normalizeWhatsAppDigits } from "@/lib/whatsapp";
 import { readDemoState, writeDemoState } from "@/lib/platform-memory";
 import { getDialect } from "@/db/client";
 import { loadNeonState, neonAvailable, saveNeonState } from "@/lib/platform-neon";
@@ -401,6 +402,9 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
 export async function updateSettings(patch: Partial<StoreSettings>, actorId?: string) {
   return mutate((state) => {
     const next = { ...state.settings, ...patch };
+    if (patch.whatsapp !== undefined) {
+      next.whatsapp = normalizeWhatsAppDigits(patch.whatsapp);
+    }
     const baseChrome = {
       ...DEFAULT_CHROME,
       ...(state.settings.chrome ?? {}),
@@ -419,7 +423,9 @@ export async function updateSettings(patch: Partial<StoreSettings>, actorId?: st
       if (patch.chrome.siteName) next.storeName = patch.chrome.siteName;
       if (patch.chrome.footerEmail) next.supportEmail = patch.chrome.footerEmail;
       if (patch.chrome.footerPhone !== undefined) next.supportPhone = patch.chrome.footerPhone;
-      if (patch.chrome.footerWhatsapp !== undefined) next.whatsapp = patch.chrome.footerWhatsapp;
+      if (patch.chrome.footerWhatsapp !== undefined) {
+        next.whatsapp = normalizeWhatsAppDigits(patch.chrome.footerWhatsapp);
+      }
     }
 
     // Settings form brand/contact edits must update chrome so header/footer reflect them.

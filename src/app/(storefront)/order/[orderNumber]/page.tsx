@@ -5,6 +5,8 @@ import { StripeOrderConfirm } from "@/components/stripe-order-confirm";
 import { Button } from "@/components/ui/button";
 import { authorizeOrderAccess, publicOrderView } from "@/lib/order-access";
 import { emailConfigured, emailMode } from "@/lib/email";
+import { getSettings } from "@/lib/platform";
+import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 import { pageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,8 @@ export default async function OrderPage({
 }) {
   const { orderNumber } = await params;
   const query = await searchParams;
+  const settings = await getSettings();
+  const whatsappNumber = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
   const emailNote = emailConfigured()
     ? `A confirmation email was sent via ${emailMode()}.`
     : "Email provider not configured — confirmation was logged (mock). Set RESEND_API_KEY or SMTP_* for real delivery.";
@@ -72,6 +76,7 @@ export default async function OrderPage({
         sessionId={sessionId}
         paymentIntentId={paymentIntentId}
         initialOrder={access.ok ? publicOrderView(access.order) : null}
+        whatsappNumber={whatsappNumber}
       />
     );
   }
@@ -83,9 +88,22 @@ export default async function OrderPage({
 
   if (access.ok) {
     return (
-      <OrderReceipt order={publicOrderView(access.order)} emailNote={emailNote} recordPurchase />
+      <OrderReceipt
+        order={publicOrderView(access.order)}
+        emailNote={emailNote}
+        recordPurchase
+        whatsappNumber={whatsappNumber}
+        autoOpenWhatsApp
+      />
     );
   }
 
-  return <OrderEmailLookup orderNumber={orderNumber} recordPurchase />;
+  return (
+    <OrderEmailLookup
+      orderNumber={orderNumber}
+      recordPurchase
+      whatsappNumber={whatsappNumber}
+      autoOpenWhatsApp
+    />
+  );
 }

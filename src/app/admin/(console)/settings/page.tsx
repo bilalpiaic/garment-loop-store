@@ -71,6 +71,11 @@ export default async function AdminSettingsPage() {
             <span className="text-foreground">ERP sync:</span> Not connected — export orders CSV
             from Analytics if you need a spreadsheet.
           </li>
+          <li>
+            <span className="text-foreground">WhatsApp order notify:</span> Free{" "}
+            <code className="text-xs">wa.me</code> deep link (no paid Business API). Set the number
+            below or under Navbar &amp; Footer; confirmation hides the CTA when empty.
+          </li>
         </ul>
       </section>
       <SettingsForm settings={{ ...settings, warehouses }} />
