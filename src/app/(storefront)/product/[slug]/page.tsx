@@ -114,7 +114,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
-      <nav className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:mb-4 sm:gap-x-2 sm:text-[11px]">
+      <nav className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[11px] uppercase tracking-[0.12em] text-foreground/70 sm:mb-4 sm:gap-x-2 sm:tracking-[0.14em]">
         <Link href="/shop" className="hover:text-olive">
           Shop
         </Link>

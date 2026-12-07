@@ -269,7 +269,7 @@ export function ShopFilters({
 
       {/* Desktop left rail */}
       <aside className="hidden lg:block lg:sticky lg:top-28 lg:self-start">
-        <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="section-kicker mb-3">
           Filters
         </p>
         <div className="space-y-5 border-r border-border/45 pr-5 xl:pr-6">
@@ -286,7 +286,7 @@ export function ShopFilters({
 function FacetGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="section-kicker mb-2">
         {label}
       </p>
       <div className="flex flex-wrap gap-1.5">{children}</div>

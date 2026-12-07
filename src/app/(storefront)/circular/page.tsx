@@ -21,7 +21,7 @@ export default async function CircularHubPage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--sage)_18%,transparent),transparent_55%),linear-gradient(180deg,color-mix(in_oklab,var(--secondary)_80%,transparent),transparent)]"
       />
       <div className="relative mx-auto max-w-5xl px-4 py-16 sm:py-20">
-        <p className="text-xs uppercase tracking-[0.22em] text-sage">Circular wardrobe</p>
+        <p className="section-kicker">Circular wardrobe</p>
         <h1 className="mt-3 font-serif text-4xl text-balance sm:text-5xl">
           {brandName} stay-in-the-loop programs
         </h1>

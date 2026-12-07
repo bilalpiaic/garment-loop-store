@@ -92,7 +92,7 @@ export function ProductForm({ product }: { product: Product }) {
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
+        <legend className="text-[11px] font-medium uppercase tracking-[0.14em] text-sage-ink sm:text-xs sm:tracking-[0.12em]">
           Colour{color ? ` · ${color}` : ""}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function ProductForm({ product }: { product: Product }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.12em]">
+        <legend className="text-[11px] font-medium uppercase tracking-[0.14em] text-sage-ink sm:text-xs sm:tracking-[0.12em]">
           Size{size ? ` · ${size}` : ""}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -189,8 +189,8 @@ export function ProductForm({ product }: { product: Product }) {
       >
         <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] text-muted-foreground">{product.title}</p>
-            <p className="text-sm font-semibold tabular-nums">
+            <p className="truncate text-xs text-ink/75">{product.title}</p>
+            <p className="text-[15px] font-semibold tabular-nums text-ink">
               <Price amountPkr={price} compareAtPkr={compare} />
             </p>
           </div>

@@ -57,9 +57,9 @@ export function ConsentBanner() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 p-3 shadow-lg backdrop-blur safe-pb-bar sm:p-4">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 p-3.5 shadow-lg backdrop-blur safe-pb-bar sm:p-4">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+        <p className="text-[13px] leading-relaxed text-foreground/80 sm:text-sm">
           We use essential cookies for cart and login.
           {hasPixels
             ? " Analytics (Google Analytics and marketing pixels) load only if you accept."

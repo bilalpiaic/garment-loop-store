@@ -45,6 +45,7 @@
   --color-olive: var(--olive);
   --color-rust: var(--rust);
   --color-sage: var(--sage);
+  --color-sage-ink: var(--sage-ink);
   --color-cream: var(--cream);
   --color-charcoal: var(--charcoal);
   --color-ink: var(--ink);
@@ -82,7 +83,9 @@
   --charcoal: #1c1f1c;
   --rust: #a65a3f;
   --copper: #a65a3f;
+  /* Soft moss for washes; use --sage-ink for on-cream labels (WCAG AA). */
   --sage: #7f9178;
+  --sage-ink: #3d4b39;
 
   --background: #f3ebe0;
   --foreground: #1c1f1c;
@@ -334,15 +337,22 @@
     display: none;
   }
   .section-kicker {
-    @apply text-[10px] font-medium uppercase tracking-[0.2em] text-sage sm:text-[11px] sm:tracking-[0.22em];
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-sage-ink sm:text-[11px] sm:font-medium sm:tracking-[0.18em];
   }
   .ink-band {
     background:
       linear-gradient(
         180deg,
-        color-mix(in oklab, var(--olive-deep) 8%, transparent),
-        color-mix(in oklab, var(--ink) 5%, color-mix(in oklab, var(--secondary) 70%, transparent))
+        color-mix(in oklab, var(--olive-deep) 18%, var(--ivory)),
+        color-mix(in oklab, var(--ink) 10%, color-mix(in oklab, var(--secondary) 72%, var(--ivory)))
       );
+    color: var(--charcoal);
+  }
+  .ink-band a {
+    color: var(--ink);
+  }
+  .ink-band a:hover {
+    color: var(--olive);
   }
   .glass-header {
     background: color-mix(in oklab, var(--cream) 94%, transparent);
@@ -469,7 +479,7 @@
     animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .admin-kicker {
-    @apply text-[10px] font-medium uppercase tracking-[0.2em] text-sage sm:text-[11px];
+    @apply text-[11px] font-medium uppercase tracking-[0.18em] text-sage-ink sm:text-[11px] sm:tracking-[0.2em];
   }
   .admin-title {
     @apply mt-1 font-serif text-3xl tracking-tight text-ink;
