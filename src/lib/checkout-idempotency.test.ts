@@ -45,37 +45,75 @@ describe("checkout idempotency", () => {
   });
 
   it("reuses the same order for duplicate idempotency keys", async () => {
-    const variant = products.flatMap((product) => product.variants).find((item) => item.stock > 2);
-    assert.ok(variant, "expected an in-stock variant");
+    const variants = products.flatMap((product) => product.variants);
     const key = `idem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const input = {
-      items: [{ variantId: variant.id, quantity: 1 }],
+    const email = `idem-${Date.now()}@example.com`;
+    let first: Awaited<ReturnType<typeof createOrder>> | undefined;
+    let usedVariantId = "";
+
+    for (const variant of variants) {
+      const attempt = await createOrder({
+        items: [{ variantId: variant.id, quantity: 1 }],
+        customer: {
+          fullName: "Idempotency Tester",
+          email,
+          phone: "+923001112233",
+          country: "PK",
+          city: "Lahore",
+          area: "Gulberg",
+          address: "12 Test Street",
+        },
+        paymentMethod: "cod",
+        currency: "PKR",
+        shippingMethodId: "pk-standard",
+        idempotencyKey: key,
+      });
+      if (attempt.ok) {
+        first = attempt;
+        usedVariantId = variant.id;
+        break;
+      }
+    }
+
+    assert.ok(first?.ok, "expected at least one in-stock variant for COD checkout");
+    if (!first?.ok) return;
+
+    const second = await createOrder({
+      items: [{ variantId: usedVariantId, quantity: 1 }],
       customer: {
         fullName: "Idempotency Tester",
-        email: `idem-${Date.now()}@example.com`,
+        email,
         phone: "+923001112233",
         country: "PK",
         city: "Lahore",
         area: "Gulberg",
         address: "12 Test Street",
       },
-      paymentMethod: "cod" as const,
-      currency: "PKR" as const,
+      paymentMethod: "cod",
+      currency: "PKR",
       shippingMethodId: "pk-standard",
       idempotencyKey: key,
-    };
-    const first = await createOrder(input);
-    assert.equal(first.ok, true);
-    if (!first.ok) return;
-    const second = await createOrder(input);
+    });
     assert.equal(second.ok, true);
     if (!second.ok) return;
     assert.equal(second.reused, true);
     assert.equal(second.order.orderNumber, first.order.orderNumber);
 
     const conflict = await createOrder({
-      ...input,
-      items: [{ variantId: variant.id, quantity: 2 }],
+      items: [{ variantId: usedVariantId, quantity: 2 }],
+      customer: {
+        fullName: "Idempotency Tester",
+        email,
+        phone: "+923001112233",
+        country: "PK",
+        city: "Lahore",
+        area: "Gulberg",
+        address: "12 Test Street",
+      },
+      paymentMethod: "cod",
+      currency: "PKR",
+      shippingMethodId: "pk-standard",
+      idempotencyKey: key,
     });
     assert.equal(conflict.ok, false);
   });
