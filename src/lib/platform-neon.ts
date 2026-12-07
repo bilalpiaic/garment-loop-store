@@ -379,81 +379,92 @@ async function saveMysqlState(state: PlatformState) {
     orderTaxMeta: state.orderTaxMeta ?? {},
   };
   const payload = JSON.stringify(meta);
-  await pool.query(
-    `INSERT INTO platform_state (id, data, updated_at)
-     VALUES ('default', ?, CURRENT_TIMESTAMP)
-     ON DUPLICATE KEY UPDATE data = VALUES(data), updated_at = CURRENT_TIMESTAMP`,
-    [payload],
-  );
-
-  for (const [variantId, stock] of Object.entries(state.stock)) {
-    await pool.query(
-      `INSERT INTO inventory (variant_id, stock) VALUES (?, ?)
-       ON DUPLICATE KEY UPDATE stock = VALUES(stock)`,
-      [variantId, stock],
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.query(
+      `INSERT INTO platform_state (id, data, updated_at)
+       VALUES ('default', ?, CURRENT_TIMESTAMP)
+       ON DUPLICATE KEY UPDATE data = VALUES(data), updated_at = CURRENT_TIMESTAMP`,
+      [payload],
     );
-  }
 
-  for (const order of state.orders) {
-    await pool.query(
-      `INSERT INTO orders (
-        order_number, created_at, updated_at, customer_id, customer, items,
-        subtotal_pkr, shipping_pkr, tax_pkr, discount_pkr, total_pkr,
-        payment_method, payment_status, status, currency,
-        shipping_method_id, shipping_label,
-        tracking_number, courier, notes, discount_code, stripe_session_id,
-        stripe_payment_intent_id, access_token
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE
-        updated_at = VALUES(updated_at),
-        customer_id = VALUES(customer_id),
-        customer = VALUES(customer),
-        items = VALUES(items),
-        subtotal_pkr = VALUES(subtotal_pkr),
-        shipping_pkr = VALUES(shipping_pkr),
-        tax_pkr = VALUES(tax_pkr),
-        discount_pkr = VALUES(discount_pkr),
-        total_pkr = VALUES(total_pkr),
-        payment_method = VALUES(payment_method),
-        payment_status = VALUES(payment_status),
-        status = VALUES(status),
-        currency = VALUES(currency),
-        shipping_method_id = VALUES(shipping_method_id),
-        shipping_label = VALUES(shipping_label),
-        tracking_number = VALUES(tracking_number),
-        courier = VALUES(courier),
-        notes = VALUES(notes),
-        discount_code = VALUES(discount_code),
-        stripe_session_id = VALUES(stripe_session_id),
-        stripe_payment_intent_id = VALUES(stripe_payment_intent_id),
-        access_token = VALUES(access_token)`,
-      [
-        order.orderNumber,
-        new Date(order.createdAt),
-        new Date(order.updatedAt ?? order.createdAt),
-        order.customerId ?? null,
-        JSON.stringify(order.customer),
-        JSON.stringify(order.items),
-        order.subtotalPkr,
-        order.shippingPkr,
-        order.taxPkr ?? 0,
-        order.discountPkr ?? 0,
-        order.totalPkr,
-        order.paymentMethod,
-        order.paymentStatus,
-        order.status,
-        order.currency,
-        order.shippingMethodId ?? null,
-        order.shippingLabel ?? null,
-        order.trackingNumber ?? null,
-        order.courier ?? null,
-        order.notes ?? null,
-        order.discountCode ?? null,
-        order.stripeSessionId ?? null,
-        order.stripePaymentIntentId ?? null,
-        order.accessToken ?? null,
-      ],
-    );
+    // SEC-010: do not absolute-overwrite inventory here — sales/restocks/adjust
+    // use conditional helpers in mysql-inventory.ts. Only insert missing rows.
+    for (const [variantId, stock] of Object.entries(state.stock)) {
+      await connection.query(
+        `INSERT IGNORE INTO inventory (variant_id, stock) VALUES (?, ?)`,
+        [variantId, stock],
+      );
+    }
+
+    for (const order of state.orders) {
+      await connection.query(
+        `INSERT INTO orders (
+          order_number, created_at, updated_at, customer_id, customer, items,
+          subtotal_pkr, shipping_pkr, tax_pkr, discount_pkr, total_pkr,
+          payment_method, payment_status, status, currency,
+          shipping_method_id, shipping_label,
+          tracking_number, courier, notes, discount_code, stripe_session_id,
+          stripe_payment_intent_id, access_token
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+          updated_at = VALUES(updated_at),
+          customer_id = VALUES(customer_id),
+          customer = VALUES(customer),
+          items = VALUES(items),
+          subtotal_pkr = VALUES(subtotal_pkr),
+          shipping_pkr = VALUES(shipping_pkr),
+          tax_pkr = VALUES(tax_pkr),
+          discount_pkr = VALUES(discount_pkr),
+          total_pkr = VALUES(total_pkr),
+          payment_method = VALUES(payment_method),
+          payment_status = VALUES(payment_status),
+          status = VALUES(status),
+          currency = VALUES(currency),
+          shipping_method_id = VALUES(shipping_method_id),
+          shipping_label = VALUES(shipping_label),
+          tracking_number = VALUES(tracking_number),
+          courier = VALUES(courier),
+          notes = VALUES(notes),
+          discount_code = VALUES(discount_code),
+          stripe_session_id = VALUES(stripe_session_id),
+          stripe_payment_intent_id = VALUES(stripe_payment_intent_id),
+          access_token = VALUES(access_token)`,
+        [
+          order.orderNumber,
+          new Date(order.createdAt),
+          new Date(order.updatedAt ?? order.createdAt),
+          order.customerId ?? null,
+          JSON.stringify(order.customer),
+          JSON.stringify(order.items),
+          order.subtotalPkr,
+          order.shippingPkr,
+          order.taxPkr ?? 0,
+          order.discountPkr ?? 0,
+          order.totalPkr,
+          order.paymentMethod,
+          order.paymentStatus,
+          order.status,
+          order.currency,
+          order.shippingMethodId ?? null,
+          order.shippingLabel ?? null,
+          order.trackingNumber ?? null,
+          order.courier ?? null,
+          order.notes ?? null,
+          order.discountCode ?? null,
+          order.stripeSessionId ?? null,
+          order.stripePaymentIntentId ?? null,
+          order.accessToken ?? null,
+        ],
+      );
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
   }
 }
 

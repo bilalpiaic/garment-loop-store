@@ -53,20 +53,29 @@ Also: Stripe `markOrderPaid` rejects mismatched PI/session IDs when already boun
 
 **None created. None applied.** No shared DB touched.
 
+## Phase 2 residuals (follow-up)
+
+| ID | Change |
+| --- | --- |
+| SEC-009 | Production fail-closed without `TOTP_ENCRYPTION_KEY` / `AUTH_SECRET`; tests added |
+| SEC-010 | MySQL conditional inventory decrement + transactional save; inventory no longer absolute-overwritten on full state save |
+| SEC-011 | Guest email lookup → `POST /api/orders/:id/lookup`; GET rejects email-only; tighter limits |
+| SEC-018 | Documented: process-local rate limits acceptable for single-node cPanel |
+
 ## External owner actions
 
-1. Set `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` in production env.
+1. Keep `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` set in production env (required).
 2. After deploy, complete admin MFA enrollment for owner/admin (prod default-on).
 3. Keep `ALLOW_CARD_DEMO` / `ALLOW_DEMO_FALLBACK` unset in production.
 4. Confirm cPanel `X-Forwarded-Proto` HTTPS forwarding.
 5. Enable GitHub branch protection + CI (`npm test && npm run build`).
-6. If running multiple Node workers, plan shared rate-limit and inventory locking.
+6. Shared rate-limit / deeper inventory locking only if multi-instance Node is introduced.
 
 ## Remaining risks
 
-- Email+orderNumber guest lookup (rate-limited; residual SEC-011)
-- Process-local locks/rate limits (SEC-010 / SEC-018)
-- Default seal key if encryption env unset (SEC-009)
+- Guest email+orderNumber still works by design (POST + rate-limited; prefer `?t=` — SEC-011 residual)
+- Process-local rate limits (SEC-018) — accepted on single-node cPanel
+- Postgres inventory still process-local (MySQL path mitigated — SEC-010)
 - Soft refunds without PSP automation (SEC-020)
 - DevDependency advisory residual
 - Pre-existing ESLint UI issues

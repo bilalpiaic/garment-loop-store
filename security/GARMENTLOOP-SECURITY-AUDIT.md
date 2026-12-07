@@ -127,33 +127,33 @@ The store already had meaningful controls (server-side price recalculation, orde
 | --- | --- |
 | Severity | **High** (if prod unset) |
 | Likelihood | Medium |
-| Status | **Confirmed** (control partial) / **Externally managed** |
+| Status | **Confirmed** → **Fixed** |
 | Components | `src/lib/secret-box.ts` |
-| Observed | Falls back to `"garmentloop-local-totp-key"` when env unset. |
+| Observed | Production now throws if neither `TOTP_ENCRYPTION_KEY` nor `AUTH_SECRET` is set. Local/dev may still use `ADMIN_PASSWORD` or the local default. |
 | Risk | Predictable sealing key on misconfigured production. |
-| Remediation | Documented; owner must set `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET`. Code still fails open to default for local DX. |
+| Remediation | Fail closed in prod; set `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` on cPanel (name only in docs). Tests cover the production throw. |
 
 ### SEC-010 — Process-local inventory lock only
 | | |
 | --- | --- |
 | Severity | **Medium** |
 | Likelihood | Low–Medium on multi-node |
-| Status | **Confirmed** |
-| Components | `src/lib/lock.ts` |
-| Observed | `withLock` is in-process Promise chaining. |
-| Risk | Oversell under concurrent multi-instance checkouts. |
-| Remediation | Documented residual; DB row locking deferred (would need migration design). |
+| Status | **Confirmed** → **Mitigated** (MySQL) |
+| Components | `src/lib/lock.ts`, `src/lib/mysql-inventory.ts`, `platform-neon.ts` save |
+| Observed | Process lock remains; MySQL checkout uses conditional `UPDATE … AND stock >= ?` in a transaction. Full-state saves no longer absolute-overwrite inventory rows (INSERT IGNORE only). |
+| Risk | Oversell under concurrent multi-instance checkouts on non-MySQL or if helpers are bypassed. |
+| Remediation | MySQL path hardened without schema rewrite. Postgres/demo still rely on process-local lock (acceptable on single-node cPanel). |
 
 ### SEC-011 — Guest order access via email + sequential order numbers
 | | |
 | --- | --- |
 | Severity | **Medium** |
 | Likelihood | Medium |
-| Status | **Confirmed** (mitigated, not removed) |
-| Components | `order-access.ts`, order email lookup |
-| Observed | Knowledge of `GL-NNNN` + checkout email reveals PII (intentional guest UX). |
-| Risk | Targeted enumeration. |
-| Remediation | Rate-limit email lookups; prefer `?t=` access token; preserve guest checkout. Residual accepted. |
+| Status | **Confirmed** → **Mitigated** (residual remains) |
+| Components | `order-access.ts`, `POST /api/orders/[orderNumber]/lookup`, order email UI |
+| Observed | Confirmation emails prefer `?t=` access tokens. Email lookup moved to POST (no email in query/Referer). GET rejects email-only. Tighter IP + orderNumber rate limits (8 / 15 min). Guest COD tracking preserved. |
+| Risk | Targeted enumeration of sequential order numbers with a known email still possible within rate limits. |
+| Remediation | Prefer token links; POST lookup + rate limits; do not remove guest email form. |
 
 ### SEC-012 — Stripe present and reasonably wired
 | | |

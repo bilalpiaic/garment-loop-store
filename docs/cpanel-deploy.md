@@ -113,7 +113,7 @@ All are optional for a demo-style run; production on your domain should set pers
 | `DATABASE_URL` | Prefer **cPanel MySQL/MariaDB** as `mysql://USER:PASS@localhost:3306/DB` (or Postgres/Neon). Do not commit secrets. |
 | `MYSQL_HOST` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` / `MYSQL_PORT` | Alternative to a MySQL `DATABASE_URL` |
 | `RESEND_API_KEY` **or** `SMTP_HOST` + `SMTP_PORT` + `SMTP_USER` + `SMTP_PASS` | Optional order/return email (customer login uses free TOTP) |
-| `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` | Optional seal key for customer TOTP secrets |
+| `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` | **Required in production** — seals customer/admin TOTP secrets (app fails closed if both unset) |
 | `EMAIL_FROM` | From-address (verify domain in Resend for non-owner recipients) |
 
 Create the DB in cPanel → **MySQL® Databases**. Put credentials only in server `.env.production`. Run `npm run db:migrate`. Admin → Settings should report **MySQL / MariaDB**.

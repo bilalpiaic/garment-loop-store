@@ -31,6 +31,12 @@ import {
 } from "@/lib/identity";
 import { resolveSiteName } from "@/lib/brand";
 import { withLock } from "@/lib/lock";
+import {
+  mysqlDecrementStock,
+  mysqlIncrementStock,
+  mysqlInventoryActive,
+  mysqlSetStock,
+} from "@/lib/mysql-inventory";
 import type {
   CheckoutCustomer,
   CheckoutItem,
@@ -684,7 +690,7 @@ export async function createOrder(input: {
       customerCode: input.customer.email,
     });
 
-    const order = await mutate((state) => {
+    const order = await mutate(async (state) => {
       if (input.items.length === 0) {
         throw new PlatformError("Your cart is empty.");
       }
@@ -737,53 +743,89 @@ export async function createOrder(input: {
       const orderNumber = `GL-${String(state.orderSeq).padStart(4, "0")}`;
       const now = new Date().toISOString();
 
-      for (const line of lines) {
-        const current = state.stock[line.variantId] ?? 0;
-        if (current < line.quantity) {
-          throw new PlatformError("One of the items is out of stock.");
+      // SEC-010: MySQL conditional UPDATE before memory decrement (multi-request safe).
+      let mysqlReserved: { variantId: string; quantity: number }[] | null = null;
+      if (mysqlInventoryActive()) {
+        const seed: Record<string, number> = {};
+        for (const line of lines) {
+          seed[line.variantId] = state.stock[line.variantId] ?? 0;
         }
-        state.stock[line.variantId] = current - line.quantity;
-        state.inventoryMovements.unshift({
-          id: createId("mov"),
+        const reserved = await mysqlDecrementStock(
+          lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+          seed,
+        );
+        if (!reserved.ok) {
+          const match = reserved.variantId
+            ? getVariant(reserved.variantId, state.catalog.products)
+            : null;
+          throw new PlatformError(
+            match
+              ? `${match.product.title} (${match.variant.color}, ${match.variant.size}) is out of stock.`
+              : "One of the items is out of stock.",
+          );
+        }
+        mysqlReserved = lines.map((line) => ({
           variantId: line.variantId,
-          change: -line.quantity,
-          type: "sale",
-          relatedOrderNumber: orderNumber,
+          quantity: line.quantity,
+        }));
+      }
+
+      try {
+        for (const line of lines) {
+          const current = state.stock[line.variantId] ?? 0;
+          if (current < line.quantity) {
+            throw new PlatformError("One of the items is out of stock.");
+          }
+          state.stock[line.variantId] = current - line.quantity;
+          state.inventoryMovements.unshift({
+            id: createId("mov"),
+            variantId: line.variantId,
+            change: -line.quantity,
+            type: "sale",
+            relatedOrderNumber: orderNumber,
+            createdAt: now,
+          });
+        }
+
+        if (resolved.discount) {
+          resolved.discount.usedCount += 1;
+        }
+
+        const order: Order = {
+          orderNumber,
           createdAt: now,
-        });
+          updatedAt: now,
+          customerId: customer.id,
+          customer: input.customer,
+          items: lines,
+          subtotalPkr,
+          shippingPkr: shipping.amountPkr,
+          taxPkr,
+          discountPkr: discountPkr || undefined,
+          totalPkr: afterDiscount + shipping.amountPkr + taxPkr,
+          paymentMethod: input.paymentMethod,
+          paymentStatus,
+          status,
+          currency: input.currency,
+          shippingMethodId: shipping.id,
+          shippingLabel: shipping.label,
+          discountCode: resolved.code,
+          accessToken: createToken(),
+          taxSource: taxQuote.source,
+          taxLabel: taxQuote.label,
+          taxNote: taxQuote.note,
+        };
+        writeOrderTaxMeta(state, order);
+        state.orders.unshift(order);
+        return order;
+      } catch (error) {
+        if (mysqlReserved) {
+          await mysqlIncrementStock(mysqlReserved).catch((releaseError) =>
+            console.error("[mysql-inventory] release after failed checkout", releaseError),
+          );
+        }
+        throw error;
       }
-
-      if (resolved.discount) {
-        resolved.discount.usedCount += 1;
-      }
-
-      const order: Order = {
-        orderNumber,
-        createdAt: now,
-        updatedAt: now,
-        customerId: customer.id,
-        customer: input.customer,
-        items: lines,
-        subtotalPkr,
-        shippingPkr: shipping.amountPkr,
-        taxPkr,
-        discountPkr: discountPkr || undefined,
-        totalPkr: afterDiscount + shipping.amountPkr + taxPkr,
-        paymentMethod: input.paymentMethod,
-        paymentStatus,
-        status,
-        currency: input.currency,
-        shippingMethodId: shipping.id,
-        shippingLabel: shipping.label,
-        discountCode: resolved.code,
-        accessToken: createToken(),
-        taxSource: taxQuote.source,
-        taxLabel: taxQuote.label,
-        taxNote: taxQuote.note,
-      };
-      writeOrderTaxMeta(state, order);
-      state.orders.unshift(order);
-      return order;
     });
     // Stripe confirmation email fires after payment (webhook / confirm). Others send now.
     if (order.paymentMethod !== "stripe") {
@@ -881,7 +923,7 @@ export async function updateOrder(
   },
   actorId?: string,
 ) {
-  const result = await mutate((state) => {
+  const result = await mutate(async (state) => {
     const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
     if (!order) throw new PlatformError("Order not found.", 404);
     if (patch.paymentStatus === "paid") {
@@ -919,6 +961,11 @@ export async function updateOrder(
           reason: "Order cancelled",
         });
       }
+      if (mysqlInventoryActive()) {
+        await mysqlIncrementStock(
+          order.items.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+        );
+      }
     }
 
     // Award loyalty points once when transitioning to delivered.
@@ -939,7 +986,7 @@ export async function updateOrder(
 }
 
 export async function saveProduct(input: Product, actorId?: string) {
-  return mutate((state) => {
+  return mutate(async (state) => {
     const product: Product = {
       ...input,
       id: input.id || slugify(input.title) || createId("prd"),
@@ -962,6 +1009,9 @@ export async function saveProduct(input: Product, actorId?: string) {
       const previous = state.stock[variant.id];
       if (previous === undefined) {
         state.stock[variant.id] = variant.stock;
+        if (mysqlInventoryActive()) {
+          await mysqlSetStock(variant.id, variant.stock);
+        }
         state.inventoryMovements.unshift({
           id: createId("mov"),
           variantId: variant.id,
@@ -976,6 +1026,9 @@ export async function saveProduct(input: Product, actorId?: string) {
       const delta = variant.stock - previous;
       if (delta !== 0) {
         state.stock[variant.id] = variant.stock;
+        if (mysqlInventoryActive()) {
+          await mysqlSetStock(variant.id, variant.stock);
+        }
         state.inventoryMovements.unshift({
           id: createId("mov"),
           variantId: variant.id,
@@ -1293,7 +1346,7 @@ export async function adjustInventory(input: {
   actorId?: string;
   warehouseId?: string;
 }) {
-  return mutate((state) => {
+  return mutate(async (state) => {
     const match = getVariant(input.variantId, state.catalog.products);
     if (!match) throw new PlatformError("Variant not found.", 404);
     const warehouses = state.settings.warehouses ?? DEFAULT_SETTINGS.warehouses ?? [];
@@ -1313,6 +1366,9 @@ export async function adjustInventory(input: {
     const next = current + change;
     if (next < 0) throw new PlatformError("Stock cannot go below zero.");
     state.stock[input.variantId] = next;
+    if (mysqlInventoryActive()) {
+      await mysqlSetStock(input.variantId, next);
+    }
     writeAudit(state, auditActor(state, input.actorId), {
       action: "inventory.adjust",
       entity: "inventory",
@@ -1977,7 +2033,7 @@ export async function previewProductCsv(csvText: string) {
 }
 
 export async function importProductCsv(csvText: string, actorId: string) {
-  return mutate((state) => {
+  return mutate(async (state) => {
     const catalog = mergeStockIntoCatalog(state);
     const parsed = parseProductCsv(csvText, catalog.products);
     if (parsed.errors.length) {
@@ -1995,6 +2051,9 @@ export async function importProductCsv(csvText: string, actorId: string) {
         const previous = state.stock[variant.id];
         state.stock[variant.id] = variant.stock;
         if (previous === undefined || previous !== variant.stock) {
+          if (mysqlInventoryActive()) {
+            await mysqlSetStock(variant.id, variant.stock);
+          }
           state.inventoryMovements.unshift({
             id: createId("mov"),
             variantId: variant.id,
@@ -2938,7 +2997,7 @@ export async function updateReturnRequest(
   adminNote?: string,
   actorId?: string,
 ) {
-  return mutate((state) => {
+  return mutate(async (state) => {
     const request = (state.returns ?? []).find((item) => item.id === id);
     if (!request) throw new PlatformError("Return not found.", 404);
     const now = new Date().toISOString();
@@ -2947,6 +3006,11 @@ export async function updateReturnRequest(
     if (action === "approve") {
       // Approve + restock stub in one step for ops speed.
       restockReturnItems(state, request, now);
+      if (mysqlInventoryActive()) {
+        await mysqlIncrementStock(
+          request.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+        );
+      }
       request.status = "restocked";
       const order = state.orders.find((item) => item.orderNumber === request.orderNumber);
       if (order) {
@@ -2960,6 +3024,11 @@ export async function updateReturnRequest(
         throw new PlatformError("This return was already restocked.", 409);
       }
       restockReturnItems(state, request, now);
+      if (mysqlInventoryActive()) {
+        await mysqlIncrementStock(
+          request.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+        );
+      }
       request.status = "restocked";
     } else if (action === "refund") {
       // Soft refund: marks RMA + order payment as refunded (no PSP reverse yet).

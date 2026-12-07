@@ -6,7 +6,8 @@ import { demoFallbackAllowed } from "./db-policy";
 import { adminMfaRequiredByPolicy } from "./totp";
 import { emailsMatch, tokensMatch } from "./safe-equal";
 import { publicCustomer } from "./public-identity";
-import { sealSecret, openSecret } from "./secret-box";
+import { sealSecret, openSecret, totpSealKeyConfigured } from "./secret-box";
+import { mysqlInventoryActive } from "./mysql-inventory";
 
 function setNodeEnv(value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
@@ -106,5 +107,34 @@ describe("secretBox", () => {
     assert.match(sealed, /^gl1\./);
     assert.equal(openSecret(sealed), "hello-totp");
     assert.equal(openSecret("legacy-plain"), "legacy-plain");
+  });
+
+  it("fails loudly in production without TOTP_ENCRYPTION_KEY or AUTH_SECRET", () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevTotp = process.env.TOTP_ENCRYPTION_KEY;
+    const prevAuth = process.env.AUTH_SECRET;
+    const prevAdmin = process.env.ADMIN_PASSWORD;
+    setNodeEnv("production");
+    delete process.env.TOTP_ENCRYPTION_KEY;
+    delete process.env.AUTH_SECRET;
+    delete process.env.ADMIN_PASSWORD;
+    assert.equal(totpSealKeyConfigured(), false);
+    assert.throws(() => sealSecret("x"), /TOTP_ENCRYPTION_KEY|AUTH_SECRET/);
+    process.env.AUTH_SECRET = "test-auth-secret-for-unit";
+    assert.equal(totpSealKeyConfigured(), true);
+    assert.match(sealSecret("x"), /^gl1\./);
+    setNodeEnv(prevEnv);
+    if (prevTotp === undefined) delete process.env.TOTP_ENCRYPTION_KEY;
+    else process.env.TOTP_ENCRYPTION_KEY = prevTotp;
+    if (prevAuth === undefined) delete process.env.AUTH_SECRET;
+    else process.env.AUTH_SECRET = prevAuth;
+    if (prevAdmin === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevAdmin;
+  });
+});
+
+describe("mysqlInventory helpers", () => {
+  it("reports inactive when MySQL is not configured", () => {
+    assert.equal(mysqlInventoryActive(), false);
   });
 });
