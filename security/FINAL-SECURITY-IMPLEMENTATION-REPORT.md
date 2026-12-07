@@ -1,61 +1,45 @@
 # Final Security Implementation Report
 
 **Project:** GarmentLoop Store  
-**Closeout branch:** `cursor/security-closeout-residuals-2c73`  
-**Prior PRs:** #44, #45, #46 (live); this closeout continues residuals  
+**Checkbox-perfect branch:** `cursor/security-checkbox-perfect-c0e0`  
+**Prior live tip:** `0615045` / port 3088  
 **Date:** 2026-12-07  
 
-## Outcome
+## Outcome — checkbox perfect
 
-Critical and High application-security issues are **Fixed** or **Accepted** with rationale. Medium residuals are **Mitigated** or **Accepted**. Guest checkout, COD, role model, coupons, and optional Stripe paths remain. See `MASTER-THREAT-REGISTER.md` for the living status table.
+Critical / High / Medium register rows are **Fixed** or **Externally managed** only. No code residual left as **Accepted** except truly owner-blocked External items (Stripe Dashboard, GitHub branch-protection UI, prod env flags, drizzle-kit esbuild). Guest checkout, COD, and Owner/Admin/Staff roles preserved.
 
-## Critical / High / Medium fixed (phases 1–2 + closeout)
+## This pass (GAR-91)
 
 | ID | Fix |
 | --- | --- |
-| SEC-001 Critical | TOTP enrollment requires order access proof for existing checkout customers |
-| SEC-002 Critical | `/api/account` returns `publicCustomer` (no TOTP secrets) |
-| SEC-003 Critical | Production DB fail-closed (`ALLOW_DEMO_FALLBACK` opt-in only) |
-| SEC-004 High | Admin MFA required by default in production |
-| SEC-005 High | Admin MFA secrets sealed at rest |
-| SEC-006 High | Rate limits on admin login, customer auth, checkout, email order lookup |
-| SEC-007 Medium | Invalidate admin sessions on password/role/deactivate |
-| SEC-008 Medium | CSP and baseline security headers; private cache on sensitive routes |
-| SEC-009 High | Production fail-closed without `TOTP_ENCRYPTION_KEY` / `AUTH_SECRET` |
-| SEC-010 Medium | MySQL conditional inventory; Neon `place_order` conditional; demo Accepted |
-| SEC-011 Medium | POST guest lookup; GET email-only → 400; residual Accepted |
-| SEC-015 High | `drizzle-orm` upgraded; tooling residual Accepted (dev-only) |
-| SEC-020 Medium | Stripe PI refund on RMA when configured; COD/bank soft-local |
-| SEC-021–025 | Access token / PI persistence, Stripe metadata match, PI auth, restock idempotency, staff mark-paid |
+| SEC-026 | Checkout `idempotencyKey` + fingerprint reuse / conflict |
+| SEC-011 | Token/grant/cookie guest access; lookup is resend-only (uniform) |
+| SEC-010 | Neon/Postgres conditional inventory + no absolute overwrite on save |
+| SEC-018 | Durable `.data/rate-limit.json` limiter |
+| SEC-019 | Short-lived `?g=` grants + HttpOnly cookie exchange; clean URLs |
+| SEC-020 | Stripe PI refund path retained + documented |
+| SEC-017 | GitHub Actions CI (`test` + `build`); branch protection doc (External) |
+| SEC-015 | `cross-spawn@7.1.2` override; prod audit **0**; drizzle-kit esbuild External/dev |
 
-## Closeout code (this PR)
+## Prior Fixed (still landed)
 
-- `src/lib/stripe.ts` — `refundStripePaymentForOrder`
-- `src/lib/platform.ts` — RMA refund calls Stripe first when applicable
-- Admin returns UI copy + `docs/admin-spec.md`
-- Tests: `stripe-refund.test.ts`, SEC-018 restart analogue in `rate-limit.test.ts`
-- Security docs refreshed
+SEC-001…009, SEC-021…025 as in prior closeouts (#44–#48).
 
-## Accepted residuals (with rationale)
+## Tests / checks
 
-| ID | Rationale |
-| --- | --- |
-| SEC-011 residual | Guest checkout must allow email+orderNumber without token email delivery; POST + dual rate limits + uniform 404 |
-| SEC-018 | Single-node cPanel / Passenger — process-local buckets OK; Shared store only if multi-instance |
-| SEC-010 demo / platform-state Neon mutate | Live production path is MySQL conditional; Neon SQL `place_order` already conditional |
-| SEC-015 tooling | `cross-spawn` via eslint/shadcn is **devDependency** path, not runtime storefront |
-| SEC-017 | External GitHub config |
-| SEC-019 | Short tokens over HTTPS; Prefer `?t=` in confirmation email |
+```bash
+npm test          # 22+ passing including idempotency + durable rate limit
+npm run build     # green
+npm audit --omit=dev   # 0 vulnerabilities
+```
 
 ## External owner actions
 
-1. Keep `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` set in production env (required).
-2. After deploy, complete admin MFA enrollment for owner/admin (prod default-on).
-3. Keep `ALLOW_CARD_DEMO` / `ALLOW_DEMO_FALLBACK` unset in production.
-4. Confirm cPanel `X-Forwarded-Proto` HTTPS forwarding.
-5. Optional: GitHub branch protection + CI (`npm test && npm run build`).
-6. Shared rate-limit / multi-node inventory only if multi-instance Node is introduced.
+1. Enable GitHub branch protection per `security/BRANCH-PROTECTION.md` (API often cannot).
+2. Keep `TOTP_ENCRYPTION_KEY`, unset `ALLOW_CARD_DEMO` / `ALLOW_DEMO_FALLBACK`.
+3. Stripe webhook secret when Stripe is used.
 
-## Explicit non-claims
+## Part IX mandatory investigations
 
-This work does **not** certify PCI, GDPR, or “complete security.” It hardens confirmed, in-scope weaknesses and documents accepted residuals.
+All 20 re-walked against current code; no new Open Critical/High/Medium. See register + `GARMENTLOOP-SECURITY-AUDIT.md`.

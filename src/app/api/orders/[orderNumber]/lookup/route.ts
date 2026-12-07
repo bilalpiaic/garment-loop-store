@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { authorizeOrderAccess, publicOrderView } from "@/lib/order-access";
+import { requestGuestOrderLink } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,9 @@ const bodySchema = z.object({
 });
 
 /**
- * Guest email lookup (SEC-011): POST body keeps checkout email out of query strings
- * / access logs / Referer. Prefer access-token links (`?t=`) from confirmation email.
+ * SEC-011: guest recovery without enumeration.
+ * Always returns the same message. When email matches, emails a short-lived grant link.
+ * Does not return order PII in the HTTP response.
  */
 export async function POST(
   request: Request,
@@ -41,7 +42,7 @@ export async function POST(
   for (const key of [ipKey, orderKey]) {
     const limited = rateLimit({
       key,
-      limit: 8,
+      limit: 5,
       windowMs: 15 * 60 * 1000,
     });
     if (!limited.ok) {
@@ -52,11 +53,6 @@ export async function POST(
     }
   }
 
-  const access = await authorizeOrderAccess(orderNumber, { email });
-  if (!access.ok || access.source !== "email") {
-    // Uniform 404 — do not reveal whether the order exists.
-    return NextResponse.json({ error: "Order not found." }, { status: 404 });
-  }
-
-  return NextResponse.json({ order: publicOrderView(access.order) });
+  const result = await requestGuestOrderLink(orderNumber, email);
+  return NextResponse.json({ ok: true, message: result.message });
 }

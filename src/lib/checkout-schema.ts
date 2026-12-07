@@ -20,6 +20,14 @@ export const checkoutSchema = z
     shippingMethodId: z.string().min(1, "Choose a shipping option."),
     currency: z.enum(["PKR", "USD"]),
     discountCode: z.string().trim().optional(),
+    /** Client UUID — duplicate submits with the same key reuse the first order. */
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8)
+      .max(128)
+      .regex(/^[A-Za-z0-9._:-]+$/)
+      .optional(),
     items: z
       .array(
         z.object({

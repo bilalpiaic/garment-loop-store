@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { rejectCardDemoIfDisallowed } from "@/lib/card-demo";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import { createOrder } from "@/lib/orders";
-import { orderAccessPath } from "@/lib/order-model";
+import { cleanOrderPath } from "@/lib/order-session-shared";
 import { attachStripePaymentIntent, getCustomerSession } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 import {
@@ -74,6 +74,7 @@ export async function POST(request: Request) {
     shippingMethodId: parsed.data.shippingMethodId,
     discountCode: parsed.data.discountCode,
     customerId: session?.customer.id,
+    idempotencyKey: parsed.data.idempotencyKey,
   });
 
   if (!result.ok) {
@@ -90,10 +91,12 @@ export async function POST(request: Request) {
       return NextResponse.json({
         orderNumber: order.orderNumber,
         order,
+        reused: result.reused === true,
         clientSecret: intent.clientSecret,
         paymentIntentId: intent.paymentIntentId,
         publishableKey: intent.publishableKey,
-        payPath: orderAccessPath(order.orderNumber, order.accessToken, "/pay"),
+        // SEC-019: clean path — client exchanges accessToken via POST /session.
+        payPath: cleanOrderPath(order.orderNumber, "/pay"),
       });
     }
 
@@ -111,9 +114,15 @@ export async function POST(request: Request) {
     return NextResponse.json({
       orderNumber: result.order.orderNumber,
       order: result.order,
+      reused: result.reused === true,
       checkoutUrl: checkout.url,
     });
   }
 
-  return NextResponse.json({ orderNumber: result.order.orderNumber, order: result.order });
+  return NextResponse.json({
+    orderNumber: result.order.orderNumber,
+    order: result.order,
+    reused: result.reused === true,
+    orderPath: cleanOrderPath(result.order.orderNumber),
+  });
 }

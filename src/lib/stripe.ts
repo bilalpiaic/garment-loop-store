@@ -156,6 +156,16 @@ export async function createStripeCheckoutSession(order: Order, origin: string) 
   // Hosted Checkout fallback. Wallets appear when the domain is verified in Stripe.
   // BNPL methods are listed when the Stripe account has them enabled; we omit forced
   // payment_method_types so Dashboard defaults apply (avoids inventing unavailable methods).
+  let grantQuery = "";
+  try {
+    const { peekOrderAccessGrant, issueOrderAccessGrant } = await import("@/lib/platform");
+    const existing = await peekOrderAccessGrant(order.orderNumber);
+    const grant = existing ?? (await issueOrderAccessGrant(order.orderNumber));
+    if (grant?.id) grantQuery = `&g=${encodeURIComponent(grant.id)}`;
+  } catch {
+    /* proceed without grant — confirmation email still carries one */
+  }
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: order.customer.email,
@@ -176,7 +186,8 @@ export async function createStripeCheckoutSession(order: Order, origin: string) 
         },
       },
     ],
-    success_url: `${origin}/order/${order.orderNumber}?stripe=success&session_id={CHECKOUT_SESSION_ID}`,
+    // SEC-019: short-lived grant in success URL (exchanged to cookie on landing).
+    success_url: `${origin}/order/${order.orderNumber}?stripe=success&session_id={CHECKOUT_SESSION_ID}${grantQuery}`,
     cancel_url: `${origin}/checkout?stripe=cancelled&order=${order.orderNumber}`,
   });
 

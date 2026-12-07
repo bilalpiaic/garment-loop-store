@@ -22,10 +22,12 @@ import type {
   TakeBackRequest,
   WishlistEntry,
 } from "@/lib/commerce-types";
+import type { CheckoutIdempotencyRecord } from "@/lib/checkout-idempotency";
 import type { Order, OrderTaxMeta } from "@/lib/order-model";
+import type { OrderAccessGrant } from "@/lib/order-session-shared";
 import { seedContentPages, seedDiscounts, seedGiftCards } from "@/lib/seed-demo";
 
-export const PLATFORM_VERSION = 4;
+export const PLATFORM_VERSION = 5;
 
 export type ContentPage = {
   slug: string;
@@ -70,6 +72,10 @@ export type PlatformState = {
    * merged onto Order when loading.
    */
   orderTaxMeta: Record<string, OrderTaxMeta>;
+  /** Checkout duplicate-submit keys → first successful order (SEC idempotency). */
+  checkoutIdempotency: Record<string, CheckoutIdempotencyRecord>;
+  /** Short-lived email/share grants that exchange for cookie access (SEC-019). */
+  orderAccessGrants: OrderAccessGrant[];
 };
 
 export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings): PlatformState {
@@ -114,6 +120,8 @@ export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings
     questions: [],
     giftCards: seedGiftCards(),
     orderTaxMeta: {},
+    checkoutIdempotency: {},
+    orderAccessGrants: [],
   };
 }
 

@@ -10,22 +10,25 @@ export async function GET(
 ) {
   const { orderNumber } = await context.params;
   const url = new URL(request.url);
-  const token = url.searchParams.get("t") ?? request.headers.get("x-order-token");
+  const token =
+    url.searchParams.get("t") ??
+    request.headers.get("x-order-token");
+  const grant = url.searchParams.get("g");
   const email = url.searchParams.get("email");
 
   // SEC-011: email+orderNumber must not travel in query strings (logs / Referer).
-  // Guests use POST /api/orders/:id/lookup or the confirmation link `?t=`.
-  if (email && !token) {
+  // Guests use confirmation links (`?g=` / cookie) or POST /lookup (resend only).
+  if (email && !token && !grant) {
     return NextResponse.json(
       {
         error:
-          "Email lookup moved. Use your confirmation link, or the order page form (POST lookup).",
+          "Email lookup moved. Use your confirmation link, or request a fresh link from the order page.",
       },
       { status: 400 },
     );
   }
 
-  if (token) {
+  if (token || grant) {
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "order-token-lookup"),
       limit: 60,
@@ -39,7 +42,11 @@ export async function GET(
     }
   }
 
-  const access = await authorizeOrderAccess(orderNumber, { token, email: null });
+  const access = await authorizeOrderAccess(orderNumber, {
+    token,
+    grant,
+    email: null,
+  });
   if (!access.ok) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }

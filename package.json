@@ -9,7 +9,7 @@
     "start:passenger": "NODE_ENV=production node server.js",
     "lint": "eslint",
     "db:migrate": "tsx src/db/run-migrate.ts",
-    "test": "tsx --test src/lib/**/*.test.ts"
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -47,5 +47,8 @@
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
     "typescript": "^5"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }

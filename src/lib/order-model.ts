@@ -105,10 +105,20 @@ export {
   whatsappOrderNotifyLink as whatsappOrderLink,
 } from "@/lib/whatsapp";
 
-/** Guest confirmation / pay URL with opaque access token. */
-export function orderAccessPath(orderNumber: string, accessToken?: string, suffix = "") {
+/**
+ * Guest confirmation / pay URL.
+ * Prefer short-lived grant ids (`g`) over long-lived access tokens (`t`) in URLs (SEC-019).
+ * After first load the app exchanges into an HttpOnly cookie and redirects to a clean path.
+ */
+export function orderAccessPath(
+  orderNumber: string,
+  accessTokenOrGrant?: string,
+  suffix = "",
+  opts?: { grant?: boolean },
+) {
   const base = `/order/${encodeURIComponent(orderNumber)}${suffix}`;
-  if (!accessToken) return base;
+  if (!accessTokenOrGrant) return base;
   const join = base.includes("?") ? "&" : "?";
-  return `${base}${join}t=${encodeURIComponent(accessToken)}`;
+  const key = opts?.grant ? "g" : "t";
+  return `${base}${join}${key}=${encodeURIComponent(accessTokenOrGrant)}`;
 }

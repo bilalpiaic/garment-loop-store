@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
-import { rateLimit, resetRateLimitBuckets } from "./rate-limit";
+import {
+  flushRateLimitStore,
+  rateLimit,
+  rateLimitStorePath,
+  resetRateLimitBuckets,
+} from "./rate-limit";
 import { cardDemoAllowed, rejectCardDemoIfDisallowed } from "./card-demo";
 import { demoFallbackAllowed } from "./db-policy";
 import { adminMfaRequiredByPolicy } from "./totp";
 import { emailsMatch, tokensMatch } from "./safe-equal";
 import { publicCustomer } from "./public-identity";
 import { sealSecret, openSecret, totpSealKeyConfigured } from "./secret-box";
-import { mysqlInventoryActive } from "./mysql-inventory";
+import { dbInventoryActive, mysqlInventoryActive } from "./mysql-inventory";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 function setNodeEnv(value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
@@ -133,18 +141,32 @@ describe("secretBox", () => {
   });
 });
 
-describe("mysqlInventory helpers", () => {
-  it("reports inactive when MySQL is not configured", () => {
+describe("db inventory helpers", () => {
+  it("reports inactive when no durable DB is configured", () => {
     assert.equal(mysqlInventoryActive(), false);
+    assert.equal(dbInventoryActive(), false);
   });
 });
 
-describe("SEC-018 rate-limit durability note", () => {
-  it("resets buckets when the process helper clears them (restart analogue)", () => {
-    const key = "restart:ip";
-    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 1 }).ok, true);
-    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 2 }).ok, false);
-    resetRateLimitBuckets();
-    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 3 }).ok, true);
+describe("SEC-018 durable rate-limit store", () => {
+  it("persists buckets across simulated process restart", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gl-rl-"));
+    const prev = process.env.RATE_LIMIT_STORE_PATH;
+    process.env.RATE_LIMIT_STORE_PATH = join(dir, "rate-limit.json");
+    resetRateLimitBuckets({ persist: true, reload: true });
+
+    const key = "durable:ip";
+    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 1_000 }).ok, true);
+    flushRateLimitStore();
+    assert.equal(existsSync(rateLimitStorePath()), true);
+
+    // Simulate restart: empty memory, force disk reload.
+    resetRateLimitBuckets({ reload: true });
+    const blockedAfterReload = rateLimit({ key, limit: 1, windowMs: 60_000, now: 1_010 });
+    assert.equal(blockedAfterReload.ok, false);
+
+    if (prev === undefined) delete process.env.RATE_LIMIT_STORE_PATH;
+    else process.env.RATE_LIMIT_STORE_PATH = prev;
+    rmSync(dir, { recursive: true, force: true });
   });
 });
