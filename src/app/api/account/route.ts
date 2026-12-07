@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/http";
 import { addressSchema } from "@/lib/admin-schemas";
+import { publicOrderView } from "@/lib/order-access";
 import { getCustomerSession, listOrders, saveAddress } from "@/lib/platform";
+import { publicCustomer } from "@/lib/public-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -9,13 +11,15 @@ export async function GET() {
   try {
     const session = await getCustomerSession();
     if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-    const orders = (await listOrders()).filter(
-      (order) =>
-        order.customerId === session.customer.id ||
-        order.customer.email.toLowerCase() === session.customer.email,
-    );
+    const orders = (await listOrders())
+      .filter(
+        (order) =>
+          order.customerId === session.customer.id ||
+          order.customer.email.toLowerCase() === session.customer.email,
+      )
+      .map(publicOrderView);
     return NextResponse.json({
-      customer: session.customer,
+      customer: publicCustomer(session.customer),
       addresses: session.addresses,
       orders,
     });

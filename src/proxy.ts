@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "@/lib/identity";
+import { applySecurityHeaders } from "@/lib/security-headers";
 
 const CANONICAL_HOST = "garmentloop.com";
 
@@ -25,10 +26,13 @@ function isLocalHost(host: string): boolean {
 }
 
 function withHttpsHeaders(response: NextResponse): NextResponse {
-  response.headers.set(
-    "Strict-Transport-Security",
-    "max-age=31536000; includeSubDomains",
-  );
+  applySecurityHeaders(response.headers);
+  return response;
+}
+
+function withPrivateCache(response: NextResponse): NextResponse {
+  applySecurityHeaders(response.headers);
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
@@ -62,8 +66,10 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.search = "";
-      return withHttpsHeaders(NextResponse.redirect(url));
+      return withPrivateCache(NextResponse.redirect(url));
     }
+    const res = NextResponse.next();
+    return withPrivateCache(res);
   }
 
   if (pathname.startsWith("/account") && pathname !== "/account/login") {
@@ -71,8 +77,13 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/account/login";
       url.searchParams.set("next", pathname);
-      return withHttpsHeaders(NextResponse.redirect(url));
+      return withPrivateCache(NextResponse.redirect(url));
     }
+    return withPrivateCache(NextResponse.next());
+  }
+
+  if (pathname.startsWith("/order/") || pathname.startsWith("/api/")) {
+    return withPrivateCache(NextResponse.next());
   }
 
   return withHttpsHeaders(NextResponse.next());

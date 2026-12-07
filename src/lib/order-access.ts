@@ -1,23 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
 import type { Order } from "@/lib/order-model";
 import { getCustomerSession, getOrder, requireAdmin } from "@/lib/platform";
+import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
 
-function safeEqualText(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(left, right);
-}
-
-export function tokensMatch(expected: string | undefined, provided: string | undefined) {
-  if (!expected || !provided) return false;
-  return safeEqualText(expected, provided);
-}
-
-export function emailsMatch(expected: string | undefined, provided: string | undefined) {
-  if (!expected || !provided) return false;
-  return safeEqualText(expected.trim().toLowerCase(), provided.trim().toLowerCase());
-}
+export { emailsMatch, tokensMatch };
 
 /** Strip secrets before returning an authorized order to a client. */
 export function publicOrderView(order: Order): Omit<Order, "accessToken"> {

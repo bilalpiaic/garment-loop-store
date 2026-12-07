@@ -9,12 +9,16 @@ import {
   verifyAdminMfa,
   completeAdminMfaSetup,
 } from "@/lib/platform";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 const emailSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
+  orderNumber: z.string().trim().min(1).optional(),
+  accessToken: z.string().trim().min(1).optional(),
 });
 
-const customerVerifySchema = emailSchema.extend({
+const customerVerifySchema = z.object({
+  email: z.string().trim().email("Enter a valid email."),
   code: z
     .string()
     .trim()
@@ -32,14 +36,31 @@ const adminMfaSchema = z.object({
   challengeId: z.string().trim().optional(),
 });
 
+function tooMany(retryAfterSec: number) {
+  return NextResponse.json(
+    { error: "Too many attempts. Try again shortly." },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+  );
+}
+
 /** Customer login step 1: enroll (new) or prompt authenticator verify. */
 export async function handleOtpRequest(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "customer-auth-start"),
+      limit: 20,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const parsed = emailSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
-    const result = await startCustomerAuth(parsed.data.email);
+    const result = await startCustomerAuth(parsed.data.email, {
+      orderNumber: parsed.data.orderNumber,
+      accessToken: parsed.data.accessToken,
+    });
     return NextResponse.json(result);
   } catch (error) {
     return errorResponse(error);
@@ -49,6 +70,13 @@ export async function handleOtpRequest(request: Request) {
 /** Customer login step 2: confirm authenticator / backup code. */
 export async function handleOtpVerify(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "customer-auth-verify"),
+      limit: 40,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const parsed = customerVerifySchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
@@ -71,6 +99,13 @@ export async function handleCustomerLogout() {
 
 export async function handleAdminLogin(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "admin-login"),
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const parsed = adminLoginSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });

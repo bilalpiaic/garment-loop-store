@@ -90,6 +90,11 @@ import {
 import { ensureDemoWalkthrough } from "@/lib/seed-demo";
 import { openSecret, sealSecret } from "@/lib/secret-box";
 import {
+  DatabaseUnavailableError,
+  demoFallbackAllowed,
+} from "@/lib/db-policy";
+import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
+import {
   adminMfaRequiredByPolicy,
   buildOtpAuthUri,
   generateBackupCodes,
@@ -113,14 +118,31 @@ export class PlatformError extends Error {
   }
 }
 
+export { DatabaseUnavailableError };
+
 type MutateFn<T> = (state: PlatformState) => Promise<T> | T;
+
+function verifyStoredTotp(secret: string | undefined, code: string) {
+  if (!secret) return false;
+  try {
+    return verifyTotpCode(openSecret(secret), code);
+  } catch {
+    return false;
+  }
+}
 
 async function loadState(): Promise<{ state: PlatformState; backend: "neon" | "demo" }> {
   if (neonAvailable()) {
     try {
       return { state: await loadNeonState(), backend: "neon" };
     } catch (error) {
-      console.error("[platform] Neon unavailable — using in-memory/file demo store.", error);
+      console.error("[platform] Database unavailable.", error);
+      if (!demoFallbackAllowed()) {
+        throw new DatabaseUnavailableError();
+      }
+      console.error(
+        "[platform] Falling back to demo store (non-production or ALLOW_DEMO_FALLBACK).",
+      );
     }
   }
   return { state: readDemoState(), backend: "demo" };
@@ -132,7 +154,13 @@ async function persistState(state: PlatformState, backend: "neon" | "demo") {
       await saveNeonState(state);
       return;
     } catch (error) {
-      console.error("[platform] Neon save failed — writing demo store instead.", error);
+      console.error("[platform] Database save failed.", error);
+      if (!demoFallbackAllowed()) {
+        throw new DatabaseUnavailableError("Database save failed. Changes were not persisted.");
+      }
+      console.error(
+        "[platform] Writing demo store instead (non-production or ALLOW_DEMO_FALLBACK).",
+      );
     }
   }
   writeDemoState(state);
@@ -578,6 +606,9 @@ export async function createOrder(input: {
     if (cardDemoBlock) {
       return { ok: false, error: cardDemoBlock };
     }
+    if (input.paymentMethod === "cod" && input.customer.country !== "PK") {
+      return { ok: false, error: "Cash on delivery is available in Pakistan only." };
+    }
     if (input.paymentMethod === "stripe" && !stripeConfigured()) {
       return {
         ok: false,
@@ -769,6 +800,9 @@ export async function createOrder(input: {
     if (error instanceof PlatformError) {
       return { ok: false, error: error.message };
     }
+    if (error instanceof DatabaseUnavailableError) {
+      return { ok: false, error: error.message };
+    }
     console.error("Checkout failed", error);
     return { ok: false, error: "Could not place the order. Please try again." };
   }
@@ -850,6 +884,12 @@ export async function updateOrder(
   const result = await mutate((state) => {
     const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
     if (!order) throw new PlatformError("Order not found.", 404);
+    if (patch.paymentStatus === "paid") {
+      const actor = actorId ? state.adminUsers.find((item) => item.id === actorId) : undefined;
+      if (!actor || (actor.role !== "owner" && actor.role !== "admin")) {
+        throw new PlatformError("Only owner or admin can mark an order paid.", 403);
+      }
+    }
     const previous = order.status;
     if (patch.status) order.status = patch.status;
     if (patch.paymentStatus) order.paymentStatus = patch.paymentStatus;
@@ -1451,12 +1491,50 @@ function customerTotpEnrolled(customer: { totpEnabled?: boolean; totpSecret?: st
   return Boolean(customer?.totpEnabled && customer?.totpSecret);
 }
 
+export type CustomerAuthProof = {
+  orderNumber?: string;
+  accessToken?: string;
+};
+
+function customerNeedsEnrollmentProof(
+  state: PlatformState,
+  customer: { id: string; email: string; phone?: string; fullName?: string } | undefined,
+) {
+  if (!customer) return false;
+  const email = customer.email.toLowerCase();
+  const hasOrders = state.orders.some(
+    (order) =>
+      order.customerId === customer.id || order.customer.email.toLowerCase() === email,
+  );
+  const hasAddresses = state.addresses.some((address) => address.customerId === customer.id);
+  return hasOrders || hasAddresses || Boolean(customer.phone) || Boolean(customer.fullName);
+}
+
+function enrollmentProofAccepted(
+  state: PlatformState,
+  email: string,
+  proof: CustomerAuthProof | undefined,
+) {
+  const orderNumber = proof?.orderNumber?.trim();
+  const accessToken = proof?.accessToken?.trim();
+  if (!orderNumber || !accessToken) return false;
+  const order = state.orders.find(
+    (item) =>
+      item.orderNumber.toUpperCase() === orderNumber.toUpperCase() &&
+      emailsMatch(item.customer.email, email),
+  );
+  if (!order) return false;
+  return tokensMatch(order.accessToken, accessToken);
+}
+
 /**
  * Start customer authenticator login.
- * - New / unenrolled emails → enroll (QR + secret + backup codes), no email required.
  * - Enrolled emails → verify with authenticator (or a backup code).
+ * - New emails → enroll (QR + secret + backup codes).
+ * - Existing customers with orders/addresses (from checkout) must prove ownership
+ *   with orderNumber + accessToken before enrollment (prevents account takeover).
  */
-export async function startCustomerAuth(emailRaw: string) {
+export async function startCustomerAuth(emailRaw: string, proof?: CustomerAuthProof) {
   const email = emailRaw.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new PlatformError("Enter a valid email.");
@@ -1488,6 +1566,15 @@ export async function startCustomerAuth(emailRaw: string) {
         ok: true as const,
         status: "verify" as const,
         challengeId,
+      };
+    }
+
+    if (customerNeedsEnrollmentProof(state, customer) && !enrollmentProofAccepted(state, email, proof)) {
+      return {
+        ok: true as const,
+        status: "proof_required" as const,
+        message:
+          "This email already has an order on file. Enter the order number and access token from your confirmation email or order page to set up your authenticator.",
       };
     }
 
@@ -1719,7 +1806,7 @@ export async function verifyAdminMfa(code: string, challengeIdRaw?: string) {
     if (!user?.mfaSecret || !user.mfaEnabled) {
       throw new PlatformError("MFA is not enabled for this account.", 400);
     }
-    if (!verifyTotpCode(user.mfaSecret, code)) {
+    if (!verifyStoredTotp(user.mfaSecret, code)) {
       throw new PlatformError("Invalid authenticator code.", 401);
     }
     state.mfaChallenges = (state.mfaChallenges ?? []).filter((item) => item.id !== challengeId);
@@ -1764,7 +1851,7 @@ export async function completeAdminMfaSetup(code: string, challengeIdRaw?: strin
     if (!verifyTotpCode(challenge.pendingSecret, code)) {
       throw new PlatformError("Invalid authenticator code.", 401);
     }
-    user.mfaSecret = challenge.pendingSecret;
+    user.mfaSecret = sealSecret(challenge.pendingSecret);
     user.mfaEnabled = true;
     user.mfaEnabledAt = new Date().toISOString();
     user.lastLoginAt = new Date().toISOString();
@@ -1828,7 +1915,7 @@ export async function confirmMfaEnrollment(actorId: string, challengeId: string,
     if (!verifyTotpCode(challenge.pendingSecret, code)) {
       throw new PlatformError("Invalid authenticator code.", 401);
     }
-    user.mfaSecret = challenge.pendingSecret;
+    user.mfaSecret = sealSecret(challenge.pendingSecret);
     user.mfaEnabled = true;
     user.mfaEnabledAt = new Date().toISOString();
     state.mfaChallenges = (state.mfaChallenges ?? []).filter((item) => item.id !== challengeId);
@@ -1852,7 +1939,7 @@ export async function disableMfa(actorId: string, code: string) {
     if (adminMfaRequiredByPolicy() && (user.role === "owner" || user.role === "admin")) {
       throw new PlatformError("ADMIN_MFA_REQUIRED is on — owner/admin cannot disable MFA.");
     }
-    if (!verifyTotpCode(user.mfaSecret, code)) {
+    if (!verifyStoredTotp(user.mfaSecret, code)) {
       throw new PlatformError("Invalid authenticator code.", 401);
     }
     user.mfaEnabled = false;
@@ -2134,17 +2221,29 @@ export async function saveAdminUser(input: {
           throw new PlatformError("Cannot remove or deactivate the last owner.", 400);
         }
       }
+      const roleChanged = user.role !== nextRole;
+      const deactivated = user.active && nextActive === false;
       user.email = email;
       user.name = input.name;
       user.role = nextRole;
       if (input.active !== undefined) user.active = input.active;
+      const passwordChanged = Boolean(input.password);
       if (input.password) user.passwordHash = await hashPassword(input.password);
+      if (passwordChanged || roleChanged || deactivated) {
+        state.sessions = state.sessions.filter(
+          (session) => !(session.kind === "admin" && session.userId === user.id),
+        );
+      }
       writeAudit(state, auditActor(state, input.actorId), {
         action: "user.save",
         entity: "admin_user",
         entityId: user.id,
         summary: `Updated admin user ${user.email}`,
-        meta: { role: user.role, active: user.active },
+        meta: {
+          role: user.role,
+          active: user.active,
+          sessionsInvalidated: passwordChanged || roleChanged || deactivated,
+        },
       });
       return publicAdmin(user);
     }
@@ -2307,6 +2406,20 @@ export async function markOrderPaid(orderNumber: string, stripeSessionId?: strin
       (item) => item.orderNumber === orderNumber || item.orderNumber === orderNumber.toUpperCase(),
     );
     if (!order) throw new PlatformError("Order not found.", 404);
+    if (order.paymentMethod === "stripe" && stripeSessionId) {
+      const knownPi = order.stripePaymentIntentId;
+      const knownSession = order.stripeSessionId;
+      if (knownPi && stripeSessionId.startsWith("pi_") && knownPi !== stripeSessionId) {
+        throw new PlatformError("Payment intent does not match this order.", 400);
+      }
+      if (
+        knownSession &&
+        stripeSessionId.startsWith("cs_") &&
+        knownSession !== stripeSessionId
+      ) {
+        throw new PlatformError("Checkout session does not match this order.", 400);
+      }
+    }
     const newlyPaid = order.paymentStatus !== "paid";
     order.paymentStatus = "paid";
     if (order.status === "pending") order.status = "confirmed";
@@ -2843,6 +2956,9 @@ export async function updateReturnRequest(
     } else if (action === "reject") {
       request.status = "rejected";
     } else if (action === "restock") {
+      if (request.status === "restocked") {
+        throw new PlatformError("This return was already restocked.", 409);
+      }
       restockReturnItems(state, request, now);
       request.status = "restocked";
     } else if (action === "refund") {

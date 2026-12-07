@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getOrder } from "@/lib/orders";
+import { authorizeOrderAccess } from "@/lib/order-access";
 import { attachStripePaymentIntent } from "@/lib/platform";
 import { getOrCreateStripePaymentIntent, stripeConfigured } from "@/lib/stripe";
 
@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   orderNumber: z.string().min(1),
+  accessToken: z.string().min(1).optional(),
+  email: z.string().trim().email().optional(),
 });
 
 /** Reuse or create a PaymentIntent for a pending Stripe order (avoids duplicate charges). */
@@ -28,10 +30,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Order number required." }, { status: 400 });
   }
 
-  const order = await getOrder(parsed.data.orderNumber);
-  if (!order) {
+  const headerToken = request.headers.get("x-order-token");
+  const access = await authorizeOrderAccess(parsed.data.orderNumber, {
+    token: parsed.data.accessToken ?? headerToken,
+    email: parsed.data.email,
+  });
+  if (!access.ok) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
+
+  const order = access.order;
   if (order.paymentMethod !== "stripe") {
     return NextResponse.json({ error: "This order is not a Stripe payment." }, { status: 400 });
   }

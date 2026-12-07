@@ -15,9 +15,11 @@ type StoredPay = {
 
 export function StripePayPage({
   order,
+  accessToken,
   siteName = "GarmentLoop",
 }: {
   order: Order;
+  accessToken?: string;
   siteName?: string;
 }) {
   const [payload, setPayload] = useState<StoredPay | null>(null);
@@ -46,8 +48,14 @@ export function StripePayPage({
 
         const response = await fetch("/api/stripe/payment-intent", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderNumber: order.orderNumber }),
+          headers: {
+            "Content-Type": "application/json",
+            ...(accessToken ? { "x-order-token": accessToken } : {}),
+          },
+          body: JSON.stringify({
+            orderNumber: order.orderNumber,
+            ...(accessToken ? { accessToken } : {}),
+          }),
         });
         const data = (await response.json()) as StoredPay & { error?: string };
         if (!response.ok || !data.clientSecret || !data.publishableKey) {
@@ -76,7 +84,7 @@ export function StripePayPage({
     return () => {
       cancelled = true;
     };
-  }, [order.orderNumber]);
+  }, [order.orderNumber, accessToken]);
 
   if (order.paymentStatus === "paid") {
     return (

@@ -36,6 +36,8 @@ export const orders = mysqlTable("orders", {
   notes: text("notes"),
   discountCode: varchar("discount_code", { length: 64 }),
   stripeSessionId: varchar("stripe_session_id", { length: 191 }),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 191 }),
+  accessToken: varchar("access_token", { length: 128 }),
 });
 
 export const platformState = mysqlTable("platform_state", {

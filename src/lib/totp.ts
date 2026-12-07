@@ -112,7 +112,13 @@ function fromBase32(input: string) {
   return Buffer.from(bytes);
 }
 
-/** When true, owner/admin must enroll and use TOTP. Staff remain optional. */
+/**
+ * When true, owner/admin must enroll and use TOTP. Staff remain optional.
+ * Production defaults to required unless explicitly disabled with ADMIN_MFA_REQUIRED=0.
+ */
 export function adminMfaRequiredByPolicy() {
-  return process.env.ADMIN_MFA_REQUIRED === "1" || process.env.ADMIN_MFA_REQUIRED === "true";
+  const raw = process.env.ADMIN_MFA_REQUIRED?.trim().toLowerCase();
+  if (raw === "0" || raw === "false" || raw === "off") return false;
+  if (raw === "1" || raw === "true" || raw === "on") return true;
+  return process.env.NODE_ENV === "production";
 }

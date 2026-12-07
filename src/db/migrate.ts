@@ -93,6 +93,8 @@ async function applyPostgresSchema() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_method_id text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_label text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_session_id text`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id text`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS access_token text`;
   await sql.query(PLACE_ORDER_FN);
 
   for (const { variant } of allVariants()) {
@@ -141,7 +143,9 @@ async function applyMysqlSchema() {
       courier VARCHAR(191) NULL,
       notes TEXT NULL,
       discount_code VARCHAR(64) NULL,
-      stripe_session_id VARCHAR(191) NULL
+      stripe_session_id VARCHAR(191) NULL,
+      stripe_payment_intent_id VARCHAR(191) NULL,
+      access_token VARCHAR(128) NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
@@ -162,6 +166,19 @@ async function applyMysqlSchema() {
   await pool.query(`
     INSERT IGNORE INTO order_number_seq (id, next_val) VALUES (1, 1)
   `);
+
+  // Additive columns for older MySQL installs (ignore duplicate-column errors).
+  for (const ddl of [
+    "ALTER TABLE orders ADD COLUMN stripe_payment_intent_id VARCHAR(191) NULL",
+    "ALTER TABLE orders ADD COLUMN access_token VARCHAR(128) NULL",
+  ]) {
+    try {
+      await pool.query(ddl);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/duplicate column/i.test(message)) throw error;
+    }
+  }
 
   for (const { variant } of allVariants()) {
     await pool.query(

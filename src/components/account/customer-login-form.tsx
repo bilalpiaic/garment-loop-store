@@ -7,16 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Step = "email" | "enroll" | "verify";
+type Step = "email" | "proof" | "enroll" | "verify";
 
 type StartResponse = {
   error?: string;
   ok?: boolean;
-  status?: "enroll" | "verify";
+  status?: "enroll" | "verify" | "proof_required";
   challengeId?: string;
   secret?: string;
   otpauthUrl?: string;
   backupCodes?: string[];
+  message?: string;
 };
 
 export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: string }) {
@@ -24,7 +25,9 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
   const params = useSearchParams();
   const next = params.get("next") || "/account";
   const brand = siteName.trim() || "GarmentLoop";
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.get("email") ?? "");
+  const [orderNumber, setOrderNumber] = useState(params.get("order") ?? "");
+  const [accessToken, setAccessToken] = useState(params.get("t") ?? "");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<Step>("email");
   const [pending, setPending] = useState(false);
@@ -34,6 +37,7 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [proofMessage, setProofMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,13 +65,18 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
     };
   }, [otpauthUrl]);
 
-  async function startAuth() {
+  async function startAuth(withProof: boolean) {
     setPending(true);
     try {
+      const body: Record<string, string> = { email };
+      if (withProof) {
+        if (orderNumber.trim()) body.orderNumber = orderNumber.trim();
+        if (accessToken.trim()) body.accessToken = accessToken.trim();
+      }
       const response = await fetch("/api/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(body),
       });
       const data = (await response.json()) as StartResponse;
       if (!response.ok) {
@@ -76,6 +85,15 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
       }
       setChallengeId(data.challengeId ?? null);
       setCode("");
+      if (data.status === "proof_required") {
+        setProofMessage(
+          data.message ??
+            "Enter your order number and access token from the confirmation page or email.",
+        );
+        setStep("proof");
+        toast.message("Order confirmation required to set up this account.");
+        return;
+      }
       if (data.status === "enroll") {
         setSecret(data.secret ?? null);
         setOtpauthUrl(data.otpauthUrl ?? null);
@@ -135,6 +153,7 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
     setBackupCodes([]);
     setQrDataUrl(null);
     setCopied(false);
+    setProofMessage(null);
   }
 
   return (
@@ -158,10 +177,56 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
             type="button"
             className="h-11 w-full"
             disabled={pending || !email.trim()}
-            onClick={startAuth}
+            onClick={() => startAuth(Boolean(orderNumber.trim() && accessToken.trim()))}
           >
             {pending ? "Please wait…" : "Continue"}
           </Button>
+        </>
+      ) : null}
+
+      {step === "proof" ? (
+        <>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {proofMessage ??
+              "This email already has an order. Confirm with the order number and access token from your confirmation link."}
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="order-number">Order number</Label>
+            <Input
+              id="order-number"
+              value={orderNumber}
+              onChange={(event) => setOrderNumber(event.target.value)}
+              className="h-11"
+              placeholder="GL-0001"
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="access-token">Access token</Label>
+            <Input
+              id="access-token"
+              value={accessToken}
+              onChange={(event) => setAccessToken(event.target.value)}
+              className="h-11 font-mono text-xs sm:text-sm"
+              placeholder="From ?t= on your order link"
+              autoComplete="off"
+            />
+          </div>
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={pending || !orderNumber.trim() || !accessToken.trim()}
+            onClick={() => startAuth(true)}
+          >
+            {pending ? "Checking…" : "Continue to authenticator setup"}
+          </Button>
+          <button
+            type="button"
+            className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
+            onClick={resetToEmail}
+          >
+            Use a different email
+          </button>
         </>
       ) : null}
 
