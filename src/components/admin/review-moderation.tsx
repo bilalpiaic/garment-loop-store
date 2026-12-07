@@ -49,6 +49,7 @@ export function ReviewModeration({ reviews }: { reviews: ProductReview[] }) {
   }
 
   async function remove(id: string) {
+    if (!window.confirm("Delete this review permanently?")) return;
     const response = await fetch(`/api/reviews?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) {

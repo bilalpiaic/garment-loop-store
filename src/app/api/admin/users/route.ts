@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { errorResponse } from "@/lib/http";
 import { adminUserSchema } from "@/lib/admin-schemas";
-import { listAdminUsers, requireAdmin, saveAdminUser } from "@/lib/platform";
+import { deleteAdminUser, listAdminUsers, requireAdmin, saveAdminUser } from "@/lib/platform";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,25 @@ export async function POST(request: Request) {
       actorId: session.user.id,
     });
     return NextResponse.json({ user });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await requireAdmin("users.manage");
+    const id = new URL(request.url).searchParams.get("id")?.trim();
+    const parsed = z.string().min(1).safeParse(id);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "User id is required." }, { status: 400 });
+    }
+    const result = await deleteAdminUser({
+      id: parsed.data,
+      actorRole: session.user.role,
+      actorId: session.user.id,
+    });
+    return NextResponse.json(result);
   } catch (error) {
     return errorResponse(error);
   }

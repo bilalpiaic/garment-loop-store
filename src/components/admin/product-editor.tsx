@@ -357,6 +357,7 @@ export function ProductEditor({
             className="h-11"
             disabled={pending}
             onClick={async () => {
+              if (!window.confirm("Archive this product? It will be hidden from the storefront.")) return;
               setPending(true);
               try {
                 const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
