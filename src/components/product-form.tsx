@@ -181,7 +181,7 @@ export function ProductForm({ product }: { product: Product }) {
       {/* Mobile sticky buy bar — sits above sticky bag when bag has items */}
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-cream/95 px-3 pt-2.5 backdrop-blur-md safe-pb-bar sm:px-4 md:hidden",
+          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-background/95 px-3 pt-2.5 backdrop-blur-md safe-pb-bar sm:px-4 md:hidden",
           bagCount > 0
             ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))]"
             : "bottom-0",
@@ -189,8 +189,8 @@ export function ProductForm({ product }: { product: Product }) {
       >
         <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-ink/75">{product.title}</p>
-            <p className="text-[15px] font-semibold tabular-nums text-ink">
+            <p className="truncate text-xs text-muted-foreground">{product.title}</p>
+            <p className="text-[15px] font-semibold tabular-nums text-foreground">
               <Price amountPkr={price} compareAtPkr={compare} />
             </p>
           </div>

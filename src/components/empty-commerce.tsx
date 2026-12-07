@@ -22,11 +22,11 @@ export function EmptyCommerce({
   return (
     <div
       className={cn(
-        "border border-border/55 bg-[color:var(--cream)]/35 px-5 py-10 text-center sm:px-8 sm:py-12",
+        "border border-border/55 bg-card/50 px-5 py-10 text-center sm:px-8 sm:py-12",
         className,
       )}
     >
-      <p className="font-serif text-xl tracking-tight text-ink sm:text-2xl">{title}</p>
+      <p className="font-serif text-xl tracking-tight text-foreground sm:text-2xl">{title}</p>
       {description ? (
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{description}</p>
       ) : null}

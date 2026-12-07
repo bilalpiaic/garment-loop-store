@@ -119,6 +119,54 @@
   --sidebar-accent-foreground: #f3ebe0;
   --sidebar-border: #24352c;
   --sidebar-ring: #c8a96b;
+
+  /* Atmosphere stops (referenced by body; flipped in .dark) */
+  --atmosphere-top: #f7f1e8;
+  --atmosphere-mid: #f3ebe0;
+  --atmosphere-bottom: #ebe2d4;
+  --grain-opacity: 0.035;
+  --grain-blend: multiply;
+  color-scheme: light;
+}
+
+/*
+  Dark — same Atelier Ink brand, inverted surfaces.
+  Keep --ink / --cream / --olive as brand constants for intentional dark chrome
+  (hero, announcement, olive bands). Semantic tokens + atmosphere flip for theme.
+*/
+.dark {
+  --background: #0f1612;
+  --foreground: #efe6d8;
+  --card: #162019;
+  --card-foreground: #efe6d8;
+  --popover: #1a2420;
+  --popover-foreground: #efe6d8;
+  --primary: #3d6350;
+  --primary-foreground: #f3ebe0;
+  --secondary: #1a2820;
+  --secondary-foreground: #efe6d8;
+  --muted: #1a2820;
+  --muted-foreground: #b7c0b4;
+  --accent: #c8a96b;
+  --accent-foreground: #0e1612;
+  --destructive: #c97858;
+  --border: #2c3d34;
+  --input: #2c3d34;
+  --ring: #c8a96b;
+  --chart-1: #3d6350;
+  --chart-2: #c8a96b;
+  --chart-3: #7f9178;
+  --chart-4: #c97858;
+  --chart-5: #efe6d8;
+  --sage-ink: #b7c0b4;
+  /* Keep --charcoal / --ink / --cream as brand constants for photo badges & dark chrome. */
+
+  --atmosphere-top: #0c1210;
+  --atmosphere-mid: #0f1612;
+  --atmosphere-bottom: #152019;
+  --grain-opacity: 0.055;
+  --grain-blend: soft-light;
+  color-scheme: dark;
 }
 
 @keyframes fade-up {
@@ -218,14 +266,22 @@
   body {
     @apply bg-background text-foreground antialiased;
     overflow-x: clip;
-    background-color: var(--cream);
+    background-color: var(--background);
     background-image:
       radial-gradient(ellipse 95% 65% at 6% -10%, color-mix(in oklab, var(--olive-deep) 18%, transparent), transparent 54%),
       radial-gradient(ellipse 70% 50% at 98% 4%, color-mix(in oklab, var(--ink) 12%, transparent), transparent 50%),
       radial-gradient(ellipse 55% 42% at 48% 100%, color-mix(in oklab, var(--sage) 14%, transparent), transparent 58%),
       radial-gradient(ellipse 40% 30% at 72% 28%, color-mix(in oklab, var(--champagne) 8%, transparent), transparent 55%),
-      linear-gradient(180deg, #f7f1e8 0%, var(--cream) 38%, #ebe2d4 100%);
+      linear-gradient(180deg, var(--atmosphere-top) 0%, var(--atmosphere-mid) 38%, var(--atmosphere-bottom) 100%);
     background-attachment: scroll;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(ellipse 95% 65% at 6% -10%, color-mix(in oklab, var(--olive-jewel) 22%, transparent), transparent 54%),
+      radial-gradient(ellipse 70% 50% at 98% 4%, color-mix(in oklab, var(--champagne) 10%, transparent), transparent 50%),
+      radial-gradient(ellipse 55% 42% at 48% 100%, color-mix(in oklab, var(--olive-deep) 28%, transparent), transparent 58%),
+      radial-gradient(ellipse 40% 30% at 72% 28%, color-mix(in oklab, var(--champagne) 6%, transparent), transparent 55%),
+      linear-gradient(180deg, var(--atmosphere-top) 0%, var(--atmosphere-mid) 42%, var(--atmosphere-bottom) 100%);
   }
   @media (min-width: 1024px) {
     body {
@@ -238,8 +294,8 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    opacity: 0.035;
-    mix-blend-mode: multiply;
+    opacity: var(--grain-opacity);
+    mix-blend-mode: var(--grain-blend);
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   body::after {
@@ -252,6 +308,11 @@
       radial-gradient(ellipse 45% 40% at 18% 22%, color-mix(in oklab, var(--olive-jewel) 10%, transparent), transparent 70%),
       radial-gradient(ellipse 40% 35% at 82% 68%, color-mix(in oklab, var(--ink) 7%, transparent), transparent 72%);
     animation: ambient-drift 28s ease-in-out infinite;
+  }
+  .dark body::after {
+    background:
+      radial-gradient(ellipse 45% 40% at 18% 22%, color-mix(in oklab, var(--olive-jewel) 16%, transparent), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 82% 68%, color-mix(in oklab, var(--champagne) 8%, transparent), transparent 72%);
   }
   h1,
   h2,
@@ -354,11 +415,31 @@
   .ink-band a:hover {
     color: var(--olive);
   }
+  .dark .ink-band {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--olive-deep) 72%, var(--ink)),
+        color-mix(in oklab, var(--ink) 88%, #0a100e)
+      );
+    color: var(--cream);
+    border-color: color-mix(in oklab, var(--champagne) 28%, transparent);
+  }
+  .dark .ink-band a {
+    color: color-mix(in oklab, var(--cream) 92%, white);
+  }
+  .dark .ink-band a:hover {
+    color: var(--champagne-soft);
+  }
   .glass-header {
     background: color-mix(in oklab, var(--cream) 94%, transparent);
     border-bottom: 1px solid color-mix(in oklab, var(--champagne) 35%, transparent);
     backdrop-filter: blur(16px) saturate(1.1);
     -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  }
+  .dark .glass-header {
+    background: color-mix(in oklab, var(--atmosphere-mid) 88%, transparent);
+    border-bottom-color: color-mix(in oklab, var(--champagne) 22%, transparent);
   }
   .atelier-panel {
     background:
@@ -372,6 +453,18 @@
     box-shadow:
       0 1px 0 color-mix(in oklab, white 55%, transparent),
       0 20px 44px -30px color-mix(in oklab, var(--ink) 42%, transparent);
+  }
+  .dark .atelier-panel {
+    background:
+      linear-gradient(
+        168deg,
+        color-mix(in oklab, var(--card) 92%, var(--olive-jewel) 8%),
+        color-mix(in oklab, var(--card) 88%, var(--champagne) 4%)
+      ),
+      var(--card);
+    box-shadow:
+      0 1px 0 color-mix(in oklab, white 6%, transparent),
+      0 20px 44px -28px color-mix(in oklab, black 55%, transparent);
   }
   .reveal-pending {
     opacity: 0;
@@ -463,6 +556,12 @@
       radial-gradient(ellipse 60% 40% at -5% 30%, color-mix(in oklab, var(--olive) 10%, transparent), transparent 50%),
       linear-gradient(180deg, color-mix(in oklab, var(--ivory) 88%, white), var(--cream));
   }
+  .dark .admin-canvas {
+    background:
+      radial-gradient(ellipse 80% 50% at 100% -10%, color-mix(in oklab, var(--champagne) 12%, transparent), transparent 55%),
+      radial-gradient(ellipse 60% 40% at -5% 30%, color-mix(in oklab, var(--olive-jewel) 14%, transparent), transparent 50%),
+      linear-gradient(180deg, var(--atmosphere-top), var(--atmosphere-mid));
+  }
   .admin-sidebar {
     background:
       linear-gradient(180deg, color-mix(in oklab, #152019 70%, var(--ink)), var(--ink) 40%, #0a100e);
@@ -474,6 +573,9 @@
     border-bottom: 1px solid color-mix(in oklab, var(--champagne) 32%, transparent);
     backdrop-filter: blur(16px) saturate(1.12);
     -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  }
+  .dark .admin-topbar {
+    background: color-mix(in oklab, var(--atmosphere-mid) 88%, transparent);
   }
   .admin-main {
     animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;

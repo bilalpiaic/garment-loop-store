@@ -16,17 +16,17 @@ export function SiteFooter({
   const whatsapp = config.footerWhatsapp;
   const phone = config.footerPhone;
   const linkClass =
-    "inline-flex min-h-10 items-center py-1 text-ink hover:text-olive sm:min-h-0 sm:py-0.5";
+    "inline-flex min-h-10 items-center py-1 sm:min-h-0 sm:py-0.5";
 
   return (
     <footer className="ink-band mt-auto border-t border-champagne/35 pb-[4.5rem] md:pb-0">
       <div className="gold-rule opacity-80" />
       <div className="page-shell grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:gap-x-8 sm:gap-y-10 sm:py-12 md:grid-cols-4 md:gap-x-10 lg:py-14">
         <div className="col-span-2 space-y-3.5 md:col-span-1">
-          <p className="font-serif text-[1.75rem] leading-none tracking-tight text-ink sm:text-2xl">
+          <p className="font-serif text-[1.75rem] leading-none tracking-tight sm:text-2xl">
             {siteName}
           </p>
-          <p className="max-w-md text-base leading-relaxed text-ink/80 sm:text-[15px]">
+          <p className="max-w-md text-base leading-relaxed opacity-80 sm:text-[15px]">
             {config.footerBlurb}
           </p>
         </div>
@@ -65,14 +65,11 @@ export function SiteFooter({
         ))}
         <div className="min-w-0">
           <p className="section-kicker mb-3.5">Contact</p>
-          <ul className="space-y-1 text-base text-ink/85 sm:space-y-2 sm:text-[15px]">
+          <ul className="space-y-1 text-base opacity-90 sm:space-y-2 sm:text-[15px]">
             {isWhatsAppConfigured(whatsapp) ? (
               <li className="flex min-h-10 flex-wrap items-center gap-x-1.5 py-1 sm:min-h-0 sm:py-0.5">
-                <span className="text-ink/70">WhatsApp</span>
-                <a
-                  className="text-ink hover:text-olive"
-                  href={`https://wa.me/${normalizeWhatsAppDigits(whatsapp)}`}
-                >
+                <span className="opacity-70">WhatsApp</span>
+                <a href={`https://wa.me/${normalizeWhatsAppDigits(whatsapp)}`}>
                   {phone || whatsapp}
                 </a>
               </li>
@@ -91,7 +88,7 @@ export function SiteFooter({
               </li>
             ) : null}
             {phone && !isWhatsAppConfigured(whatsapp) ? (
-              <li className="flex min-h-10 items-center py-1 text-ink sm:min-h-0 sm:py-0.5">
+              <li className="flex min-h-10 items-center py-1 sm:min-h-0 sm:py-0.5">
                 {phone}
               </li>
             ) : null}
@@ -99,7 +96,7 @@ export function SiteFooter({
         </div>
       </div>
       <div className="border-t border-champagne/35">
-        <p className="page-shell py-4 text-sm leading-relaxed text-ink/75">
+        <p className="page-shell py-4 text-sm leading-relaxed opacity-75">
           © {new Date().getFullYear()} {siteName}
           {config.footerBottomNote ? `. ${config.footerBottomNote}` : ""}
         </p>

@@ -108,9 +108,9 @@ export default async function HomePage() {
       </section>
 
       {/* Utility strip */}
-      <div className="border-b border-border/50 bg-[color:var(--ivory)]">
+      <div className="border-b border-border/50 bg-card">
         <div className="page-shell rail-scroll flex gap-5 overflow-x-auto py-3 text-[11px] uppercase tracking-[0.12em] text-foreground/70 sm:justify-center sm:gap-8 sm:overflow-visible sm:text-[11px] sm:tracking-[0.14em]">
-          <span className="shrink-0 text-ink">Free delivery over PKR {site.freeShippingThresholdPkr.toLocaleString("en-PK")}</span>
+          <span className="shrink-0 text-foreground">Free delivery over PKR {site.freeShippingThresholdPkr.toLocaleString("en-PK")}</span>
           <span className="shrink-0">COD in Pakistan</span>
           <span className="shrink-0">Easy returns</span>
         </div>

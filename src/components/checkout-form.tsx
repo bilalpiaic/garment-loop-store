@@ -363,7 +363,7 @@ export function CheckoutForm({
 
   if (items.length === 0) {
     return (
-      <div className="border border-border/55 bg-[color:var(--cream)]/35 px-5 py-10 text-center sm:px-8 sm:py-12">
+      <div className="border border-border/55 bg-card/50 px-5 py-10 text-center sm:px-8 sm:py-12">
         <p className="font-serif text-xl tracking-tight sm:text-2xl">Nothing to check out</p>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
           Add a jacket or knit before placing an order.

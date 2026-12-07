@@ -26,7 +26,7 @@ export default function CartPage() {
           before you order.
         </p>
       </div>
-      <div className="h-fit border border-border/55 bg-[color:var(--cream)]/50 md:sticky md:top-24">
+      <div className="h-fit border border-border/55 bg-card/60 md:sticky md:top-24">
         <div className="border-b border-champagne/30 bg-[color:var(--olive-deep)] px-4 py-3">
           <p className="text-[10px] uppercase tracking-[0.16em] text-cream/70">Summary</p>
           <p className="mt-0.5 font-serif text-lg text-cream">Order total</p>
