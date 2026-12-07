@@ -16,7 +16,7 @@ export default async function CheckoutPage() {
   const defaultAddress = session?.addresses.find((item) => item.isDefault) ?? session?.addresses[0];
   const stripeEnabled = stripeConfigured();
   return (
-    <div className="page-shell py-6 sm:py-8 lg:py-10">
+    <div className="page-shell py-6 pb-28 sm:py-8 md:pb-10 lg:py-10">
       <p className="section-kicker">Checkout</p>
       <h1 className="mt-1 font-serif text-2xl tracking-tight sm:text-3xl lg:text-4xl">
         Place your order

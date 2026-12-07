@@ -3,9 +3,11 @@ import { SiteFooter } from "@/components/site-footer";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { ConsentBanner } from "@/components/consent-banner";
 import { NewsletterInvite } from "@/components/newsletter-invite";
+import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { StorefrontAnalytics } from "@/components/analytics/storefront-analytics";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
 import { getCustomerSession, getPublishedCatalog, getSettings } from "@/lib/platform";
+import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
     getSettings(),
   ]);
   const chrome = settings.chrome;
+  const whatsapp = resolveStoreWhatsApp(settings.whatsapp, chrome?.footerWhatsapp);
   return (
     <CatalogProvider catalog={catalog}>
       <a
@@ -29,6 +32,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
         {children}
       </main>
       <SiteFooter categories={catalog.categories} chrome={chrome} />
+      <WhatsAppFab whatsapp={whatsapp} />
       <ConsentBanner />
       <NewsletterInvite />
       <StorefrontAnalytics />

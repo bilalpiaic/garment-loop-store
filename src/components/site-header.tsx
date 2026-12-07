@@ -56,14 +56,15 @@ export function SiteHeader({
   );
 
   const announcement = config.announcement.trim();
+  // Aggressive mobile shorten — wide tracking + uppercase overflows ~375 quickly.
   const announcementShort =
-    announcement.length > 42 ? `${announcement.slice(0, 40).trimEnd()}…` : announcement;
+    announcement.length > 30 ? `${announcement.slice(0, 28).trimEnd()}…` : announcement;
 
   return (
     <>
       {announcement ? (
         <div className="bg-[color:var(--olive-deep)] text-cream">
-          <p className="page-shell py-1.5 text-center text-[10px] tracking-[0.14em] uppercase text-cream/90 sm:py-2 sm:text-[11px] sm:tracking-[0.2em]">
+          <p className="page-shell truncate py-1.5 text-center text-[10px] tracking-[0.08em] uppercase text-cream/90 sm:overflow-visible sm:whitespace-normal sm:py-2 sm:text-[11px] sm:tracking-[0.16em] md:tracking-[0.2em]">
             <span className="sm:hidden">{announcementShort}</span>
             <span className="hidden sm:inline">{announcement}</span>
           </p>
@@ -78,7 +79,7 @@ export function SiteHeader({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11 shrink-0 md:hidden"
+                    className="size-11 shrink-0 lg:hidden"
                     aria-label="Open menu"
                   />
                 }
@@ -179,12 +180,12 @@ export function SiteHeader({
             </Sheet>
             <Link
               href="/"
-              className="truncate font-serif text-[1.35rem] tracking-tight text-ink transition-colors hover:text-olive sm:text-[1.7rem]"
+              className="max-w-[9.5rem] truncate font-serif text-[1.25rem] tracking-tight text-ink transition-colors hover:text-olive sm:max-w-[14rem] sm:text-[1.55rem] lg:max-w-none lg:text-[1.7rem]"
             >
               {siteName}
             </Link>
           </div>
-          <nav className="hidden items-center gap-6 text-sm lg:gap-8 md:flex">
+          <nav className="hidden items-center gap-5 text-sm xl:gap-8 lg:flex">
             {nav.map((item) => (
               <Link
                 key={`${item.href}-${item.label}`}

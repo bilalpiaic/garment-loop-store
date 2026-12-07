@@ -48,13 +48,15 @@ export default async function ShopPage({
         : "All products";
 
   return (
-    <div className="page-shell-wide pb-24 pt-4 sm:py-6 lg:py-8 md:pb-10">
+    <div className="page-shell-wide pb-28 pt-4 sm:py-6 lg:py-8 md:pb-10">
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border/50 pb-3 sm:pb-4">
-        <div>
+        <div className="min-w-0">
           <p className="section-kicker">Shop</p>
-          <h1 className="mt-0.5 font-serif text-2xl tracking-tight sm:text-3xl">{heading}</h1>
+          <h1 className="mt-0.5 truncate font-serif text-2xl tracking-tight sm:text-3xl">
+            {heading}
+          </h1>
         </div>
-        <p className="text-xs tabular-nums text-muted-foreground sm:text-sm">
+        <p className="shrink-0 text-xs tabular-nums text-muted-foreground sm:text-sm">
           {products.length} piece{products.length === 1 ? "" : "s"}
         </p>
       </div>

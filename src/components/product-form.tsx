@@ -181,11 +181,13 @@ export function ProductForm({ product }: { product: Product }) {
       {/* Mobile sticky buy bar — sits above sticky bag when bag has items */}
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-cream/95 px-4 pt-2.5 backdrop-blur-md safe-pb-bar md:hidden",
-          bagCount > 0 ? "bottom-14" : "bottom-0",
+          "pointer-events-none fixed inset-x-0 z-30 border-t border-border/60 bg-cream/95 px-3 pt-2.5 backdrop-blur-md safe-pb-bar sm:px-4 md:hidden",
+          bagCount > 0
+            ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))]"
+            : "bottom-0",
         )}
       >
-        <div className="pointer-events-auto flex items-center gap-2.5">
+        <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] text-muted-foreground">{product.title}</p>
             <p className="text-sm font-semibold tabular-nums">
@@ -196,7 +198,7 @@ export function ProductForm({ product }: { product: Product }) {
             type="button"
             data-testid="add-to-bag"
             className={cn(
-              "btn-lux h-12 shrink-0 rounded-none px-5 text-sm font-medium",
+              "btn-lux h-11 shrink-0 rounded-none px-4 text-sm font-medium sm:h-12 sm:px-5",
               bagPulse && "bag-pulse",
               selected && inStock
                 ? "bg-primary text-primary-foreground"

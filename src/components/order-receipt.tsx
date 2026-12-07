@@ -144,13 +144,20 @@ export function OrderReceipt({
           </p>
         ) : null}
       </div>
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {wa ? (
-          <Button className="h-11 px-6" render={<a href={wa} target="_blank" rel="noreferrer" />}>
+          <Button
+            className="h-11 w-full px-6 sm:w-auto"
+            render={<a href={wa} target="_blank" rel="noreferrer" />}
+          >
             Continue on WhatsApp
           </Button>
         ) : null}
-        <Button variant="outline" className="h-11 px-6" render={<Link href="/shop" />}>
+        <Button
+          variant="outline"
+          className="h-11 w-full px-6 sm:w-auto"
+          render={<Link href="/shop" />}
+        >
           Continue shopping
         </Button>
       </div>

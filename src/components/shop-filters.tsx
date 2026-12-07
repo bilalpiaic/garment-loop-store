@@ -181,10 +181,10 @@ export function ShopFilters({
   return (
     <div className="lg:contents">
       <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-border/60 bg-[color:var(--cream)]/96 px-4 backdrop-blur-md sm:top-[4.25rem] sm:-mx-5 sm:px-5 lg:col-span-2 lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/40 py-2.5 lg:border-b lg:border-border/55 lg:py-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-border/40 py-2.5 sm:gap-x-3 lg:border-b lg:border-border/55 lg:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             {typeof resultCount === "number" ? (
-              <p className="shrink-0 text-xs tabular-nums text-muted-foreground sm:text-sm">
+              <p className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:block sm:text-sm">
                 {resultCount} result{resultCount === 1 ? "" : "s"}
               </p>
             ) : null}
@@ -193,7 +193,7 @@ export function ShopFilters({
                 render={
                   <Button
                     variant="outline"
-                    className="h-10 gap-1.5 rounded-none border-border/80 px-3 text-xs font-medium uppercase tracking-[0.12em] lg:hidden"
+                    className="h-10 gap-1.5 rounded-none border-border/80 px-2.5 text-[11px] font-medium uppercase tracking-[0.1em] sm:px-3 sm:text-xs sm:tracking-[0.12em] lg:hidden"
                   />
                 }
               >
@@ -223,7 +223,7 @@ export function ShopFilters({
                   </FacetGroup>
                   {facets}
                 </div>
-                <SheetFooter className="border-t border-border/55 px-4 py-3">
+                <SheetFooter className="border-t border-border/55 px-4 py-3 safe-pb-bar">
                   <div className="flex w-full gap-2">
                     {hasFilters ? (
                       <Button
@@ -238,20 +238,22 @@ export function ShopFilters({
                       </Button>
                     ) : null}
                     <Button
-                      className="h-11 flex-[1.4] rounded-none bg-primary text-primary-foreground"
+                      className="h-11 min-w-0 flex-[1.4] rounded-none bg-primary text-primary-foreground"
                       onClick={() => setFiltersOpen(false)}
                     >
-                      Show results
-                      {typeof resultCount === "number" ? ` · ${resultCount}` : ""}
+                      <span className="truncate">
+                        Show results
+                        {typeof resultCount === "number" ? ` · ${resultCount}` : ""}
+                      </span>
                     </Button>
                   </div>
                 </SheetFooter>
               </SheetContent>
             </Sheet>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             {sortSelect}
-            <span className="hidden sm:inline-flex">{priceSelect}</span>
+            <span className="hidden min-w-0 md:inline-flex">{priceSelect}</span>
             {hasFilters ? (
               <Button
                 variant="ghost"

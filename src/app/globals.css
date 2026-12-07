@@ -221,7 +221,12 @@
       radial-gradient(ellipse 55% 42% at 48% 100%, color-mix(in oklab, var(--sage) 14%, transparent), transparent 58%),
       radial-gradient(ellipse 40% 30% at 72% 28%, color-mix(in oklab, var(--champagne) 8%, transparent), transparent 55%),
       linear-gradient(180deg, #f7f1e8 0%, var(--cream) 38%, #ebe2d4 100%);
-    background-attachment: fixed;
+    background-attachment: scroll;
+  }
+  @media (min-width: 1024px) {
+    body {
+      background-attachment: fixed;
+    }
   }
   body::before {
     content: "";
@@ -559,10 +564,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4rem 1rem;
+    padding: 1.25rem 1rem 2rem;
     background:
       radial-gradient(ellipse 70% 55% at 15% 20%, color-mix(in oklab, var(--olive) 22%, transparent), transparent 60%),
       radial-gradient(ellipse 55% 45% at 90% 80%, color-mix(in oklab, var(--champagne) 24%, transparent), transparent 55%),
       linear-gradient(165deg, #0e1612, #1a2820 45%, #24352c);
+  }
+  @media (min-width: 640px) {
+    .admin-login-stage {
+      padding: 4rem 1rem;
+    }
+  }
+  .hero-parallax-media {
+    /* Parallax scale(1.06) bleeds past the hero edges — clip at the section. */
+    transform-origin: center top;
   }
 }
