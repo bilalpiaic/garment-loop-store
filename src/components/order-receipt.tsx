@@ -13,6 +13,7 @@ export function OrderReceipt({
   emailNote,
   recordPurchase = false,
   whatsappNumber = "",
+  siteName = "GarmentLoop",
   autoOpenWhatsApp = false,
 }: {
   order: Order;
@@ -21,10 +22,13 @@ export function OrderReceipt({
   recordPurchase?: boolean;
   /** Store WhatsApp digits from platform settings (Settings / Navbar & Footer). */
   whatsappNumber?: string;
+  /** Chrome / Settings store name for WhatsApp + receipt copy. */
+  siteName?: string;
   /** After checkout success, open the owner-notify wa.me link once. */
   autoOpenWhatsApp?: boolean;
 }) {
-  const wa = whatsappOrderNotifyLink(order, whatsappNumber);
+  const brand = siteName.trim() || "GarmentLoop";
+  const wa = whatsappOrderNotifyLink(order, whatsappNumber, brand);
 
   useEffect(() => {
     if (!autoOpenWhatsApp || !wa || !recordPurchase) return;
@@ -60,7 +64,7 @@ export function OrderReceipt({
         <p className="mt-3 rounded-lg border border-olive/30 bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">
           Notify the store: tap{" "}
           <span className="font-medium text-foreground">Continue on WhatsApp</span> to send this
-          order summary to GarmentLoop (prefilled message — review and send). No paid WhatsApp API
+          order summary to {brand} (prefilled message — review and send). No paid WhatsApp API
           required.
         </p>
       ) : null}
@@ -133,7 +137,7 @@ export function OrderReceipt({
         </div>
         {order.paymentMethod === "bank_transfer" ? (
           <p className="mt-4 text-muted-foreground">
-            Transfer to GarmentLoop (demo IBAN PK00 GARL 0000 0000 0000) using the order number as
+            Transfer to {brand} (demo IBAN PK00 GARL 0000 0000 0000) using the order number as
             reference. We confirm packing once funds clear.
           </p>
         ) : null}

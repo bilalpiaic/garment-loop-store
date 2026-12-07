@@ -2,13 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OrderReceipt } from "@/components/order-receipt";
 import { ReturnRequestForm } from "@/components/account/return-request-form";
+import { resolveSiteName } from "@/lib/brand";
 import { getCustomerSession, getOrder, getSettings, listReturnsForCustomer } from "@/lib/platform";
 import { emailConfigured, emailMode } from "@/lib/email";
 import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 import { Badge } from "@/components/ui/badge";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Order",
   description: "Your GarmentLoop order details.",
   path: "/account/orders",
@@ -30,12 +31,14 @@ export default async function AccountOrderPage({ params }: { params: Promise<{ i
   const related = returns.filter((item) => item.orderNumber === order.orderNumber);
   const settings = await getSettings();
   const whatsappNumber = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
+  const siteName = resolveSiteName(settings);
 
   return (
     <div className="space-y-10 pb-16">
       <OrderReceipt
         order={order}
         whatsappNumber={whatsappNumber}
+        siteName={siteName}
         emailNote={
           emailConfigured()
             ? `Confirmation emails send via ${emailMode()}.`

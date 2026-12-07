@@ -11,11 +11,14 @@ import { Button } from "@/components/ui/button";
 
 export function AdminShell({
   user,
+  siteName = "GarmentLoop",
   children,
 }: {
   user: { name: string; email: string; role: Role };
+  siteName?: string;
   children: React.ReactNode;
 }) {
+  const brand = siteName.trim() || "GarmentLoop";
   const pathname = usePathname();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -96,7 +99,7 @@ export function AdminShell({
     <div className="admin-canvas flex min-h-full">
       <aside className="admin-sidebar hidden w-[15.5rem] shrink-0 flex-col md:flex lg:w-64">
         <div className="border-b border-cream/10 px-5 py-5">
-          <p className="font-serif text-2xl tracking-tight text-cream">GarmentLoop</p>
+          <p className="font-serif text-2xl tracking-tight text-cream">{brand}</p>
           <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-champagne/75">Atelier desk</p>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">

@@ -4,9 +4,9 @@ import { getCustomerSession, listReturnsForCustomer } from "@/lib/platform";
 import { formatDateTime } from "@/lib/admin-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Returns",
   description: "Track GarmentLoop returns and exchanges.",
   path: "/account/returns",

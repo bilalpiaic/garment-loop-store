@@ -35,9 +35,13 @@ type QuoteContext = {
   postalCode: string;
 };
 
-function zoneOptionsFor(country: string, subtotalPkr: number): ShippingRateOption[] {
+function zoneOptionsFor(
+  country: string,
+  subtotalPkr: number,
+  storeName: string = site.name,
+): ShippingRateOption[] {
   return listShippingOptions(country, subtotalPkr, {
-    storeName: site.name,
+    storeName,
     supportEmail: site.email,
     supportPhone: site.phone,
     whatsapp: site.whatsapp,
@@ -52,6 +56,7 @@ function zoneOptionsFor(country: string, subtotalPkr: number): ShippingRateOptio
 export function CheckoutForm({
   defaults,
   stripeEnabled = false,
+  storeName = site.name,
 }: {
   defaults?: {
     fullName?: string;
@@ -60,7 +65,9 @@ export function CheckoutForm({
     address?: CustomerAddress;
   };
   stripeEnabled?: boolean;
+  storeName?: string;
 }) {
+  const brand = storeName.trim() || site.name;
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clear = useCartStore((state) => state.clear);
@@ -73,7 +80,7 @@ export function CheckoutForm({
   const [shippingMethodId, setShippingMethodId] = useState("pk-standard");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [shippingOptions, setShippingOptions] = useState<ShippingRateOption[]>(() =>
-    zoneOptionsFor(defaults?.address?.country ?? "PK", 0),
+    zoneOptionsFor(defaults?.address?.country ?? "PK", 0, brand),
   );
   const [shippingSource, setShippingSource] = useState<"zone" | "easypost">("zone");
   const [shippingNote, setShippingNote] = useState<string | undefined>();
@@ -160,7 +167,7 @@ export function CheckoutForm({
   async function refreshRates(nextQuote: QuoteContext, nextCountry = country) {
     const requestId = ++ratesRequestId.current;
     const preferredId = shippingMethodId;
-    const fallback = zoneOptionsFor(nextCountry, subtotal);
+    const fallback = zoneOptionsFor(nextCountry, subtotal, brand);
     setRatesLoading(true);
     try {
       const response = await fetch("/api/shipping/rates", {

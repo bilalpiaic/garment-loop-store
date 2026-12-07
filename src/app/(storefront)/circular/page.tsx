@@ -2,15 +2,18 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CIRCULAR_PLANS } from "@/lib/circular";
 import { formatPkr } from "@/lib/admin-nav";
-import { pageMeta } from "@/lib/seo";
+import { resolveSiteName } from "@/lib/brand";
+import { getSettings } from "@/lib/platform";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Circular wardrobe",
   description: "Take-back, atelier repair, and recycling subscriptions from GarmentLoop.",
   path: "/circular",
 });
 
-export default function CircularHubPage() {
+export default async function CircularHubPage() {
+  const brandName = resolveSiteName(await getSettings());
   return (
     <div className="relative overflow-hidden">
       <div
@@ -20,7 +23,7 @@ export default function CircularHubPage() {
       <div className="relative mx-auto max-w-5xl px-4 py-16 sm:py-20">
         <p className="text-xs uppercase tracking-[0.22em] text-sage">Circular wardrobe</p>
         <h1 className="mt-3 font-serif text-4xl text-balance sm:text-5xl">
-          GarmentLoop stay-in-the-loop programs
+          {brandName} stay-in-the-loop programs
         </h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">
           Request a take-back, book a repair, or join a recycling subscription — guest-friendly flows

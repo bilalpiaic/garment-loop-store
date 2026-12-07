@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Wishlist",
   description: "Saved GarmentLoop pieces in this browser.",
   path: "/wishlist",

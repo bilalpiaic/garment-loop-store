@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { resolveSiteName } from "@/lib/brand";
 import { getSettings } from "@/lib/platform";
 import { isWhatsAppConfigured, resolveStoreWhatsApp } from "@/lib/whatsapp";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Contact",
   description: "Reach GarmentLoop on WhatsApp or email for sizing, orders, and returns.",
   path: "/contact",
@@ -11,12 +12,13 @@ export const metadata = pageMeta({
 
 export default async function ContactPage() {
   const settings = await getSettings();
+  const brandName = resolveSiteName(settings);
   const whatsapp = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
   const hasWhatsApp = isWhatsAppConfigured(whatsapp);
   const phone = settings.supportPhone || settings.chrome?.footerPhone || "";
   const email = settings.supportEmail || settings.chrome?.footerEmail || "hello@garmentloop.com";
   const wa = hasWhatsApp
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent("Hi GarmentLoop, I have a question about an order / size.")}`
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi ${brandName}, I have a question about an order / size.`)}`
     : null;
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 pb-28 sm:py-16 md:pb-16">

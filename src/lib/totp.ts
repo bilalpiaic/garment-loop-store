@@ -12,7 +12,7 @@ export function buildOtpAuthUri(params: {
   email: string;
   issuer?: string;
 }) {
-  const issuer = params.issuer ?? "GarmentLoop Admin";
+  const issuer = params.issuer ?? "Store Admin";
   const label = encodeURIComponent(`${issuer}:${params.email}`);
   const query = new URLSearchParams({
     secret: params.secret,

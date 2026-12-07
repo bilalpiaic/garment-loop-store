@@ -12,11 +12,13 @@ export function OrderEmailLookup({
   orderNumber,
   recordPurchase = false,
   whatsappNumber = "",
+  siteName = "GarmentLoop",
   autoOpenWhatsApp = false,
 }: {
   orderNumber: string;
   recordPurchase?: boolean;
   whatsappNumber?: string;
+  siteName?: string;
   autoOpenWhatsApp?: boolean;
 }) {
   const [pending, setPending] = useState(false);
@@ -54,6 +56,7 @@ export function OrderEmailLookup({
         order={order}
         recordPurchase={recordPurchase}
         whatsappNumber={whatsappNumber}
+        siteName={siteName}
         autoOpenWhatsApp={autoOpenWhatsApp}
       />
     );

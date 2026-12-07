@@ -9,9 +9,9 @@ import {
   listRepairsForCustomer,
   listTakeBacksForCustomer,
 } from "@/lib/platform";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Circular account",
   description: "Your GarmentLoop repairs, take-backs, and subscriptions.",
   path: "/account/circular",

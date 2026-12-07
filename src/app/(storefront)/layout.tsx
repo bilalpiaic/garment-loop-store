@@ -6,6 +6,7 @@ import { NewsletterInvite } from "@/components/newsletter-invite";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { StorefrontAnalytics } from "@/components/analytics/storefront-analytics";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
+import { resolveSiteName } from "@/lib/brand";
 import { getCustomerSession, getPublishedCatalog, getSettings } from "@/lib/platform";
 import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 
@@ -18,6 +19,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
     getSettings(),
   ]);
   const chrome = settings.chrome;
+  const siteName = resolveSiteName(settings);
   const whatsapp = resolveStoreWhatsApp(settings.whatsapp, chrome?.footerWhatsapp);
   return (
     <CatalogProvider catalog={catalog}>
@@ -32,7 +34,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
         {children}
       </main>
       <SiteFooter categories={catalog.categories} chrome={chrome} />
-      <WhatsAppFab whatsapp={whatsapp} />
+      <WhatsAppFab whatsapp={whatsapp} siteName={siteName} />
       <ConsentBanner />
       <NewsletterInvite />
       <StorefrontAnalytics />

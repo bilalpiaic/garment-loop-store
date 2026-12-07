@@ -12,11 +12,14 @@ export function ProductReviews({
   productId,
   productSlug,
   initialReviews,
+  siteName = "GarmentLoop",
 }: {
   productId: string;
   productSlug: string;
   initialReviews: ProductReview[];
+  siteName?: string;
 }) {
+  const brand = siteName.trim() || "GarmentLoop";
   const [reviews] = useState(initialReviews);
   const [pending, setPending] = useState(false);
   const average =
@@ -104,7 +107,7 @@ export function ProductReviews({
               ) : null}
               {review.adminReply ? (
                 <p className="mt-3 rounded-lg bg-secondary/40 px-3 py-2 text-sm">
-                  <span className="font-medium">GarmentLoop:</span> {review.adminReply}
+                  <span className="font-medium">{brand}:</span> {review.adminReply}
                 </p>
               ) : null}
               <p className="mt-3 text-xs text-muted-foreground">

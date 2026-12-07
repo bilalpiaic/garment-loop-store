@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { SubscribeSuccess } from "@/components/circular/subscribe-success";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Subscription confirmed",
   description: "GarmentLoop circular subscription confirmation.",
   path: "/circular/subscribe/success",

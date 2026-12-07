@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
-import { getAdminSession } from "@/lib/platform";
+import { resolveSiteName } from "@/lib/brand";
+import { getAdminSession, getSettings } from "@/lib/platform";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +11,13 @@ export const metadata = {
 };
 
 export default async function AdminLoginPage() {
-  const session = await getAdminSession();
+  const [session, settings] = await Promise.all([getAdminSession(), getSettings()]);
   if (session) redirect("/admin");
+  const siteName = resolveSiteName(settings);
   return (
     <div className="admin-login-stage">
       <div className="atelier-panel w-full max-w-md rounded-2xl p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.65)] sm:p-8">
-        <p className="font-serif text-xl tracking-tight text-ink sm:text-2xl">GarmentLoop</p>
+        <p className="font-serif text-xl tracking-tight text-ink sm:text-2xl">{siteName}</p>
         <p className="section-kicker mt-1 text-champagne">Atelier desk</p>
         <h1 className="mt-4 font-serif text-2xl tracking-tight text-balance sm:text-3xl">Staff sign in</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

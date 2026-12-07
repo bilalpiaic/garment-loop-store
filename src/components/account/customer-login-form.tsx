@@ -19,10 +19,11 @@ type StartResponse = {
   backupCodes?: string[];
 };
 
-export function CustomerLoginForm() {
+export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/account";
+  const brand = siteName.trim() || "GarmentLoop";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<Step>("email");
@@ -80,7 +81,7 @@ export function CustomerLoginForm() {
         setOtpauthUrl(data.otpauthUrl ?? null);
         setBackupCodes(data.backupCodes ?? []);
         setStep("enroll");
-        toast.message("Add GarmentLoop to your authenticator app, then confirm with a code.");
+        toast.message(`Add ${brand} to your authenticator app, then confirm with a code.`);
         return;
       }
       setSecret(null);

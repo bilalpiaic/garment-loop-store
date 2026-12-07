@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Montserrat, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/json-ld";
-import { site } from "@/lib/site";
+import { brandDescription, brandTagline, resolveSiteName } from "@/lib/brand";
+import { getSettings } from "@/lib/platform";
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE,
@@ -34,41 +35,48 @@ const mono = JetBrains_Mono({
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin()),
-  title: {
-    default: `${site.name} — Circular wardrobe atelier`,
-    template: `%s · ${site.name}`,
-  },
-  description: site.description,
-  alternates: {
-    canonical: absoluteUrl("/"),
-    languages: {
-      "en-PK": absoluteUrl("/"),
-      "x-default": absoluteUrl("/"),
-    },
-  },
-  openGraph: {
-    title: site.name,
-    description: site.description,
-    siteName: site.name,
-    url: absoluteUrl("/"),
-    locale: "en_PK",
-    type: "website",
-    images: [absoluteUrl(DEFAULT_OG_IMAGE)],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: site.name,
-    description: site.description,
-    images: [absoluteUrl(DEFAULT_OG_IMAGE)],
-  },
-  ...(googleVerification
-    ? { verification: { google: googleVerification } }
-    : {}),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  const brandName = resolveSiteName(settings);
+  const tagline = brandTagline(settings);
+  const description = brandDescription(brandName);
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+  return {
+    metadataBase: new URL(siteOrigin()),
+    title: {
+      default: `${brandName} — ${tagline}`,
+      template: `%s · ${brandName}`,
+    },
+    description,
+    alternates: {
+      canonical: absoluteUrl("/"),
+      languages: {
+        "en-PK": absoluteUrl("/"),
+        "x-default": absoluteUrl("/"),
+      },
+    },
+    openGraph: {
+      title: brandName,
+      description,
+      siteName: brandName,
+      url: absoluteUrl("/"),
+      locale: "en_PK",
+      type: "website",
+      images: [absoluteUrl(DEFAULT_OG_IMAGE)],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: brandName,
+      description,
+      images: [absoluteUrl(DEFAULT_OG_IMAGE)],
+    },
+    ...(googleVerification ? { verification: { google: googleVerification } } : {}),
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const settings = await getSettings();
+  const brandName = resolveSiteName(settings);
   return (
     <html
       lang="en"
@@ -76,7 +84,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground antialiased">
-        <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+        <JsonLd data={[organizationJsonLd(brandName), websiteJsonLd(brandName)]} />
         <Providers>{children}</Providers>
       </body>
     </html>

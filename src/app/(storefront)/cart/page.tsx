@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CartLines, CartSummary } from "@/components/cart-drawer";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Bag",
   description: "Your GarmentLoop shopping bag.",
   path: "/cart",

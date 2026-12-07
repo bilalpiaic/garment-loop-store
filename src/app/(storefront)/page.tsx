@@ -7,19 +7,25 @@ import { RecentlyViewedShelf } from "@/components/recently-viewed-shelf";
 import { HeroParallax } from "@/components/hero-parallax";
 import { Reveal } from "@/components/reveal";
 import { featuredProducts, productsByCollection } from "@/lib/catalog";
-import { getPublishedCatalog } from "@/lib/platform";
+import { brandDescription, brandTagline, resolveSiteName } from "@/lib/brand";
+import { getPublishedCatalog, getSettings } from "@/lib/platform";
 import { site } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
-  title: `${site.name} — Circular wardrobe atelier`,
-  description: site.description,
-  path: "/",
-  absoluteTitle: true,
-  images: [
-    "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=2000&q=80",
-  ],
-});
+export async function generateMetadata() {
+  const settings = await getSettings();
+  const brandName = resolveSiteName(settings);
+  return pageMeta({
+    title: `${brandName} — ${brandTagline(settings)}`,
+    description: brandDescription(brandName),
+    path: "/",
+    absoluteTitle: true,
+    brandName,
+    images: [
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=2000&q=80",
+    ],
+  });
+}
 
 function MerchRailHeader({
   kicker,
@@ -49,7 +55,8 @@ function MerchRailHeader({
 }
 
 export default async function HomePage() {
-  const catalog = await getPublishedCatalog();
+  const [catalog, settings] = await Promise.all([getPublishedCatalog(), getSettings()]);
+  const brandName = resolveSiteName(settings);
   const featured = featuredProducts(catalog.products);
   const newest = [...catalog.products].filter((product) => product.isNew).slice(0, 10);
   const essentials = productsByCollection("essentials", catalog.products).slice(0, 10);
@@ -74,7 +81,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ink)]/90 via-[color:var(--ink)]/25 to-[color:var(--olive-deep)]/35" />
         <div className="page-shell relative flex min-h-[min(100svh,52rem)] flex-col justify-end pb-20 pt-24 md:min-h-[min(88vh,46rem)] md:pb-20 lg:min-h-[min(92vh,52rem)] lg:pb-24">
           <p className="animate-fade-up font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-none tracking-[0.04em] text-cream">
-            GarmentLoop
+            {brandName}
           </p>
           <h1 className="animate-fade-up animation-delay-100 mt-3 max-w-xl text-balance text-[clamp(1.05rem,3.6vw,1.875rem)] font-medium leading-snug text-cream/95 sm:mt-4">
             Winter wardrobe, ready to shop.

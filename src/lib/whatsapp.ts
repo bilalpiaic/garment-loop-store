@@ -1,5 +1,6 @@
 import { formatMoney } from "@/lib/money";
 import type { Order, PaymentMethod } from "@/lib/order-model";
+import { site } from "@/lib/site";
 
 /** Demo / .env.example placeholder — treat as unset on the storefront. */
 export const WHATSAPP_PLACEHOLDER = "923001234567";
@@ -41,10 +42,11 @@ function paymentLabel(method: PaymentMethod): string {
 }
 
 /** Rich order summary for wa.me — sent to the store number so the owner sees the order. */
-export function buildOrderWhatsAppMessage(order: Order): string {
+export function buildOrderWhatsAppMessage(order: Order, siteName: string = site.name): string {
+  const brand = siteName.trim() || site.name;
   const c = order.customer;
   const lines: string[] = [
-    `*New GarmentLoop order* ${order.orderNumber}`,
+    `*New ${brand} order* ${order.orderNumber}`,
     "",
     `*Customer*`,
     `Name: ${c.fullName}`,
@@ -96,9 +98,10 @@ export function buildOrderWhatsAppMessage(order: Order): string {
 export function whatsappOrderNotifyLink(
   order: Order,
   storeNumber: string | null | undefined,
+  siteName: string = site.name,
 ): string | null {
   if (!isWhatsAppConfigured(storeNumber)) return null;
   const digits = normalizeWhatsAppDigits(storeNumber);
-  const text = encodeURIComponent(buildOrderWhatsAppMessage(order));
+  const text = encodeURIComponent(buildOrderWhatsAppMessage(order, siteName));
   return `https://wa.me/${digits}?text=${text}`;
 }

@@ -5,13 +5,14 @@ import { StripeOrderConfirm } from "@/components/stripe-order-confirm";
 import { Button } from "@/components/ui/button";
 import { authorizeOrderAccess, publicOrderView } from "@/lib/order-access";
 import { emailConfigured, emailMode } from "@/lib/email";
+import { resolveSiteName } from "@/lib/brand";
 import { getSettings } from "@/lib/platform";
 import { resolveStoreWhatsApp } from "@/lib/whatsapp";
-import { pageMeta } from "@/lib/seo";
+import { brandedPageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = pageMeta({
+export const generateMetadata = () => brandedPageMeta({
   title: "Order confirmation",
   description: "GarmentLoop order confirmation.",
   path: "/order",
@@ -37,6 +38,7 @@ export default async function OrderPage({
   const query = await searchParams;
   const settings = await getSettings();
   const whatsappNumber = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
+  const siteName = resolveSiteName(settings);
   const emailNote = emailConfigured()
     ? `A confirmation email was sent via ${emailMode()}.`
     : "Email provider not configured — confirmation was logged (mock). Set RESEND_API_KEY or SMTP_* for real delivery.";
@@ -77,6 +79,7 @@ export default async function OrderPage({
         paymentIntentId={paymentIntentId}
         initialOrder={access.ok ? publicOrderView(access.order) : null}
         whatsappNumber={whatsappNumber}
+        siteName={siteName}
       />
     );
   }
@@ -93,6 +96,7 @@ export default async function OrderPage({
         emailNote={emailNote}
         recordPurchase
         whatsappNumber={whatsappNumber}
+        siteName={siteName}
         autoOpenWhatsApp
       />
     );
@@ -103,6 +107,7 @@ export default async function OrderPage({
       orderNumber={orderNumber}
       recordPurchase
       whatsappNumber={whatsappNumber}
+      siteName={siteName}
       autoOpenWhatsApp
     />
   );
