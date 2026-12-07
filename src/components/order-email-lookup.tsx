@@ -29,9 +29,12 @@ export function OrderEmailLookup({
     if (!email) return;
     setPending(true);
     try {
-      const response = await fetch(
-        `/api/orders/${encodeURIComponent(orderNumber)}?email=${encodeURIComponent(email)}`,
-      );
+      // POST body — avoid putting checkout email in query strings / Referer (SEC-011).
+      const response = await fetch(`/api/orders/${encodeURIComponent(orderNumber)}/lookup`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
       const data = (await response.json()) as { error?: string; order?: Order };
       if (!response.ok || !data.order) {
         toast.error(data.error ?? "We could not find that order.");
@@ -67,7 +70,8 @@ export function OrderEmailLookup({
       <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Order lookup</p>
       <h1 className="mt-2 font-serif text-4xl">Confirm your email</h1>
       <p className="mt-3 text-muted-foreground">
-        Enter the email used at checkout to view order {orderNumber}.
+        Prefer the confirmation link from your email when you have it. Otherwise enter the
+        checkout email for order {orderNumber}.
       </p>
       <form action={onSubmit} className="mt-8 space-y-4">
         <div className="space-y-2">

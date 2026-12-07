@@ -1,14 +1,33 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 const PREFIX = "gl1";
+const LOCAL_DEV_FALLBACK = "garmentloop-local-totp-key";
+
+/** Preferred production seal material: TOTP_ENCRYPTION_KEY, else AUTH_SECRET. */
+export function totpSealKeyConfigured() {
+  return Boolean(
+    process.env.TOTP_ENCRYPTION_KEY?.trim() || process.env.AUTH_SECRET?.trim(),
+  );
+}
+
+function keyMaterial(): string {
+  const totp = process.env.TOTP_ENCRYPTION_KEY?.trim();
+  if (totp) return totp;
+  const auth = process.env.AUTH_SECRET?.trim();
+  if (auth) return auth;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "TOTP_ENCRYPTION_KEY or AUTH_SECRET must be set in production to seal MFA secrets.",
+    );
+  }
+
+  // Local / test DX only — never accepted as production seal material.
+  return process.env.ADMIN_PASSWORD?.trim() || LOCAL_DEV_FALLBACK;
+}
 
 function encryptionKey() {
-  const material =
-    process.env.TOTP_ENCRYPTION_KEY ||
-    process.env.AUTH_SECRET ||
-    process.env.ADMIN_PASSWORD ||
-    "garmentloop-local-totp-key";
-  return createHash("sha256").update(`garmentloop-totp-v1:${material}`).digest();
+  return createHash("sha256").update(`garmentloop-totp-v1:${keyMaterial()}`).digest();
 }
 
 /** AES-256-GCM encrypt. Returns `gl1.<iv>.<tag>.<ciphertext>` (hex). */

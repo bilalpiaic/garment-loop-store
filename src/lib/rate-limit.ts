@@ -1,7 +1,10 @@
 /**
- * Process-local sliding-window rate limiter.
- * Suitable for single-node / cPanel Passenger. Multi-instance hosts should
- * replace with a shared store (document as external action).
+ * Process-local sliding-window rate limiter (SEC-018).
+ *
+ * Durability: buckets live in this Node process only — they reset on restart and
+ * are not shared across workers. That is acceptable for single-node cPanel /
+ * Passenger (one app process behind Apache). Adding Redis/DB-backed limiting is
+ * justified only when running multiple Node instances without a sticky edge.
  */
 
 type Bucket = { timestamps: number[] };

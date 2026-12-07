@@ -54,7 +54,7 @@ Preferred: Node 20+ + `server.js` (or Apache reverse-proxy to Node when Passenge
 | `STRIPE_PRICE_*_MONTHLY` | Optional Stripe Price IDs for Care / Repair+ / Recycle Loop |
 | `RESEND_API_KEY` or `SMTP_HOST` + `SMTP_USER` (+ `SMTP_PASS`) | Real transactional email (orders, returns) — optional; customer login uses free TOTP |
 | `EMAIL_FROM` | From address. Resend test sender `onboarding@resend.dev` can only deliver to the Resend account owner email. After verifying a domain at resend.com/domains, use e.g. `GarmentLoop <orders@garmentloop.store>` (or `noreply@your-verified-domain`). |
-| `TOTP_ENCRYPTION_KEY` / `AUTH_SECRET` | Optional key material to seal customer TOTP secrets at rest |
+| `TOTP_ENCRYPTION_KEY` / `AUTH_SECRET` | **Required in production** — seals customer/admin TOTP secrets (fail-closed if unset) |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Optional fallback WhatsApp digits; prefer Admin → Settings / Navbar & Footer (persisted in `platform_state`) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 ecommerce (consent-gated; no-op when unset) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel (consent-gated; no-op when unset) |

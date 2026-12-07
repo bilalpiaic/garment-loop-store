@@ -22,9 +22,21 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 - On first login after deploy, owner/admin enroll TOTP
 - Emergency: `ADMIN_MFA_REQUIRED=0` then re-enable
 
-### SEC-006 Rate limits
-- Process-local (`src/lib/rate-limit.ts`)
-- Multi-instance: replace with Redis/Upstash (owner decision)
+### SEC-006 / SEC-018 Rate limits
+- Process-local (`src/lib/rate-limit.ts`) — acceptable for single-node cPanel/Passenger
+- Multi-instance Node only: replace with Redis/Upstash (owner decision; not justified on current host)
+
+### SEC-009 Seal key
+- Production throws if `TOTP_ENCRYPTION_KEY` and `AUTH_SECRET` are both unset
+- Set one of those names on live (value never in docs/chat)
+
+### SEC-010 Inventory (MySQL)
+- Checkout uses conditional `UPDATE inventory … AND stock >= ?`
+- Full platform saves no longer absolute-overwrite inventory rows
+
+### SEC-011 Guest order lookup
+- Prefer confirmation links with `?t=`
+- Email fallback: `POST /api/orders/:orderNumber/lookup` (not query-string email)
 
 ### SEC-007 Session invalidation
 - Password/role/deactivate clears that admin’s sessions automatically
@@ -47,8 +59,8 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 
 | Threat | Guidance |
 | --- | --- |
-| SEC-010 oversella | Run single Node instance or plan DB-level stock transactions |
-| SEC-011 email lookup | Prefer token links; monitor 429s |
+| SEC-010 (Postgres/demo) | Still process-local; MySQL path uses conditional UPDATE |
+| SEC-011 residual | Sequential order numbers + known email within rate limits |
 | SEC-015 tooling deps | Dev-only `cross-spawn`; keep `npm audit` in cadence |
 | Soft refunds | Process refunds in Stripe Dashboard; mark RMA in admin |
 
