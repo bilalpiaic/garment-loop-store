@@ -57,6 +57,7 @@ export function ProductBulkTable({
   }
 
   async function archiveOne(id: string) {
+    if (!window.confirm("Archive this product? It will be hidden from the storefront.")) return;
     const response = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) toast.error(data.error ?? "Could not archive.");
@@ -84,7 +85,16 @@ export function ProductBulkTable({
         <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => apply("draft")}>
           Draft
         </Button>
-        <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => apply("archived")}>
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm(`Archive ${selected.length} selected product(s)?`)) return;
+            void apply("archived");
+          }}
+        >
           Archive
         </Button>
         <span className="text-xs text-muted-foreground">{selected.length} selected</span>
@@ -335,6 +345,7 @@ export function DiscountRowActions({ discount }: { discount: Discount }) {
   const [editing, setEditing] = useState(false);
 
   async function remove() {
+    if (!window.confirm(`Delete discount “${discount.code}” permanently?`)) return;
     const response = await fetch(`/api/admin/discounts?id=${encodeURIComponent(discount.id)}`, {
       method: "DELETE",
     });
@@ -481,6 +492,30 @@ export function AdminUserRow({
     }
   }
 
+  async function remove() {
+    if (
+      !window.confirm(
+        `Delete admin user “${user.email}” permanently? Their sessions will end immediately.`,
+      )
+    ) {
+      return;
+    }
+    setPending(true);
+    try {
+      const response = await fetch(`/api/admin/users?id=${encodeURIComponent(user.id)}`, {
+        method: "DELETE",
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) toast.error(data.error ?? "Could not delete user.");
+      else {
+        toast.success("User deleted.");
+        router.refresh();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function saveProfile() {
     if (name.trim().length < 2) {
       toast.error("Name must be at least 2 characters.");
@@ -540,15 +575,26 @@ export function AdminUserRow({
             {user.role === "owner" ? (
               <span className="text-xs text-muted-foreground">Owner</span>
             ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={() => patch({ active: !user.active })}
-              >
-                {user.active ? "Deactivate" : "Activate"}
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => patch({ active: !user.active })}
+                >
+                  {user.active ? "Deactivate" : "Activate"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={pending}
+                  onClick={remove}
+                >
+                  Delete
+                </Button>
+              </>
             )}
           </div>
         </td>

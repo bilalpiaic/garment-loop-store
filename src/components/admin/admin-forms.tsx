@@ -86,6 +86,8 @@ export function DeleteTaxonomyButton({ kind, slug }: { kind: "categories" | "col
       type="button"
       className="text-xs text-destructive"
       onClick={async () => {
+        const label = kind === "categories" ? "category" : "collection";
+        if (!window.confirm(`Delete ${label} “${slug}” permanently?`)) return;
         const response = await fetch(`/api/admin/${kind}?slug=${encodeURIComponent(slug)}`, { method: "DELETE" });
         const data = (await response.json()) as { error?: string };
         if (!response.ok) toast.error(data.error ?? "Could not delete.");
@@ -626,7 +628,12 @@ export function SettingsForm({
                 size="sm"
                 variant="outline"
                 disabled={warehouses.length <= 1}
-                onClick={() => setWarehouses((current) => current.filter((_, i) => i !== index))}
+                onClick={() => {
+                  if (!window.confirm(`Remove warehouse “${warehouse.name || warehouse.id}”? Save settings to apply.`)) {
+                    return;
+                  }
+                  setWarehouses((current) => current.filter((_, i) => i !== index));
+                }}
               >
                 Remove
               </Button>

@@ -2038,9 +2038,21 @@ export async function saveAdminUser(input: {
       if (user.role === "owner" && input.actorRole !== "owner") {
         throw new PlatformError("The owner account cannot be edited.", 403);
       }
+      const nextRole = input.role;
+      const nextActive = input.active !== undefined ? input.active : user.active;
+      const wasActiveOwner = user.role === "owner" && user.active;
+      const remainsActiveOwner = nextRole === "owner" && nextActive;
+      if (wasActiveOwner && !remainsActiveOwner) {
+        const otherActiveOwners = state.adminUsers.filter(
+          (item) => item.id !== user.id && item.role === "owner" && item.active,
+        );
+        if (otherActiveOwners.length === 0) {
+          throw new PlatformError("Cannot remove or deactivate the last owner.", 400);
+        }
+      }
       user.email = email;
       user.name = input.name;
-      user.role = input.role;
+      user.role = nextRole;
       if (input.active !== undefined) user.active = input.active;
       if (input.password) user.passwordHash = await hashPassword(input.password);
       writeAudit(state, auditActor(state, input.actorId), {
@@ -2074,6 +2086,39 @@ export async function saveAdminUser(input: {
       meta: { role: user.role },
     });
     return publicAdmin(user);
+  });
+}
+
+export async function deleteAdminUser(input: { id: string; actorRole: Role; actorId?: string }) {
+  if (input.actorRole !== "owner") {
+    throw new PlatformError("Only the owner can delete admin users.", 403);
+  }
+  return mutate((state) => {
+    const index = state.adminUsers.findIndex((item) => item.id === input.id);
+    if (index < 0) throw new PlatformError("User not found.", 404);
+    const user = state.adminUsers[index]!;
+    if (user.role === "owner") {
+      throw new PlatformError("Owner accounts cannot be deleted. Demote only when another owner exists.", 400);
+    }
+    if (input.actorId && user.id === input.actorId) {
+      throw new PlatformError("You cannot delete your own account while signed in.", 400);
+    }
+    const activeOwners = state.adminUsers.filter((item) => item.role === "owner" && item.active);
+    if (activeOwners.length === 0) {
+      throw new PlatformError("Cannot delete admin users while no active owner remains.", 400);
+    }
+    state.adminUsers.splice(index, 1);
+    state.sessions = state.sessions.filter(
+      (session) => !(session.kind === "admin" && session.userId === user.id),
+    );
+    writeAudit(state, auditActor(state, input.actorId), {
+      action: "user.delete",
+      entity: "admin_user",
+      entityId: user.id,
+      summary: `Deleted admin user ${user.email}`,
+      meta: { role: user.role },
+    });
+    return { id: user.id };
   });
 }
 

@@ -31,15 +31,15 @@ All mutations go through `platform.ts` → `mutate` → MySQL `platform_state` w
 | Collections | Yes | Yes | Yes + **assign products** | Delete | Audited |
 | Inventory | — | Yes + movements | Adjust qty + reason | — | Low-stock filter |
 | Orders | — | List/detail + filters | Status, payment, tracking, notes; cancel restocks | — | Bulk status |
-| Customers | — | List/profile + orders | Notes, tags, name, phone (owner/admin) | — | Audited |
+| Customers | — | List/profile + orders | Notes, tags, name, phone (owner/admin) | Anonymize (GDPR) | Audited; addresses CRUD |
 | Discounts | Yes | Yes | Yes (inline) | Delete | Audited |
-| Reviews | — | Queue | Approve/reject + **public reply** | Delete | Audited |
+| Reviews / Q&A | — | Queue | Approve/reject + reply/answer | Delete | Audited |
 | Returns/RMA | Admin open RMA | Queue | Approve (+restock), reject, restock, refund (status) | — | Audited; refund is soft (no PSP reverse yet) |
 | Content pages | Yes | Yes | Edit About/Sustainability/FAQ/Policies | Delete | MySQL platform_state |
-| Users | Invite/create | Yes | Role change, activate/deactivate | Deactivate | Owner-only |
-| Settings | — | Persistence/Stripe/email status | Store settings form | — | Shows **MySQL / Neon / demo** mode |
+| Users | Invite/create | Yes | Role / profile / activate | Delete non-owner (block last owner) | Owner-only |
+| Settings | — | Persistence/Stripe/email status | Store settings + warehouses | Remove warehouse (keep ≥1) | Shows **MySQL / Neon / demo** mode |
 | Analytics | — | Revenue, status breakdown, queues, top products | — | — | Links into filtered admin lists |
-| Circular | — | Take-backs / repairs / subscriptions | Status + notes | — | Audited |
+| Circular | Admin create | Take-backs / repairs / subscriptions | Status + notes | Delete | Audited |
 | Dashboard | — | KPIs | — | — | Cards link to filtered lists |
 
 ## CSV import / MFA / audit
