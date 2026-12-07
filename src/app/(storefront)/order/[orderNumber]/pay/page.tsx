@@ -68,5 +68,11 @@ export default async function OrderPayPage({
     );
   }
 
-  return <StripePayPage order={order} siteName={siteName} />;
+  return (
+    <StripePayPage
+      order={order}
+      accessToken={access.order.accessToken}
+      siteName={siteName}
+    />
+  );
 }

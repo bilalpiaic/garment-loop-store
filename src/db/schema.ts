@@ -29,6 +29,8 @@ export const orders = pgTable("orders", {
   notes: text("notes"),
   discountCode: text("discount_code"),
   stripeSessionId: text("stripe_session_id"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  accessToken: text("access_token"),
 });
 
 export const platformState = pgTable("platform_state", {

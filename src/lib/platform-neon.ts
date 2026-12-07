@@ -88,6 +88,10 @@ function rowToOrder(row: {
   discount_code?: string | null;
   stripeSessionId?: string | null;
   stripe_session_id?: string | null;
+  stripePaymentIntentId?: string | null;
+  stripe_payment_intent_id?: string | null;
+  accessToken?: string | null;
+  access_token?: string | null;
 }): Order {
   const createdAt = row.createdAt ?? row.created_at!;
   const updatedAt = row.updatedAt ?? row.updated_at;
@@ -121,6 +125,9 @@ function rowToOrder(row: {
     notes: row.notes ?? undefined,
     discountCode: (row.discountCode ?? row.discount_code) ?? undefined,
     stripeSessionId: (row.stripeSessionId ?? row.stripe_session_id) ?? undefined,
+    stripePaymentIntentId:
+      (row.stripePaymentIntentId ?? row.stripe_payment_intent_id) ?? undefined,
+    accessToken: (row.accessToken ?? row.access_token) ?? undefined,
   };
 }
 
@@ -285,7 +292,8 @@ async function savePostgresState(state: PlatformState) {
         subtotal_pkr, shipping_pkr, tax_pkr, discount_pkr, total_pkr,
         payment_method, payment_status, status, currency,
         shipping_method_id, shipping_label,
-        tracking_number, courier, notes, discount_code, stripe_session_id
+        tracking_number, courier, notes, discount_code, stripe_session_id,
+        stripe_payment_intent_id, access_token
       ) VALUES (
         ${order.orderNumber},
         ${order.createdAt}::timestamptz,
@@ -308,7 +316,9 @@ async function savePostgresState(state: PlatformState) {
         ${order.courier ?? null},
         ${order.notes ?? null},
         ${order.discountCode ?? null},
-        ${order.stripeSessionId ?? null}
+        ${order.stripeSessionId ?? null},
+        ${order.stripePaymentIntentId ?? null},
+        ${order.accessToken ?? null}
       )
       ON CONFLICT (order_number) DO UPDATE SET
         updated_at = EXCLUDED.updated_at,
@@ -330,7 +340,9 @@ async function savePostgresState(state: PlatformState) {
         courier = EXCLUDED.courier,
         notes = EXCLUDED.notes,
         discount_code = EXCLUDED.discount_code,
-        stripe_session_id = EXCLUDED.stripe_session_id
+        stripe_session_id = EXCLUDED.stripe_session_id,
+        stripe_payment_intent_id = EXCLUDED.stripe_payment_intent_id,
+        access_token = EXCLUDED.access_token
     `;
   }
 }
@@ -389,8 +401,9 @@ async function saveMysqlState(state: PlatformState) {
         subtotal_pkr, shipping_pkr, tax_pkr, discount_pkr, total_pkr,
         payment_method, payment_status, status, currency,
         shipping_method_id, shipping_label,
-        tracking_number, courier, notes, discount_code, stripe_session_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        tracking_number, courier, notes, discount_code, stripe_session_id,
+        stripe_payment_intent_id, access_token
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON DUPLICATE KEY UPDATE
         updated_at = VALUES(updated_at),
         customer_id = VALUES(customer_id),
@@ -411,7 +424,9 @@ async function saveMysqlState(state: PlatformState) {
         courier = VALUES(courier),
         notes = VALUES(notes),
         discount_code = VALUES(discount_code),
-        stripe_session_id = VALUES(stripe_session_id)`,
+        stripe_session_id = VALUES(stripe_session_id),
+        stripe_payment_intent_id = VALUES(stripe_payment_intent_id),
+        access_token = VALUES(access_token)`,
       [
         order.orderNumber,
         new Date(order.createdAt),
@@ -435,6 +450,8 @@ async function saveMysqlState(state: PlatformState) {
         order.notes ?? null,
         order.discountCode ?? null,
         order.stripeSessionId ?? null,
+        order.stripePaymentIntentId ?? null,
+        order.accessToken ?? null,
       ],
     );
   }

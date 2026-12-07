@@ -16,25 +16,32 @@ describe("role permissions", () => {
 
 describe("customer enroll proof", () => {
   it("requires order proof before enrolling an email that already checked out", async () => {
-    const variantId = products[0]!.variants[0]!.id;
     const email = `security-proof-${Date.now()}@example.com`;
-    const created = await createOrder({
-      items: [{ variantId, quantity: 1 }],
-      customer: {
-        fullName: "Security Tester",
-        email,
-        phone: "+923001112233",
-        country: "PK",
-        city: "Lahore",
-        area: "Gulberg",
-        address: "12 Test Street",
-      },
-      paymentMethod: "cod",
-      currency: "PKR",
-      shippingMethodId: "pk-standard",
-    });
-    assert.equal(created.ok, true);
-    if (!created.ok) return;
+    const variants = products.flatMap((product) => product.variants);
+    let created: Awaited<ReturnType<typeof createOrder>> | undefined;
+    for (const variant of variants) {
+      const attempt = await createOrder({
+        items: [{ variantId: variant.id, quantity: 1 }],
+        customer: {
+          fullName: "Security Tester",
+          email,
+          phone: "+923001112233",
+          country: "PK",
+          city: "Lahore",
+          area: "Gulberg",
+          address: "12 Test Street",
+        },
+        paymentMethod: "cod",
+        currency: "PKR",
+        shippingMethodId: "pk-standard",
+      });
+      if (attempt.ok) {
+        created = attempt;
+        break;
+      }
+    }
+    assert.ok(created?.ok, "expected at least one in-stock variant for COD checkout");
+    if (!created?.ok) return;
 
     const blocked = await startCustomerAuth(email);
     assert.equal(blocked.status, "proof_required");

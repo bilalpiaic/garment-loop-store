@@ -606,6 +606,9 @@ export async function createOrder(input: {
     if (cardDemoBlock) {
       return { ok: false, error: cardDemoBlock };
     }
+    if (input.paymentMethod === "cod" && input.customer.country !== "PK") {
+      return { ok: false, error: "Cash on delivery is available in Pakistan only." };
+    }
     if (input.paymentMethod === "stripe" && !stripeConfigured()) {
       return {
         ok: false,
@@ -881,6 +884,12 @@ export async function updateOrder(
   const result = await mutate((state) => {
     const order = state.orders.find((item) => item.orderNumber === orderNumber.toUpperCase());
     if (!order) throw new PlatformError("Order not found.", 404);
+    if (patch.paymentStatus === "paid") {
+      const actor = actorId ? state.adminUsers.find((item) => item.id === actorId) : undefined;
+      if (!actor || (actor.role !== "owner" && actor.role !== "admin")) {
+        throw new PlatformError("Only owner or admin can mark an order paid.", 403);
+      }
+    }
     const previous = order.status;
     if (patch.status) order.status = patch.status;
     if (patch.paymentStatus) order.paymentStatus = patch.paymentStatus;
@@ -2947,6 +2956,9 @@ export async function updateReturnRequest(
     } else if (action === "reject") {
       request.status = "rejected";
     } else if (action === "restock") {
+      if (request.status === "restocked") {
+        throw new PlatformError("This return was already restocked.", 409);
+      }
       restockReturnItems(state, request, now);
       request.status = "restocked";
     } else if (action === "refund") {

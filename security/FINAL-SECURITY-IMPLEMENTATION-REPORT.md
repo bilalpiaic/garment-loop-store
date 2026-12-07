@@ -25,6 +25,12 @@ Critical and High application-security issues confirmed in the current codebase 
 
 Also: Stripe `markOrderPaid` rejects mismatched PI/session IDs when already bound.
 
+### Follow-up from parallel audits (same PR)
+- Persist `access_token` + `stripe_payment_intent_id` on MySQL/Postgres orders (additive migration `drizzle/0001_order_access_and_stripe_pi.sql`; **not applied to shared/prod DB**).
+- Stripe confirm requires metadata orderNumber exact match; responses use `publicOrderView`.
+- Payment-intent requires order access proof; pay page passes token.
+- Idempotent return restock; COD country re-check in `createOrder`; staff cannot mark paid; ignore `NEXT_PUBLIC_ALLOW_CARD_DEMO`.
+
 ## Code / docs touched (high level)
 
 - `src/lib/platform.ts`, `totp.ts`, `auth-handlers.ts`, `http.ts`, `proxy.ts`, `order-access.ts`
