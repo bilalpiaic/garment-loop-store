@@ -1,0 +1,19 @@
+# GarmentLoop — Apache HTTPS + apex snippet for public_html/.htaccess
+# Place these RewriteRules ABOVE the existing reverse-proxy [P] rules.
+# Adjust only if your host already forces SSL via cPanel “Force HTTPS Redirect”.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # http → https
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # www → apex
+  RewriteCond %{HTTP_HOST} ^www\.garmentloop\.com$ [NC]
+  RewriteRule ^ https://garmentloop.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# When proxying TLS to Node on 127.0.0.1:PORT, tell Next the original scheme:
+# RequestHeader set X-Forwarded-Proto "https"
+# (or ensure your ProxyPass block sets it from %{REQUEST_SCHEME})

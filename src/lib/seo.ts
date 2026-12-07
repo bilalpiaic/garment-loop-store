@@ -1,12 +1,30 @@
 import type { Metadata } from "next";
-import { brandDescription, resolveSiteName } from "@/lib/brand";
+import {
+  brandAlternateNames,
+  brandDescription,
+  brandKeywords,
+  resolveSiteName,
+} from "@/lib/brand";
 import { site } from "@/lib/site";
+
+function isLocalOrigin(origin: string): boolean {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0";
+  } catch {
+    return false;
+  }
+}
 
 /** Absolute public origin for canonicals, sitemap, and JSON-LD. */
 export function siteOrigin() {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (fromEnv) return fromEnv;
-  return site.url.replace(/\/$/, "");
+  let origin = (fromEnv || site.url).replace(/\/$/, "");
+  // Public absolute links must stay https — never emit http:// for garmentloop.com.
+  if (!isLocalOrigin(origin)) {
+    origin = origin.replace(/^http:\/\//i, "https://");
+  }
+  return origin;
 }
 
 export function absoluteUrl(path = "/") {
@@ -47,6 +65,7 @@ export function pageMeta({
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
+    keywords: brandKeywords(brandName),
     alternates: {
       canonical: url,
       languages: {
@@ -99,6 +118,7 @@ export function organizationJsonLd(brandName: string = site.name) {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: brandName,
+    alternateName: brandAlternateNames(brandName),
     url: siteOrigin(),
     email: site.email,
     telephone: site.phone,
@@ -117,6 +137,7 @@ export function websiteJsonLd(brandName: string = site.name) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: brandName,
+    alternateName: brandAlternateNames(brandName),
     url: siteOrigin(),
     description: brandDescription(brandName),
     potentialAction: {

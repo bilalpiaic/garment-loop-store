@@ -186,7 +186,7 @@ export function AdminLoginForm() {
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="owner@garmentloop.store"
+          placeholder="owner@garmentloop.com"
           className="h-10"
           required
         />

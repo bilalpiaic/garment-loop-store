@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { Montserrat, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/json-ld";
-import { brandDescription, brandTagline, resolveSiteName } from "@/lib/brand";
+import {
+  brandDescription,
+  brandKeywords,
+  brandTagline,
+  resolveSiteName,
+} from "@/lib/brand";
 import { getSettings } from "@/lib/platform";
 import {
   absoluteUrl,
@@ -48,6 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s · ${brandName}`,
     },
     description,
+    keywords: brandKeywords(brandName),
     alternates: {
       canonical: absoluteUrl("/"),
       languages: {

@@ -35,7 +35,7 @@ export function emailMode(): EmailMode {
 async function fromAddress() {
   if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
   const name = await brandName();
-  return `${name} <orders@${site.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || "garmentloop.store"}>`;
+  return `${name} <orders@${site.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || "garmentloop.com"}>`;
 }
 
 async function sendRaw(input: { to: string; subject: string; html: string; text: string }): Promise<EmailResult> {
@@ -274,7 +274,7 @@ export function publicEmailError(result: EmailResult): string | undefined {
       "Sign-in codes can only be emailed to the Resend account owner while EMAIL_FROM uses " +
       "onboarding@resend.dev. Request a code with that account email, or verify your domain at " +
       "resend.com/domains and set EMAIL_FROM to an address on that domain " +
-      "(for example Store <orders@garmentloop.store>)."
+      "(for example Store <orders@garmentloop.com>)."
     );
   }
 
