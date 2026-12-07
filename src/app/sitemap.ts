@@ -11,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/shop"), changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/search"), changeFrequency: "weekly", priority: 0.5 },
-    { url: absoluteUrl("/about"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/faq"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/contact"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/sustainability"), changeFrequency: "monthly", priority: 0.5 },
@@ -47,7 +46,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const reserved = new Set([
-    "about",
     "faq",
     "contact",
     "sustainability",

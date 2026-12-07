@@ -385,7 +385,7 @@ export function StorefrontChromeForm({
                       });
                     }}
                     className="h-9"
-                    placeholder="/about"
+                    placeholder="/contact"
                   />
                   <Button
                     type="button"

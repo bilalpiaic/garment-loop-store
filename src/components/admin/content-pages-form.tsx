@@ -118,7 +118,7 @@ export function ContentPagesForm({ pages }: { pages: ContentPage[] }) {
             name="slug"
             className="h-10"
             defaultValue={creating ? "" : current?.slug}
-            placeholder="about"
+            placeholder="shipping"
             pattern="[a-z0-9\\-]+"
             title="Lowercase letters, numbers, and hyphens"
           />

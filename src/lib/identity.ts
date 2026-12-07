@@ -141,7 +141,7 @@ export type StorefrontChrome = {
   siteName: string;
   tagline: string;
   announcement: string;
-  /** Primary desktop/mobile nav links (Shop, Winter, About, …). */
+  /** Primary desktop/mobile nav links (Shop, Winter, …). */
   navbarLinks: StorefrontLink[];
   /**
    * Category slugs shown under Navbar → Categories, in order.
@@ -188,7 +188,6 @@ export const DEFAULT_CHROME: StorefrontChrome = {
   navbarLinks: [
     { label: "Shop", href: "/shop" },
     { label: "Winter", href: "/collection/winter-collection" },
-    { label: "About", href: "/about" },
   ],
   navbarCategorySlugs: [],
   showCollectionsInNav: true,
@@ -200,7 +199,6 @@ export const DEFAULT_CHROME: StorefrontChrome = {
     {
       title: "House",
       links: [
-        { label: "About", href: "/about" },
         { label: "Sustainability", href: "/sustainability" },
         { label: "Circular programs", href: "/circular" },
         { label: "FAQ", href: "/faq" },
