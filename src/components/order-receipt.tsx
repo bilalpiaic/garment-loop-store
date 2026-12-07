@@ -1,21 +1,46 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { taxLabel } from "@/lib/tax";
-import { whatsappOrderLink, type Order } from "@/lib/order-model";
+import { whatsappOrderNotifyLink, type Order } from "@/lib/order-model";
 import { PurchaseTracker } from "@/components/analytics/purchase-tracker";
 
 export function OrderReceipt({
   order,
   emailNote,
   recordPurchase = false,
+  whatsappNumber = "",
+  autoOpenWhatsApp = false,
 }: {
   order: Order;
   emailNote?: string;
   /** Only true on post-checkout confirmation — never on account order history. */
   recordPurchase?: boolean;
+  /** Store WhatsApp digits from platform settings (Settings / Navbar & Footer). */
+  whatsappNumber?: string;
+  /** After checkout success, open the owner-notify wa.me link once. */
+  autoOpenWhatsApp?: boolean;
 }) {
-  const wa = whatsappOrderLink(order);
+  const wa = whatsappOrderNotifyLink(order, whatsappNumber);
+
+  useEffect(() => {
+    if (!autoOpenWhatsApp || !wa || !recordPurchase) return;
+    const key = `garmentloop-wa-opened:${order.orderNumber}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* still attempt open */
+    }
+    const handle = window.setTimeout(() => {
+      window.open(wa, "_blank", "noopener,noreferrer");
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [autoOpenWhatsApp, wa, recordPurchase, order.orderNumber]);
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">
       {recordPurchase ? <PurchaseTracker order={order} /> : null}
@@ -27,9 +52,18 @@ export function OrderReceipt({
         Order <span className="font-medium text-foreground">{order.orderNumber}</span> is{" "}
         {order.status}
         {order.paymentStatus === "pending" ? " · payment pending" : ""}. We will email{" "}
-        {order.customer.email} and follow up on WhatsApp.
+        {order.customer.email}
+        {wa ? " and follow up on WhatsApp." : "."}
       </p>
       {emailNote ? <p className="mt-2 text-xs text-muted-foreground">{emailNote}</p> : null}
+      {wa && recordPurchase ? (
+        <p className="mt-3 rounded-lg border border-olive/30 bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">
+          Notify the store: tap{" "}
+          <span className="font-medium text-foreground">Continue on WhatsApp</span> to send this
+          order summary to GarmentLoop (prefilled message — review and send). No paid WhatsApp API
+          required.
+        </p>
+      ) : null}
       <div className="mt-8 rounded-xl border p-5 text-sm">
         <div className="flex justify-between">
           <span>Payment</span>
@@ -111,9 +145,11 @@ export function OrderReceipt({
         ) : null}
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button className="h-11 px-6" render={<a href={wa} target="_blank" rel="noreferrer" />}>
-          Confirm on WhatsApp
-        </Button>
+        {wa ? (
+          <Button className="h-11 px-6" render={<a href={wa} target="_blank" rel="noreferrer" />}>
+            Continue on WhatsApp
+          </Button>
+        ) : null}
         <Button variant="outline" className="h-11 px-6" render={<Link href="/shop" />}>
           Continue shopping
         </Button>

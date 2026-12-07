@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Category } from "@/lib/catalog";
 import { DEFAULT_CHROME, type StorefrontChrome } from "@/lib/identity";
+import { isWhatsAppConfigured, normalizeWhatsAppDigits } from "@/lib/whatsapp";
 
 export function SiteFooter({
   categories,
@@ -61,10 +62,13 @@ export function SiteFooter({
         <div>
           <p className="section-kicker mb-3">Contact</p>
           <ul className="space-y-2 text-sm text-muted-foreground">
-            {whatsapp && whatsapp !== "923001234567" ? (
+            {isWhatsAppConfigured(whatsapp) ? (
               <li>
                 WhatsApp{" "}
-                <a className="text-foreground hover:text-olive" href={`https://wa.me/${whatsapp}`}>
+                <a
+                  className="text-foreground hover:text-olive"
+                  href={`https://wa.me/${normalizeWhatsAppDigits(whatsapp)}`}
+                >
                   {phone || whatsapp}
                 </a>
               </li>
@@ -82,7 +86,7 @@ export function SiteFooter({
                 </a>
               </li>
             ) : null}
-            {phone && !(whatsapp && whatsapp !== "923001234567") ? (
+            {phone && !isWhatsAppConfigured(whatsapp) ? (
               <li className="text-foreground">{phone}</li>
             ) : null}
           </ul>

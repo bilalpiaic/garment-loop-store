@@ -16,9 +16,13 @@ function readOrder(orderNumber: string): Order | null {
 export function ClientOrderLookup({
   orderNumber,
   recordPurchase = false,
+  whatsappNumber = "",
+  autoOpenWhatsApp = false,
 }: {
   orderNumber: string;
   recordPurchase?: boolean;
+  whatsappNumber?: string;
+  autoOpenWhatsApp?: boolean;
 }) {
   const order = useSyncExternalStore(
     () => () => undefined,
@@ -37,5 +41,12 @@ export function ClientOrderLookup({
       </div>
     );
   }
-  return <OrderReceipt order={order} recordPurchase={recordPurchase} />;
+  return (
+    <OrderReceipt
+      order={order}
+      recordPurchase={recordPurchase}
+      whatsappNumber={whatsappNumber}
+      autoOpenWhatsApp={autoOpenWhatsApp}
+    />
+  );
 }

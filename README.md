@@ -55,7 +55,7 @@ Preferred: Node 20+ + `server.js` (or Apache reverse-proxy to Node when Passenge
 | `RESEND_API_KEY` or `SMTP_HOST` + `SMTP_USER` (+ `SMTP_PASS`) | Real transactional email (orders, returns, **customer login OTP**) |
 | `EMAIL_FROM` | From address. Resend test sender `onboarding@resend.dev` can only deliver to the Resend account owner email. After verifying a domain at resend.com/domains, use e.g. `GarmentLoop <orders@garmentloop.store>` (or `noreply@your-verified-domain`). |
 | `AUTH_SHOW_OTP` | Return OTP in API / UI (default on outside production; keep off in prod) |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp confirm links |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Optional fallback WhatsApp digits; prefer Admin → Settings / Navbar & Footer (persisted in `platform_state`) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 ecommerce (consent-gated; no-op when unset) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel (consent-gated; no-op when unset) |
 | `EASYPOST_API_KEY` + `EASYPOST_FROM_*` | Live carrier rates at checkout (else zone rates) |

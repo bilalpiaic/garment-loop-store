@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OrderReceipt } from "@/components/order-receipt";
 import { ReturnRequestForm } from "@/components/account/return-request-form";
-import { getCustomerSession, getOrder, listReturnsForCustomer } from "@/lib/platform";
+import { getCustomerSession, getOrder, getSettings, listReturnsForCustomer } from "@/lib/platform";
 import { emailConfigured, emailMode } from "@/lib/email";
+import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 import { Badge } from "@/components/ui/badge";
 import { pageMeta } from "@/lib/seo";
 
@@ -27,11 +28,14 @@ export default async function AccountOrderPage({ params }: { params: Promise<{ i
 
   const returns = await listReturnsForCustomer(session.customer.id, session.customer.email);
   const related = returns.filter((item) => item.orderNumber === order.orderNumber);
+  const settings = await getSettings();
+  const whatsappNumber = resolveStoreWhatsApp(settings.whatsapp, settings.chrome?.footerWhatsapp);
 
   return (
     <div className="space-y-10 pb-16">
       <OrderReceipt
         order={order}
+        whatsappNumber={whatsappNumber}
         emailNote={
           emailConfigured()
             ? `Confirmation emails send via ${emailMode()}.`

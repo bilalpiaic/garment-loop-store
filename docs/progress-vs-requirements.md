@@ -79,7 +79,7 @@ Audit date: 2026-11-25 (Could stubs: personalization recently-viewed, multi-ware
 | cPanel MySQL on garmentloop.com | Done | |
 | Stripe Checkout + webhook | Partial | Code ready; live keys unset on cPanel as of 2026-11-25 |
 | Transactional email | Partial | Resend/SMTP code ready; live keys unset — OTP falls back to mock |
-| WhatsApp confirm links | Partial | Env number optional |
+| WhatsApp confirm links | Done | Admin-editable number in Settings / Navbar & Footer (`platform_state`); confirmation uses rich `wa.me` owner-notify (no paid WhatsApp API) |
 | Performance / a11y AA basics | Done | Skip link + `#main-content`; PerformanceObserver RUM → `/api/rum` (no new dep) |
 | Theme / visual system | Must | Done | |
 | GDPR export/delete tooling | Done | `/api/account/export` + `/api/account/delete`; account Privacy controls |
