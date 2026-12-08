@@ -125,8 +125,29 @@ import {
 
 const CUSTOMER_AUTH_TTL_MS = 15 * 60 * 1000;
 const CUSTOMER_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
-const ADMIN_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+/** Desk sessions expire after 12h (was 7d) — shorter blast radius if a cookie leaks. */
+const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 const MFA_CHALLENGE_MS = 10 * 60 * 1000;
+
+/** Drop other live admin sessions for this user (single concurrent desk session). */
+function replaceAdminSessions(state: PlatformState, userId: string, sessionId: string) {
+  const now = Date.now();
+  state.sessions = state.sessions.filter(
+    (item) =>
+      !(
+        item.kind === "admin" &&
+        item.userId === userId &&
+        new Date(item.expiresAt).getTime() > now
+      ),
+  );
+  state.sessions.push({
+    id: sessionId,
+    kind: "admin",
+    userId,
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(now + ADMIN_SESSION_MS).toISOString(),
+  });
+}
 
 export class PlatformError extends Error {
   constructor(
@@ -1946,8 +1967,11 @@ function createAdminAuthChallenge(
   state: PlatformState,
   user: AdminUser,
   auditAction: "admin.login" | "admin.login_google",
+  options?: { forceMfa?: boolean },
 ): AdminAuthChallengeResult {
-  const policyRequires = adminRoleRequiresMfa(user.role);
+  // Google desk path always requires TOTP (even if ADMIN_MFA_REQUIRED=0).
+  const policyRequires =
+    options?.forceMfa === true || adminRoleRequiresMfa(user.role);
   const enrolled = Boolean(user.mfaEnabled && user.mfaSecret);
 
   if (enrolled) {
@@ -1986,13 +2010,7 @@ function createAdminAuthChallenge(
 
   user.lastLoginAt = new Date().toISOString();
   const sessionId = createToken();
-  state.sessions.push({
-    id: sessionId,
-    kind: "admin",
-    userId: user.id,
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + ADMIN_SESSION_MS).toISOString(),
-  });
+  replaceAdminSessions(state, user.id, sessionId);
   writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
     action: auditAction,
     entity: "admin",
@@ -2007,11 +2025,11 @@ function createAdminAuthChallenge(
 
 async function finalizeAdminAuthChallenge(result: AdminAuthChallengeResult) {
   if (result.kind === "mfa") {
-    await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS);
+    await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS, "strict");
     return { ok: false as const, mfaRequired: true as const, challengeId: result.challengeId };
   }
   if (result.kind === "setup") {
-    await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS);
+    await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS, "strict");
     return {
       ok: false as const,
       mfaSetupRequired: true as const,
@@ -2021,7 +2039,7 @@ async function finalizeAdminAuthChallenge(result: AdminAuthChallengeResult) {
       email: result.email,
     };
   }
-  await setSessionCookie(ADMIN_COOKIE, result.sessionId, ADMIN_SESSION_MS);
+  await setSessionCookie(ADMIN_COOKIE, result.sessionId, ADMIN_SESSION_MS, "strict");
   const jar = await cookies();
   jar.delete(ADMIN_MFA_COOKIE);
   return { ok: true as const };
@@ -2068,7 +2086,9 @@ export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
     if (identity.name && !user.name.trim()) {
       user.name = identity.name;
     }
-    return createAdminAuthChallenge(state, user, "admin.login_google");
+    return createAdminAuthChallenge(state, user, "admin.login_google", {
+      forceMfa: true,
+    });
   });
 
   return finalizeAdminAuthChallenge(result);
@@ -2135,13 +2155,7 @@ export async function verifyAdminMfa(code: string, challengeIdRaw?: string) {
     state.mfaChallenges = (state.mfaChallenges ?? []).filter((item) => item.id !== challengeId);
     user.lastLoginAt = new Date().toISOString();
     const sessionId = createToken();
-    state.sessions.push({
-      id: sessionId,
-      kind: "admin",
-      userId: user.id,
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + ADMIN_SESSION_MS).toISOString(),
-    });
+    replaceAdminSessions(state, user.id, sessionId);
     writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
       action: "admin.login_mfa",
       entity: "admin",
@@ -2151,7 +2165,7 @@ export async function verifyAdminMfa(code: string, challengeIdRaw?: string) {
     return sessionId;
   });
 
-  await setSessionCookie(ADMIN_COOKIE, sessionId, ADMIN_SESSION_MS);
+  await setSessionCookie(ADMIN_COOKIE, sessionId, ADMIN_SESSION_MS, "strict");
   jar.delete(ADMIN_MFA_COOKIE);
   return { ok: true as const };
 }
@@ -2180,13 +2194,7 @@ export async function completeAdminMfaSetup(code: string, challengeIdRaw?: strin
     user.lastLoginAt = new Date().toISOString();
     state.mfaChallenges = (state.mfaChallenges ?? []).filter((item) => item.id !== challengeId);
     const sessionId = createToken();
-    state.sessions.push({
-      id: sessionId,
-      kind: "admin",
-      userId: user.id,
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + ADMIN_SESSION_MS).toISOString(),
-    });
+    replaceAdminSessions(state, user.id, sessionId);
     writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
       action: "mfa.enroll",
       entity: "admin",
@@ -2196,7 +2204,7 @@ export async function completeAdminMfaSetup(code: string, challengeIdRaw?: strin
     return sessionId;
   });
 
-  await setSessionCookie(ADMIN_COOKIE, sessionId, ADMIN_SESSION_MS);
+  await setSessionCookie(ADMIN_COOKIE, sessionId, ADMIN_SESSION_MS, "strict");
   jar.delete(ADMIN_MFA_COOKIE);
   return { ok: true as const };
 }
@@ -2452,11 +2460,16 @@ export async function logout(kind: "customer" | "admin") {
   }
 }
 
-async function setSessionCookie(name: string, value: string, maxAgeMs: number) {
+async function setSessionCookie(
+  name: string,
+  value: string,
+  maxAgeMs: number,
+  sameSite: "lax" | "strict" = "lax",
+) {
   const jar = await cookies();
   jar.set(name, value, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite,
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: Math.floor(maxAgeMs / 1000),

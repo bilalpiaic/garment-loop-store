@@ -10,6 +10,13 @@ import {
   completeAdminMfaSetup,
 } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { assertTrustedMutationOrigin } from "@/lib/trusted-origin";
+
+function rejectBadOrigin(request: Request) {
+  const check = assertTrustedMutationOrigin(request);
+  if (check.ok) return null;
+  return NextResponse.json({ error: check.error }, { status: check.status });
+}
 
 const emailSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
@@ -46,6 +53,8 @@ function tooMany(retryAfterSec: number) {
 /** Customer login step 1: enroll (new) or prompt authenticator verify. */
 export async function handleOtpRequest(request: Request) {
   try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "customer-auth-start"),
       limit: 20,
@@ -70,6 +79,8 @@ export async function handleOtpRequest(request: Request) {
 /** Customer login step 2: confirm authenticator / backup code. */
 export async function handleOtpVerify(request: Request) {
   try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "customer-auth-verify"),
       limit: 40,
@@ -99,6 +110,8 @@ export async function handleCustomerLogout() {
 
 export async function handleAdminLogin(request: Request) {
   try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "admin-login"),
       limit: 10,
@@ -119,6 +132,8 @@ export async function handleAdminLogin(request: Request) {
 
 export async function handleAdminMfaVerify(request: Request) {
   try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-verify"),
       limit: 20,
@@ -139,6 +154,8 @@ export async function handleAdminMfaVerify(request: Request) {
 
 export async function handleAdminMfaSetupComplete(request: Request) {
   try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-setup"),
       limit: 20,
