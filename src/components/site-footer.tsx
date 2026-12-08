@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { brandAlsoKnownAs, LEGAL_BRAND } from "@/lib/brand";
 import type { Category } from "@/lib/catalog";
 import { DEFAULT_CHROME, type StorefrontChrome } from "@/lib/identity";
 import { isWhatsAppConfigured, normalizeWhatsAppDigits } from "@/lib/whatsapp";
@@ -11,7 +12,8 @@ export function SiteFooter({
   chrome?: StorefrontChrome;
 }) {
   const config = chrome ?? DEFAULT_CHROME;
-  const siteName = config.siteName || "GarmentLoop";
+  const siteName = config.siteName || LEGAL_BRAND;
+  const aka = brandAlsoKnownAs(siteName);
   const email = config.footerEmail;
   const whatsapp = config.footerWhatsapp;
   const phone = config.footerPhone;
@@ -29,6 +31,14 @@ export function SiteFooter({
           <p className="max-w-md text-base leading-relaxed opacity-90 sm:text-[15px] sm:opacity-80">
             {config.footerBlurb}
           </p>
+          {aka ? (
+            <p className="max-w-md text-sm leading-relaxed opacity-75 sm:text-[13px]">
+              {aka} ·{" "}
+              <a className="underline-offset-2 hover:underline" href="https://garmentloop.com">
+                garmentloop.com
+              </a>
+            </p>
+          ) : null}
         </div>
         {config.footerShowCategories ? (
           <div className="min-w-0">
@@ -97,7 +107,8 @@ export function SiteFooter({
       </div>
       <div className="border-t border-champagne/35">
         <p className="page-shell py-4 text-sm leading-relaxed opacity-85 sm:opacity-75">
-          © {new Date().getFullYear()} {siteName}
+          © {new Date().getFullYear()}{" "}
+          {siteName === LEGAL_BRAND ? siteName : `${siteName} · ${LEGAL_BRAND}`}
           {config.footerBottomNote ? `. ${config.footerBottomNote}` : ""}
         </p>
       </div>

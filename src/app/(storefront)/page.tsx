@@ -7,7 +7,13 @@ import { RecentlyViewedShelf } from "@/components/recently-viewed-shelf";
 import { HeroParallax } from "@/components/hero-parallax";
 import { Reveal } from "@/components/reveal";
 import { featuredProducts, productsByCollection } from "@/lib/catalog";
-import { brandDescription, brandTagline, resolveSiteName } from "@/lib/brand";
+import {
+  brandAlsoKnownAs,
+  brandDescription,
+  brandDocumentTitle,
+  brandTagline,
+  resolveSiteName,
+} from "@/lib/brand";
 import { getPublishedCatalog, getSettings } from "@/lib/platform";
 import { site } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
@@ -16,7 +22,7 @@ export async function generateMetadata() {
   const settings = await getSettings();
   const brandName = resolveSiteName(settings);
   return pageMeta({
-    title: `${brandName} — ${brandTagline(settings)}`,
+    title: brandDocumentTitle(brandName, brandTagline(settings)),
     description: brandDescription(brandName),
     path: "/",
     absoluteTitle: true,
@@ -57,6 +63,7 @@ function MerchRailHeader({
 export default async function HomePage() {
   const [catalog, settings] = await Promise.all([getPublishedCatalog(), getSettings()]);
   const brandName = resolveSiteName(settings);
+  const aka = brandAlsoKnownAs(brandName);
   const featured = featuredProducts(catalog.products);
   const newest = [...catalog.products].filter((product) => product.isNew).slice(0, 10);
   const essentials = productsByCollection("essentials", catalog.products).slice(0, 10);
@@ -91,7 +98,9 @@ export default async function HomePage() {
             Winter wardrobe, ready to shop.
           </h1>
           <p className="hero-copy-muted animate-fade-up animation-delay-200 mt-3 max-w-sm text-sm leading-relaxed text-cream md:max-w-md md:text-[15px] md:text-cream/80">
-            Jackets, knits & layers — guest checkout and COD across Pakistan.
+            {aka
+              ? `${aka}. Jackets, knits & layers — guest checkout and COD across Pakistan.`
+              : "Jackets, knits & layers — guest checkout and COD across Pakistan."}
           </p>
           <div className="animate-fade-up animation-delay-300 mt-7 flex w-full flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap">
             <Button
@@ -243,7 +252,9 @@ export default async function HomePage() {
               <p className="text-[10px] uppercase tracking-[0.18em] text-cream/65">Atelier</p>
               <h2 className="mt-1 font-serif text-2xl sm:text-3xl">Made to last — then return.</h2>
               <p className="mt-2 max-w-md text-sm text-cream/70">
-                Circular wardrobe services: take-back, repair, and care.
+                {brandName === "GarmentLoop"
+                  ? "Circular wardrobe services from GarmentLoop (GLOOP): take-back, repair, and care."
+                  : `Circular wardrobe services from ${brandName} / GarmentLoop: take-back, repair, and care.`}
               </p>
             </div>
             <Button

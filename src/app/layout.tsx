@@ -5,6 +5,7 @@ import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/json-ld";
 import {
   brandDescription,
+  brandDocumentTitle,
   brandKeywords,
   brandTagline,
   resolveSiteName,
@@ -39,21 +40,36 @@ const mono = JetBrains_Mono({
 });
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   const brandName = resolveSiteName(settings);
   const tagline = brandTagline(settings);
   const description = brandDescription(brandName);
+  const defaultTitle = brandDocumentTitle(brandName, tagline);
 
   return {
     metadataBase: new URL(siteOrigin()),
+    applicationName: brandName,
     title: {
-      default: `${brandName} — ${tagline}`,
+      default: defaultTitle,
       template: `%s · ${brandName}`,
     },
     description,
     keywords: brandKeywords(brandName),
+    authors: [{ name: "GarmentLoop", url: absoluteUrl("/") }],
+    creator: "GarmentLoop",
+    publisher: "GarmentLoop",
+    category: "shopping",
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+    },
+    manifest: "/manifest.webmanifest",
     alternates: {
       canonical: absoluteUrl("/"),
       languages: {
@@ -62,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: brandName,
+      title: defaultTitle,
       description,
       siteName: brandName,
       url: absoluteUrl("/"),
@@ -72,11 +88,31 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: brandName,
+      title: defaultTitle,
       description,
       images: [absoluteUrl(DEFAULT_OG_IMAGE)],
     },
-    ...(googleVerification ? { verification: { google: googleVerification } } : {}),
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+    ...(googleVerification || bingVerification
+      ? {
+          verification: {
+            ...(googleVerification ? { google: googleVerification } : {}),
+            ...(bingVerification
+              ? { other: { "msvalidate.01": bingVerification } }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 
