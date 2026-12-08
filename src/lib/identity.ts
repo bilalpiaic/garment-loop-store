@@ -85,6 +85,8 @@ export type SessionRecord = {
   userId: string;
   expiresAt: string;
   createdAt: string;
+  /** Last activity timestamp (admin idle timeout). Falls back to createdAt when absent. */
+  lastSeenAt?: string;
 };
 
 export type OtpChallenge = {

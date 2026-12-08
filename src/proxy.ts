@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { assertAdminIpAllowed } from "@/lib/admin-ip-allowlist";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "@/lib/identity";
 import { applySecurityHeaders } from "@/lib/security-headers";
 import { assertTrustedMutationOrigin } from "@/lib/trusted-origin";
@@ -61,6 +62,25 @@ export function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+
+  // Optional desk IP allowlist (fail-open when ADMIN_IP_ALLOWLIST unset).
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+    const ipCheck = assertAdminIpAllowed(request);
+    if (!ipCheck.ok) {
+      if (pathname.startsWith("/api/")) {
+        return withPrivateCache(
+          NextResponse.json({ error: ipCheck.error }, { status: ipCheck.status }),
+        );
+      }
+      // Plain 403 — do not redirect to /admin/login (would loop under the same gate).
+      return withPrivateCache(
+        new NextResponse("Admin access is not allowed from this network.", {
+          status: ipCheck.status,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        }),
+      );
+    }
+  }
 
   // CSRF: cookie-authenticated browser mutations must come from a trusted Origin/Referer.
   if (pathname.startsWith("/api/")) {

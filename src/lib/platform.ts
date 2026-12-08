@@ -127,6 +127,10 @@ const CUSTOMER_AUTH_TTL_MS = 15 * 60 * 1000;
 const CUSTOMER_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Desk sessions expire after 12h (was 7d) — shorter blast radius if a cookie leaks. */
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
+/** Absolute idle limit; inactivity beyond this requires Google+TOTP again. */
+const ADMIN_IDLE_MS = 2 * 60 * 60 * 1000;
+/** Throttle lastSeen writes so requireAdmin does not mutate every request. */
+const ADMIN_IDLE_TOUCH_MS = 60 * 1000;
 const MFA_CHALLENGE_MS = 10 * 60 * 1000;
 
 /** Drop other live admin sessions for this user (single concurrent desk session). */
@@ -140,11 +144,13 @@ function replaceAdminSessions(state: PlatformState, userId: string, sessionId: s
         new Date(item.expiresAt).getTime() > now
       ),
   );
+  const createdAt = new Date(now).toISOString();
   state.sessions.push({
     id: sessionId,
     kind: "admin",
     userId,
-    createdAt: new Date().toISOString(),
+    createdAt,
+    lastSeenAt: createdAt,
     expiresAt: new Date(now + ADMIN_SESSION_MS).toISOString(),
   });
 }
@@ -2510,6 +2516,21 @@ export const getAdminSession = cache(async () => {
 export async function requireAdmin(permission?: Permission) {
   const session = await getAdminSession();
   if (!session) throw new PlatformError("Sign in required.", 401);
+
+  const lastSeenRaw = session.session.lastSeenAt || session.session.createdAt;
+  const lastSeenMs = new Date(lastSeenRaw).getTime();
+  if (!Number.isFinite(lastSeenMs) || Date.now() - lastSeenMs > ADMIN_IDLE_MS) {
+    await logout("admin");
+    throw new PlatformError("Session expired due to inactivity. Sign in again.", 401);
+  }
+  if (Date.now() - lastSeenMs > ADMIN_IDLE_TOUCH_MS) {
+    const sessionId = session.session.id;
+    await mutate((state) => {
+      const row = state.sessions.find((item) => item.id === sessionId && item.kind === "admin");
+      if (row) row.lastSeenAt = new Date().toISOString();
+    });
+  }
+
   if (permission && !can(session.user.role, permission)) {
     throw new PlatformError("You do not have access to this action.", 403);
   }
