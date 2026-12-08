@@ -9,7 +9,7 @@
  * as External if the host scales out.
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 type Bucket = { timestamps: number[] };
@@ -71,8 +71,14 @@ function flushToDisk() {
       payload[key] = bucket.timestamps;
     }
     const tmp = `${path}.${process.pid}.tmp`;
-    writeFileSync(/*turbopackIgnore: true*/ tmp, JSON.stringify(payload));
+    // 0o600 — buckets include client IPs; keep the file owner-readable only.
+    writeFileSync(/*turbopackIgnore: true*/ tmp, JSON.stringify(payload), { mode: 0o600 });
     renameSync(/*turbopackIgnore: true*/ tmp, /*turbopackIgnore: true*/ path);
+    try {
+      chmodSync(/*turbopackIgnore: true*/ path, 0o600);
+    } catch {
+      /* best-effort on hosts that ignore chmod */
+    }
   } catch (error) {
     dirty = true;
     console.error("[rate-limit] failed to persist durable store", error);

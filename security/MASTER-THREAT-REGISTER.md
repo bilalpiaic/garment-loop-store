@@ -9,7 +9,7 @@ Living register. IDs align with `GARMENTLOOP-SECURITY-AUDIT.md`.
 | SEC-003 | Prod DB fail-open to demo store | Critical | Medium | **Fixed** | Keep `ALLOW_DEMO_FALLBACK` unset in prod |
 | SEC-004 | Admin MFA off by default | High | High | **Fixed** | Confirm MFA enroll after deploy; use `ADMIN_MFA_REQUIRED=0` only for recovery |
 | SEC-005 | Admin MFA plaintext at rest | High | Medium | **Fixed** | Set `TOTP_ENCRYPTION_KEY` before rotate |
-| SEC-006 | Auth/checkout brute force | High | Medium | **Fixed** | None (durable single-node limiter) |
+| SEC-006 | Auth/checkout brute force | High | Medium | **Fixed** | Durable limiter on login/checkout/lookup; MFA verify/setup + review submit rate limits in tester-handoff follow-up — redeploy before pen-test |
 | SEC-007 | Stale admin sessions after role/password change | Medium | Medium | **Fixed** | None |
 | SEC-008 | Clickjacking / missing headers | Medium | Medium | **Fixed** | Tune CSP if a script breaks |
 | SEC-009 | Default seal key | High | Medium | **Fixed** (prod fail-closed) | Keep `TOTP_ENCRYPTION_KEY` or `AUTH_SECRET` set on live |
