@@ -47,5 +47,6 @@ export function publicAdminUser(user: AdminUser) {
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
     mfaEnabled: Boolean(user.mfaEnabled && user.mfaSecret),
+    googleLinked: Boolean(user.googleSub),
   };
 }

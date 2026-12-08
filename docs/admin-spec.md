@@ -2,9 +2,10 @@
 
 ## Auth
 
-- Staff/Owner: `/admin/login` (email + password). First owner is seeded only when `ADMIN_EMAIL` + `ADMIN_PASSWORD` are set — **do not display passwords on the login page**.
-- Shoppers: `/account/login` (OTP). Footer + account login link to Staff / Admin sign in.
-- Production: set `ADMIN_MFA_REQUIRED=1` so owner/admin enroll and verify TOTP.
+- Staff/Owner/Admin: `/admin/login` via **Google (Gmail) OAuth + authenticator TOTP**. First owner is still seeded with `ADMIN_EMAIL` + `ADMIN_PASSWORD` for bootstrap — **do not display passwords on the login page**.
+- When `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set, password desk login is disabled (override only with `ADMIN_ALLOW_PASSWORD_LOGIN=1`).
+- Shoppers: `/account/login` (authenticator TOTP). Footer + account login link to Staff / Admin sign in.
+- Production: `ADMIN_MFA_REQUIRED` defaults on so owner/admin/staff enroll and verify TOTP.
 
 ## Roles (RBAC)
 
@@ -45,7 +46,7 @@ All mutations go through `platform.ts` → `mutate` → MySQL `platform_state` w
 ## CSV import / MFA / audit
 
 - **CSV:** `/admin/products/import` — validate → preview → commit (owner/admin). Export via `/api/admin/products/export`.
-- **MFA:** TOTP on `/admin/security`. Login challenges when enrolled. `ADMIN_MFA_REQUIRED=1` forces owner/admin enroll+verify (staff optional).
+- **MFA:** TOTP on `/admin/security`. Login challenges when enrolled. `ADMIN_MFA_REQUIRED=1` (prod default) forces owner/admin/staff enroll+verify after Google (or emergency password).
 - **Audit:** `/admin/audit` lists who/what/when for admin mutations (products, inventory, orders, users, settings, CSV, categories, collections, discounts, customers, content, reviews, returns, circular).
 
 ## Deferred (Phase 2+)
