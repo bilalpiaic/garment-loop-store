@@ -8,6 +8,7 @@ import {
   OAUTH_STATE_TTL_MS,
 } from "@/lib/google-oauth";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { absoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,7 @@ export async function GET(request: Request) {
   }
 
   if (!adminGoogleOAuthConfigured()) {
-    return NextResponse.redirect(
-      new URL("/admin/login?error=google_not_configured", request.url),
-    );
+    return NextResponse.redirect(absoluteUrl("/admin/login?error=google_not_configured"));
   }
 
   const state = createOAuthState();

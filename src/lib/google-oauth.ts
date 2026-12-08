@@ -28,14 +28,16 @@ export function adminGoogleOAuthConfigured() {
 }
 
 /**
- * When Google OAuth is configured, desk login is Google + MFA only.
+ * Desk login fails closed without password-only access:
+ * - Production: always enforced (Google + MFA), even before GOOGLE_CLIENT_* are set.
+ * - Non-production: enforced once Google OAuth credentials exist.
  * Emergency override: ADMIN_ALLOW_PASSWORD_LOGIN=1 (still requires MFA by policy).
  */
 export function adminGoogleSignInEnforced() {
-  if (!adminGoogleOAuthConfigured()) return false;
   const raw = process.env.ADMIN_ALLOW_PASSWORD_LOGIN?.trim().toLowerCase();
   if (raw === "1" || raw === "true" || raw === "on") return false;
-  return true;
+  if (process.env.NODE_ENV === "production") return true;
+  return adminGoogleOAuthConfigured();
 }
 
 export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
