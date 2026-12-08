@@ -52,11 +52,18 @@ export type Customer = {
   totpBackupHashes?: string[];
 };
 
-/** Short-lived customer authenticator challenge (enroll or verify). */
+/**
+ * Short-lived customer auth challenge.
+ * - `email_proof` — one-time email code proving inbox ownership before first TOTP enroll
+ * - `enroll` — pending authenticator secret after ownership is proven (or new email)
+ * - `verify` — enrolled customer signing in with TOTP / backup code
+ */
 export type CustomerAuthChallenge = {
   id: string;
   email: string;
-  purpose: "enroll" | "verify";
+  purpose: "email_proof" | "enroll" | "verify";
+  /** SHA-256 of the emailed ownership OTP (email_proof only). */
+  codeHash?: string;
   /** Pending TOTP secret while completing enrollment (plaintext, short-lived). */
   pendingSecret?: string;
   /** Plain backup codes shown once during enroll; hashed on confirm. */

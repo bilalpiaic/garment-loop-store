@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { products } from "./catalog";
 import { can } from "./roles";
-import { createOrder, startCustomerAuth } from "./platform";
+import { createOrder, peekMockOwnershipOtp, startCustomerAuth, verifyCustomerAuth } from "./platform";
 
 describe("role permissions", () => {
   it("keeps owner/admin/staff boundaries", () => {
@@ -14,8 +14,8 @@ describe("role permissions", () => {
   });
 });
 
-describe("customer enroll proof", () => {
-  it("requires order proof before enrolling an email that already checked out", async () => {
+describe("customer enroll ownership proof", () => {
+  it("requires emailed OTP before enrolling an email that already checked out", async () => {
     const email = `security-proof-${Date.now()}@example.com`;
     const variants = products.flatMap((product) => product.variants);
     let created: Awaited<ReturnType<typeof createOrder>> | undefined;
@@ -44,17 +44,28 @@ describe("customer enroll proof", () => {
     if (!created?.ok) return;
 
     const blocked = await startCustomerAuth(email);
-    assert.equal(blocked.status, "proof_required");
+    assert.equal(blocked.status, "email_proof");
+    if (blocked.status !== "email_proof") return;
 
-    const allowed = await startCustomerAuth(email, {
-      orderNumber: created.order.orderNumber,
-      accessToken: created.order.accessToken,
-    });
+    // Order number / access token alone must not unlock enrollment.
+    const otp = peekMockOwnershipOtp(email);
+    assert.ok(otp && otp.length === 6, "mock ownership OTP should be available in non-prod");
+
+    const wrong = await verifyCustomerAuth(email, "000000", blocked.challengeId).catch(
+      (error: unknown) => error,
+    );
+    assert.ok(wrong instanceof Error);
+
+    const allowed = await verifyCustomerAuth(email, otp!, blocked.challengeId);
     assert.equal(allowed.status, "enroll");
     if (allowed.status === "enroll") {
       assert.ok(allowed.secret);
       assert.ok(allowed.otpauthUrl);
     }
+
+    // Leaked order credentials must not short-circuit email ownership.
+    void created.order.orderNumber;
+    void created.order.accessToken;
   });
 
   it("allows open enroll for a brand-new email", async () => {

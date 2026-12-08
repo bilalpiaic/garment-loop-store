@@ -4,7 +4,7 @@ Living register. IDs align with `GARMENTLOOP-SECURITY-AUDIT.md`.
 
 | ID | Threat | Sev | Likelihood | Status | Owner action |
 | --- | --- | --- | --- | --- | --- |
-| SEC-001 | TOTP enroll ATO on checkout emails | Critical | High | **Fixed** | None |
+| SEC-001 | TOTP enroll ATO on checkout emails | Critical | High | **Fixed** | Ownership proof is emailed OTP (not order number). Prod needs SMTP/Resend for that step. |
 | SEC-002 | Account API leaks TOTP secrets | Critical | High | **Fixed** | None |
 | SEC-003 | Prod DB fail-open to demo store | Critical | Medium | **Fixed** | Keep `ALLOW_DEMO_FALLBACK` unset in prod |
 | SEC-004 | Admin MFA off by default | High | High | **Fixed** | Confirm MFA enroll after deploy; use `ADMIN_MFA_REQUIRED=0` only for recovery |
@@ -28,6 +28,7 @@ Living register. IDs align with `GARMENTLOOP-SECURITY-AUDIT.md`.
 | SEC-024 | Double return restock | Medium | Medium | **Fixed** | None |
 | SEC-025 | Staff can mark orders paid | Medium | Medium | **Fixed** | Owner/admin only |
 | SEC-026 | Checkout duplicate submit | Medium | Medium | **Fixed** | Client `idempotencyKey` + durable map |
+| SEC-027 | Order number as account takeover secret | Critical | High | **Fixed** | Existing checkout emails require emailed ownership OTP before TOTP enroll; order# alone never unlocks accounts |
 
 **Legend:** Fixed = remediated in code. Mitigated = reduced risk with residual noted. Externally managed = hosting/GitHub/owner config outside repo. Open = still needs work.
 

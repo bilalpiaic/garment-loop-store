@@ -13,7 +13,7 @@ import {
 import { appendAudit, type AuditEntry } from "@/lib/audit";
 import { buildProductsFromCsv, parseProductCsv, productsToCsv } from "@/lib/csv-products";
 import { hashPassword, sha256, verifyPassword } from "@/lib/password";
-import { createId, createToken } from "@/lib/ids";
+import { createId, createOtpCode, createToken } from "@/lib/ids";
 import { rejectCardDemoIfDisallowed } from "@/lib/card-demo";
 import { slugify } from "@/lib/slug";
 import {
@@ -98,6 +98,10 @@ import {
 } from "@/lib/circular";
 import { stripeConfigured } from "@/lib/stripe";
 import {
+  emailConfigured,
+  emailMode,
+  publicEmailError,
+  sendLoginOtpEmail,
   sendOrderConfirmation,
   sendReturnRequestNotice,
   sendShipmentNotice,
@@ -122,8 +126,23 @@ import {
   normalizeBackupCode,
   verifyTotpCode,
 } from "@/lib/totp";
-
 const CUSTOMER_AUTH_TTL_MS = 15 * 60 * 1000;
+const EMAIL_PROOF_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * Dev/test-only inbox for ownership OTPs when email transport is mock.
+ * Never exposed over HTTP. Production without SMTP/Resend fails closed.
+ */
+const mockOwnershipOtpInbox = new Map<string, string>();
+
+export function peekMockOwnershipOtp(email: string) {
+  return mockOwnershipOtpInbox.get(email.trim().toLowerCase()) ?? null;
+}
+
+function ownershipOtpDeliveryAllowed() {
+  if (emailConfigured()) return true;
+  return process.env.NODE_ENV !== "production";
+}
 const CUSTOMER_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Desk sessions expire after 12h (was 7d) — shorter blast radius if a cookie leaks. */
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
@@ -403,7 +422,7 @@ export function persistenceInfo() {
 function pruneExpired(state: PlatformState) {
   const now = Date.now();
   state.sessions = state.sessions.filter((session) => new Date(session.expiresAt).getTime() > now);
-  // Email OTP retired — drop any leftover challenges from older deploys.
+  // Legacy email-OTP table retired; ownership proof lives on customerAuth.
   state.otp = [];
   state.customerAuth = (state.customerAuth ?? []).filter(
     (item) => new Date(item.expiresAt).getTime() > now,
@@ -1745,11 +1764,6 @@ function customerTotpEnrolled(customer: { totpEnabled?: boolean; totpSecret?: st
   return Boolean(customer?.totpEnabled && customer?.totpSecret);
 }
 
-export type CustomerAuthProof = {
-  orderNumber?: string;
-  accessToken?: string;
-};
-
 function customerNeedsEnrollmentProof(
   state: PlatformState,
   customer: { id: string; email: string; phone?: string; fullName?: string } | undefined,
@@ -1764,37 +1778,80 @@ function customerNeedsEnrollmentProof(
   return hasOrders || hasAddresses || Boolean(customer.phone) || Boolean(customer.fullName);
 }
 
-function enrollmentProofAccepted(
+function hashOwnershipOtp(code: string) {
+  return sha256(code.trim());
+}
+
+function beginEnrollChallenge(
   state: PlatformState,
   email: string,
-  proof: CustomerAuthProof | undefined,
-) {
-  const orderNumber = proof?.orderNumber?.trim();
-  const accessToken = proof?.accessToken?.trim();
-  if (!orderNumber || !accessToken) return false;
-  const order = state.orders.find(
-    (item) =>
-      item.orderNumber.toUpperCase() === orderNumber.toUpperCase() &&
-      emailsMatch(item.customer.email, email),
-  );
-  if (!order) return false;
-  return tokensMatch(order.accessToken, accessToken);
+): {
+  ok: true;
+  status: "enroll";
+  challengeId: string;
+  secret: string;
+  otpauthUrl: string;
+  backupCodes: string[];
+} {
+  const secret = generateTotpSecret();
+  const backupCodes = generateBackupCodes();
+  const challengeId = createToken();
+  state.customerAuth.push({
+    id: challengeId,
+    email,
+    purpose: "enroll",
+    pendingSecret: secret,
+    pendingBackupCodes: backupCodes,
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + CUSTOMER_AUTH_TTL_MS).toISOString(),
+    attempts: 0,
+  });
+  return {
+    ok: true as const,
+    status: "enroll" as const,
+    challengeId,
+    secret,
+    otpauthUrl: buildOtpAuthUri({
+      secret,
+      email,
+      issuer: resolveSiteName(mergeSettings(state.settings)),
+    }),
+    backupCodes,
+  };
 }
 
 /**
  * Start customer authenticator login.
  * - Enrolled emails → verify with authenticator (or a backup code).
  * - New emails → enroll (QR + secret + backup codes).
- * - Existing customers with orders/addresses (from checkout) must prove ownership
- *   with orderNumber + accessToken before enrollment (prevents account takeover).
+ * - Existing checkout emails must prove inbox ownership via emailed OTP
+ *   before TOTP enrollment (order numbers / tokens alone must not take over accounts).
  */
-export async function startCustomerAuth(emailRaw: string, proof?: CustomerAuthProof) {
+export async function startCustomerAuth(emailRaw: string) {
   const email = emailRaw.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new PlatformError("Enter a valid email.");
   }
 
-  return mutate((state) => {
+  type StartResult =
+    | { ok: true; status: "verify"; challengeId: string }
+    | {
+        ok: true;
+        status: "enroll";
+        challengeId: string;
+        secret: string;
+        otpauthUrl: string;
+        backupCodes: string[];
+      }
+    | {
+        ok: true;
+        status: "email_proof";
+        challengeId: string;
+        message: string;
+        code: string;
+      };
+
+  const prepared = await mutate((state): StartResult => {
     state.customerAuth = state.customerAuth ?? [];
     const recent = state.customerAuth.filter(
       (item) => item.email === email && Date.now() - new Date(item.createdAt).getTime() < 60 * 60 * 1000,
@@ -1823,42 +1880,62 @@ export async function startCustomerAuth(emailRaw: string, proof?: CustomerAuthPr
       };
     }
 
-    if (customerNeedsEnrollmentProof(state, customer) && !enrollmentProofAccepted(state, email, proof)) {
+    if (customerNeedsEnrollmentProof(state, customer)) {
+      if (!ownershipOtpDeliveryAllowed()) {
+        throw new PlatformError(
+          "This email already has an order on file. We need to email you a one-time code to prove you own the inbox before setting up an authenticator. Email delivery is not configured yet — contact the store for help.",
+          503,
+        );
+      }
+      const code = createOtpCode();
+      const challengeId = createToken();
+      state.customerAuth.push({
+        id: challengeId,
+        email,
+        purpose: "email_proof",
+        codeHash: hashOwnershipOtp(code),
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + EMAIL_PROOF_TTL_MS).toISOString(),
+        attempts: 0,
+      });
       return {
         ok: true as const,
-        status: "proof_required" as const,
+        status: "email_proof" as const,
+        challengeId,
         message:
-          "This email already has an order on file. Enter the order number and access token from your confirmation email or order page to set up your authenticator.",
+          "We sent a one-time code to this email. Enter it to prove you own the inbox, then set up your authenticator. An order number alone cannot unlock an account.",
+        code,
       };
     }
 
-    const secret = generateTotpSecret();
-    const backupCodes = generateBackupCodes();
-    const challengeId = createToken();
-    state.customerAuth.push({
-      id: challengeId,
-      email,
-      purpose: "enroll",
-      pendingSecret: secret,
-      pendingBackupCodes: backupCodes,
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + CUSTOMER_AUTH_TTL_MS).toISOString(),
-      attempts: 0,
-    });
+    return beginEnrollChallenge(state, email);
+  });
 
+  if (prepared.status === "email_proof") {
+    const delivery = await sendLoginOtpEmail(email, prepared.code, 10);
+    if (!delivery.ok) {
+      await mutate((state) => {
+        state.customerAuth = (state.customerAuth ?? []).filter((item) => item.id !== prepared.challengeId);
+      });
+      throw new PlatformError(
+        publicEmailError(delivery) ?? "Could not send the verification code. Try again shortly.",
+        503,
+      );
+    }
+    if (emailMode() === "mock") {
+      mockOwnershipOtpInbox.set(email, prepared.code);
+    } else {
+      mockOwnershipOtpInbox.delete(email);
+    }
     return {
       ok: true as const,
-      status: "enroll" as const,
-      challengeId,
-      secret,
-      otpauthUrl: buildOtpAuthUri({
-        secret,
-        email,
-        issuer: resolveSiteName(mergeSettings(state.settings)),
-      }),
-      backupCodes,
+      status: "email_proof" as const,
+      challengeId: prepared.challengeId,
+      message: prepared.message,
     };
-  });
+  }
+
+  return prepared;
 }
 
 export async function verifyCustomerAuth(
@@ -1868,9 +1945,20 @@ export async function verifyCustomerAuth(
 ) {
   const email = emailRaw.trim().toLowerCase();
   const code = codeRaw.trim();
-  if (!code) throw new PlatformError("Enter the authenticator code.");
+  if (!code) throw new PlatformError("Enter the code.");
 
-  const sessionId = await mutate((state) => {
+  type VerifyResult =
+    | { ok: true; status: "signed_in"; sessionId: string }
+    | {
+        ok: true;
+        status: "enroll";
+        challengeId: string;
+        secret: string;
+        otpauthUrl: string;
+        backupCodes: string[];
+      };
+
+  const result = await mutate((state): VerifyResult => {
     state.customerAuth = state.customerAuth ?? [];
     const challenge = state.customerAuth.find((item) => {
       if (item.email !== email) return false;
@@ -1887,6 +1975,16 @@ export async function verifyCustomerAuth(
     }
 
     let customer = state.customers.find((item) => item.email === email && !item.anonymizedAt);
+
+    if (challenge.purpose === "email_proof") {
+      if (!challenge.codeHash || !tokensMatch(challenge.codeHash, hashOwnershipOtp(code))) {
+        throw new PlatformError("Invalid or expired email code.", 401);
+      }
+      // Ownership proven — strip the OTP challenge and issue TOTP enrollment.
+      state.customerAuth = state.customerAuth.filter((item) => item.id !== challenge.id);
+      mockOwnershipOtpInbox.delete(email);
+      return beginEnrollChallenge(state, email);
+    }
 
     if (challenge.purpose === "enroll") {
       if (!challenge.pendingSecret) {
@@ -1908,7 +2006,7 @@ export async function verifyCustomerAuth(
       customer.totpEnabledAt = new Date().toISOString();
       customer.totpBackupHashes = (challenge.pendingBackupCodes ?? []).map(hashBackupCode);
       customer.lastLoginAt = new Date().toISOString();
-    } else {
+    } else if (challenge.purpose === "verify") {
       if (!customerTotpEnrolled(customer) || !customer?.totpSecret) {
         throw new PlatformError("Authenticator is not set up for this email. Start again to enroll.");
       }
@@ -1930,6 +2028,8 @@ export async function verifyCustomerAuth(
         throw new PlatformError("Invalid authenticator or backup code.", 401);
       }
       customer.lastLoginAt = new Date().toISOString();
+    } else {
+      throw new PlatformError("Start sign-in again from your email.");
     }
 
     state.customerAuth = state.customerAuth.filter((item) => item.email !== email);
@@ -1941,11 +2041,14 @@ export async function verifyCustomerAuth(
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + CUSTOMER_SESSION_MS).toISOString(),
     });
-    return sessionId;
+    return { ok: true as const, status: "signed_in" as const, sessionId };
   });
 
-  await setSessionCookie(CUSTOMER_COOKIE, sessionId, CUSTOMER_SESSION_MS);
-  return { ok: true as const };
+  if (result.status === "signed_in") {
+    await setSessionCookie(CUSTOMER_COOKIE, result.sessionId, CUSTOMER_SESSION_MS);
+    return { ok: true as const, status: "signed_in" as const };
+  }
+  return result;
 }
 
 /** @deprecated Email OTP retired — use startCustomerAuth. */
