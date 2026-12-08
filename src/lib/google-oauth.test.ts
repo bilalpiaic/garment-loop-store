@@ -25,14 +25,19 @@ describe("google oauth helpers", () => {
     assert.ok(uris.includes("http://localhost:43123/api/admin/oauth/google/callback"));
   });
 
-  it("enforces Google sign-in only when credentials exist", () => {
+  it("enforces Google sign-in in production even without credentials", () => {
     const prevId = process.env.GOOGLE_CLIENT_ID;
     const prevSecret = process.env.GOOGLE_CLIENT_SECRET;
     const prevAllow = process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
+    const prevEnv = process.env.NODE_ENV;
     delete process.env.GOOGLE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_SECRET;
     delete process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
+    process.env.NODE_ENV = "production";
     assert.equal(adminGoogleOAuthConfigured(), false);
+    assert.equal(adminGoogleSignInEnforced(), true);
+
+    process.env.NODE_ENV = "development";
     assert.equal(adminGoogleSignInEnforced(), false);
 
     process.env.GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
@@ -49,6 +54,8 @@ describe("google oauth helpers", () => {
     else process.env.GOOGLE_CLIENT_SECRET = prevSecret;
     if (prevAllow === undefined) delete process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
     else process.env.ADMIN_ALLOW_PASSWORD_LOGIN = prevAllow;
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
   });
 });
 
