@@ -114,37 +114,50 @@ export async function brandedPageMeta(
 }
 
 export function organizationJsonLd(brandName: string = site.name) {
+  const origin = siteOrigin();
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${origin}/#organization`,
     name: brandName,
+    legalName: "GarmentLoop",
     alternateName: brandAlternateNames(brandName),
-    url: siteOrigin(),
+    url: origin,
     email: site.email,
-    telephone: site.phone,
+    telephone: site.phone || undefined,
     address: {
       "@type": "PostalAddress",
       addressLocality: "Lahore",
       addressCountry: "PK",
     },
     logo: absoluteUrl("/icon.svg"),
+    image: absoluteUrl("/icon.svg"),
     description: brandDescription(brandName),
+    brand: {
+      "@type": "Brand",
+      name: brandName,
+      alternateName: brandAlternateNames(brandName),
+    },
   };
 }
 
 export function websiteJsonLd(brandName: string = site.name) {
+  const origin = siteOrigin();
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${origin}/#website`,
     name: brandName,
     alternateName: brandAlternateNames(brandName),
-    url: siteOrigin(),
+    url: origin,
     description: brandDescription(brandName),
+    publisher: { "@id": `${origin}/#organization` },
+    inLanguage: "en-PK",
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${siteOrigin()}/search?q={search_term_string}`,
+        urlTemplate: `${origin}/search?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
