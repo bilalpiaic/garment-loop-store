@@ -71,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       apple: [
         { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-        { url: "/apple-icon", sizes: "180x180", type: "image/png" },
+        { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
       ],
     },
     manifest: "/manifest.webmanifest",
