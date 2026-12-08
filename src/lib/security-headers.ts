@@ -22,7 +22,8 @@ export const SECURITY_HEADERS: Array<{ key: string; value: string }> = [
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https:",
       "style-src 'self' 'unsafe-inline'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.googletagmanager.com https://connect.facebook.net",
+      // Dropped 'unsafe-eval' (OWASP / ecommerce 2026). Keep 'unsafe-inline' for Next/Stripe bootstraps until nonces land.
+      "script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.googletagmanager.com https://connect.facebook.net",
       "connect-src 'self' https://api.stripe.com https://photon.komoot.io https://www.google-analytics.com https://www.facebook.com https://*.neon.tech",
       "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
     ].join("; "),
