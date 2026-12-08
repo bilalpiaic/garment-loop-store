@@ -9,6 +9,7 @@
 [ Next.js proxy (src/proxy.ts) ]
   - apex/https redirects
   - cookie presence gates for /admin and /account
+  - CSRF: Sec-Fetch-Site + trusted Origin/Referer on mutating /api/*
   - security headers + no-store on private paths
         |
         v
@@ -34,7 +35,7 @@
 | --- | --- | --- |
 | Guest | None | Browse, cart, checkout, token/email order view |
 | Customer | TOTP (+ backup codes); cookies `gl_customer` HttpOnly Secure(prod) SameSite=Lax | Own orders/addresses/wishlist/returns |
-| Staff/Admin/Owner | Password (+ TOTP MFA); `gl_admin` | `roles.ts` permission matrix |
+| Staff/Admin/Owner | Google OAuth + TOTP (password fail-closed in prod); `gl_admin` SameSite=Strict, 12h TTL, single session | `roles.ts` permission matrix |
 
 ## Sensitive operations (centralized)
 

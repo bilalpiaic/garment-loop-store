@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "@/lib/identity";
 import { applySecurityHeaders } from "@/lib/security-headers";
+import { assertTrustedMutationOrigin } from "@/lib/trusted-origin";
 
 const CANONICAL_HOST = "garmentloop.com";
 
@@ -60,6 +61,16 @@ export function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+
+  // CSRF: cookie-authenticated browser mutations must come from a trusted Origin/Referer.
+  if (pathname.startsWith("/api/")) {
+    const originCheck = assertTrustedMutationOrigin(request);
+    if (!originCheck.ok) {
+      return withPrivateCache(
+        NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
+      );
+    }
+  }
 
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
     if (!request.cookies.get(ADMIN_COOKIE)) {
