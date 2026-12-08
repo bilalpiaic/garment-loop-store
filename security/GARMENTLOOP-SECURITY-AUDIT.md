@@ -38,8 +38,8 @@ The store already had meaningful controls (server-side price recalculation, orde
 | Components | `startCustomerAuth` in `src/lib/platform.ts`; `/api/auth/otp/request` |
 | Observed | Any caller could start enroll for an email that already placed an order but had not enrolled TOTP, receive QR/secret/backup codes, and take over the account + order history. |
 | Risk | Account takeover / PII exposure without phishing the victim’s inbox. |
-| Remediation | Enrollment for customers with orders/addresses/phone requires `orderNumber` + `accessToken` proof. Login UI handles `proof_required`. |
-| Verification | `npm test` — `customer enroll proof` suite |
+| Remediation | Enrollment for customers with orders/addresses/phone requires an **emailed ownership OTP** (`email_proof`). Order numbers / access tokens alone never unlock account setup. Login UI handles `email_proof`. |
+| Verification | `npm test` — `customer enroll ownership proof` suite |
 
 ### SEC-002 — `/api/account` returned sealed TOTP material
 | | |

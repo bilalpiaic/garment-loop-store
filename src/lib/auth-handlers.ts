@@ -20,8 +20,6 @@ function rejectBadOrigin(request: Request) {
 
 const emailSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
-  orderNumber: z.string().trim().min(1).optional(),
-  accessToken: z.string().trim().min(1).optional(),
 });
 
 const customerVerifySchema = z.object({
@@ -29,7 +27,7 @@ const customerVerifySchema = z.object({
   code: z
     .string()
     .trim()
-    .min(6, "Enter the 6-digit authenticator code or a backup code."),
+    .min(6, "Enter the 6-digit email or authenticator code (or a backup code)."),
   challengeId: z.string().trim().optional(),
 });
 
@@ -57,7 +55,7 @@ export async function handleOtpRequest(request: Request) {
     if (badOrigin) return badOrigin;
     const limited = rateLimit({
       key: clientKeyFromRequest(request, "customer-auth-start"),
-      limit: 20,
+      limit: 12,
       windowMs: 60 * 60 * 1000,
     });
     if (!limited.ok) return tooMany(limited.retryAfterSec);
@@ -66,10 +64,16 @@ export async function handleOtpRequest(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
-    const result = await startCustomerAuth(parsed.data.email, {
-      orderNumber: parsed.data.orderNumber,
-      accessToken: parsed.data.accessToken,
+    // Per-email cap so a leaked order number / inbox guess cannot spam ownership OTPs.
+    const emailKey = `customer-auth-start:email:${parsed.data.email.trim().toLowerCase()}`;
+    const emailLimited = rateLimit({
+      key: emailKey,
+      limit: 5,
+      windowMs: 60 * 60 * 1000,
     });
+    if (!emailLimited.ok) return tooMany(emailLimited.retryAfterSec);
+
+    const result = await startCustomerAuth(parsed.data.email);
     return NextResponse.json(result);
   } catch (error) {
     return errorResponse(error);
@@ -92,8 +96,12 @@ export async function handleOtpVerify(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
-    await verifyCustomerAuth(parsed.data.email, parsed.data.code, parsed.data.challengeId);
-    return NextResponse.json({ ok: true });
+    const result = await verifyCustomerAuth(
+      parsed.data.email,
+      parsed.data.code,
+      parsed.data.challengeId,
+    );
+    return NextResponse.json(result);
   } catch (error) {
     return errorResponse(error);
   }

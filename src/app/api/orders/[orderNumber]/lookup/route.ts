@@ -38,8 +38,9 @@ export async function POST(
   const email = parsed.data.email;
   const ipKey = clientKeyFromRequest(request, "order-email-lookup");
   const orderKey = `order-email-lookup:order:${orderNumber.toUpperCase()}`;
+  const emailKey = `order-email-lookup:email:${email.toLowerCase()}`;
 
-  for (const key of [ipKey, orderKey]) {
+  for (const key of [ipKey, orderKey, emailKey]) {
     const limited = rateLimit({
       key,
       limit: 5,

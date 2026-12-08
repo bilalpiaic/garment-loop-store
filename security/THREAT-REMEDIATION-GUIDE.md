@@ -4,10 +4,10 @@ Practical how-to for each fixed or residual threat. Placeholders only — never 
 
 ## Fixed in-repo
 
-### SEC-001 Enrollment ATO
-- **Code:** `startCustomerAuth(email, { orderNumber, accessToken })`
-- **UI:** Customer login shows proof step when API returns `proof_required`
-- **Ops:** Confirmation emails carry short-lived `?g=` grants; guests can paste the long-lived token from the message if needed
+### SEC-001 / SEC-027 Enrollment ATO
+- **Code:** `startCustomerAuth(email)` → `email_proof` OTP when checkout history exists; then TOTP enroll
+- **UI:** Customer login shows email-code step when API returns `email_proof` (order numbers are never accepted as account secrets)
+- **Ops:** Production needs SMTP/Resend for ownership codes; guest order links still use short-lived `?g=` grants
 
 ### SEC-002 Secret leakage
 - Always map customers through `publicCustomer()` before JSON responses
