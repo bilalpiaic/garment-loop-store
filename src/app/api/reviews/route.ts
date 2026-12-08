@@ -11,6 +11,7 @@ import {
   requireAdmin,
   submitReview,
 } from "@/lib/platform";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "review-submit"),
+      limit: 10,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limited.ok) {
+      return NextResponse.json(
+        { error: "Too many review submissions. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+      );
+    }
+
     let body: unknown;
     try {
       body = await request.json();

@@ -119,6 +119,13 @@ export async function handleAdminLogin(request: Request) {
 
 export async function handleAdminMfaVerify(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "admin-mfa-verify"),
+      limit: 20,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const parsed = adminMfaSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
@@ -132,6 +139,13 @@ export async function handleAdminMfaVerify(request: Request) {
 
 export async function handleAdminMfaSetupComplete(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "admin-mfa-setup"),
+      limit: 20,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const parsed = adminMfaSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });

@@ -8,8 +8,16 @@ import {
   getMfaStatus,
   requireAdmin,
 } from "@/lib/platform";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
+
+function tooMany(retryAfterSec: number) {
+  return NextResponse.json(
+    { error: "Too many attempts. Try again shortly." },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+  );
+}
 
 const confirmSchema = z.object({
   challengeId: z.string().min(1),
@@ -32,6 +40,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "admin-mfa-manage"),
+      limit: 30,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
     const session = await requireAdmin();
     const body = (await request.json()) as { action?: string };
     if (body.action === "begin") {
