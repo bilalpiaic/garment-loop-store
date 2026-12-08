@@ -114,9 +114,9 @@ export function MfaSecurityPanel() {
       <section className="admin-card p-5">
         <h2 className="font-serif text-2xl">Authenticator (TOTP)</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Owner and admin can enroll an authenticator app. Staff may enroll optionally. When{" "}
-          <code>ADMIN_MFA_REQUIRED=1</code>, owner/admin must complete TOTP at login (and enroll on
-          first sign-in if needed).
+          Owner, admin, and staff enroll an authenticator app for desk login (after Google). When{" "}
+          <code>ADMIN_MFA_REQUIRED=1</code> (production default), every desk role must complete TOTP
+          at login (and enroll on first sign-in if needed).
         </p>
         {status ? (
           <ul className="mt-4 space-y-1 text-sm">
@@ -181,7 +181,7 @@ export function MfaSecurityPanel() {
         <section className="space-y-4 admin-card p-5">
           <h3 className="font-serif text-xl">Disable MFA</h3>
           <p className="text-sm text-muted-foreground">
-            Enter a current authenticator code. Disabled when policy requires MFA for owner/admin.
+            Enter a current authenticator code. Disabled when policy requires MFA for your role.
           </p>
           <div className="max-w-xs space-y-2">
             <Label htmlFor="mfa-disable">Authenticator code</Label>

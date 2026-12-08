@@ -9,6 +9,8 @@ export type AdminUser = {
   active: boolean;
   createdAt: string;
   lastLoginAt?: string;
+  /** Google subject (`sub`) when the account has signed in with Google. */
+  googleSub?: string;
   /** Base32 TOTP secret when MFA is enrolled. Never expose to clients. */
   mfaSecret?: string;
   mfaEnabled?: boolean;
@@ -236,3 +238,5 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 export const CUSTOMER_COOKIE = "gl_customer";
 export const ADMIN_COOKIE = "gl_admin";
 export const ADMIN_MFA_COOKIE = "gl_admin_mfa";
+/** CSRF state for Google OAuth desk login (value = sha256 of state). */
+export const ADMIN_OAUTH_STATE_COOKIE = "gl_admin_oauth_state";

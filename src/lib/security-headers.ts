@@ -18,7 +18,7 @@ export const SECURITY_HEADERS: Array<{ key: string; value: string }> = [
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "form-action 'self'",
+      "form-action 'self' https://accounts.google.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https:",
       "style-src 'self' 'unsafe-inline'",

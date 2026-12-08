@@ -113,7 +113,7 @@ function fromBase32(input: string) {
 }
 
 /**
- * When true, owner/admin must enroll and use TOTP. Staff remain optional.
+ * When true, owner / admin / staff must enroll and use TOTP at desk login.
  * Production defaults to required unless explicitly disabled with ADMIN_MFA_REQUIRED=0.
  */
 export function adminMfaRequiredByPolicy() {
@@ -121,4 +121,10 @@ export function adminMfaRequiredByPolicy() {
   if (raw === "0" || raw === "false" || raw === "off") return false;
   if (raw === "1" || raw === "true" || raw === "on") return true;
   return process.env.NODE_ENV === "production";
+}
+
+/** Desk roles that must satisfy MFA when policy is on. */
+export function adminRoleRequiresMfa(role: string | undefined) {
+  if (!adminMfaRequiredByPolicy()) return false;
+  return role === "owner" || role === "admin" || role === "staff";
 }

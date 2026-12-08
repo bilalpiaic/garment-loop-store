@@ -19,6 +19,7 @@ import { slugify } from "@/lib/slug";
 import {
   ADMIN_COOKIE,
   ADMIN_MFA_COOKIE,
+  ADMIN_OAUTH_STATE_COOKIE,
   CUSTOMER_COOKIE,
   DEFAULT_CHROME,
   DEFAULT_SETTINGS,
@@ -109,7 +110,11 @@ import {
 } from "@/lib/db-policy";
 import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
 import {
-  adminMfaRequiredByPolicy,
+  adminGoogleSignInEnforced,
+  type GoogleUserInfo,
+} from "@/lib/google-oauth";
+import {
+  adminRoleRequiresMfa,
   buildOtpAuthUri,
   generateBackupCodes,
   generateTotpSecret,
@@ -1926,70 +1931,81 @@ export async function verifyCustomerOtp(emailRaw: string, code: string, challeng
   return verifyCustomerAuth(emailRaw, code, challengeId);
 }
 
-export async function loginAdmin(emailRaw: string, password: string) {
-  const email = emailRaw.trim().toLowerCase();
-  const result = await mutate(async (state) => {
-    const user = state.adminUsers.find((item) => item.email === email);
-    if (!user || !user.active) throw new PlatformError("Invalid email or password.", 401);
-    const ok = await verifyPassword(password, user.passwordHash);
-    if (!ok) throw new PlatformError("Invalid email or password.", 401);
-
-    const policyRequires =
-      adminMfaRequiredByPolicy() && (user.role === "owner" || user.role === "admin");
-    const enrolled = Boolean(user.mfaEnabled && user.mfaSecret);
-
-    if (enrolled) {
-      const challengeId = createToken();
-      state.mfaChallenges = state.mfaChallenges ?? [];
-      state.mfaChallenges.push({
-        id: challengeId,
-        userId: user.id,
-        purpose: "verify",
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
-      });
-      return { kind: "mfa" as const, challengeId };
+type AdminAuthChallengeResult =
+  | { kind: "mfa"; challengeId: string }
+  | {
+      kind: "setup";
+      challengeId: string;
+      secret: string;
+      otpauthUrl: string;
+      email: string;
     }
+  | { kind: "ok"; sessionId: string };
 
-    if (policyRequires && !enrolled) {
-      const challengeId = createToken();
-      const pendingSecret = generateTotpSecret();
-      state.mfaChallenges = state.mfaChallenges ?? [];
-      state.mfaChallenges.push({
-        id: challengeId,
-        userId: user.id,
-        purpose: "setup",
-        pendingSecret,
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
-      });
-      return {
-        kind: "setup" as const,
-        challengeId,
-        secret: pendingSecret,
-        otpauthUrl: buildOtpAuthUri({ secret: pendingSecret, email: user.email }),
-        email: user.email,
-      };
-    }
+function createAdminAuthChallenge(
+  state: PlatformState,
+  user: AdminUser,
+  auditAction: "admin.login" | "admin.login_google",
+): AdminAuthChallengeResult {
+  const policyRequires = adminRoleRequiresMfa(user.role);
+  const enrolled = Boolean(user.mfaEnabled && user.mfaSecret);
 
-    user.lastLoginAt = new Date().toISOString();
-    const sessionId = createToken();
-    state.sessions.push({
-      id: sessionId,
-      kind: "admin",
+  if (enrolled) {
+    const challengeId = createToken();
+    state.mfaChallenges = state.mfaChallenges ?? [];
+    state.mfaChallenges.push({
+      id: challengeId,
       userId: user.id,
+      purpose: "verify",
       createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + ADMIN_SESSION_MS).toISOString(),
+      expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
     });
-    writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
-      action: "admin.login",
-      entity: "admin",
-      entityId: user.id,
-      summary: `Admin login ${user.email}`,
-    });
-    return { kind: "ok" as const, sessionId };
-  });
+    return { kind: "mfa", challengeId };
+  }
 
+  if (policyRequires && !enrolled) {
+    const challengeId = createToken();
+    const pendingSecret = generateTotpSecret();
+    state.mfaChallenges = state.mfaChallenges ?? [];
+    state.mfaChallenges.push({
+      id: challengeId,
+      userId: user.id,
+      purpose: "setup",
+      pendingSecret,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
+    });
+    return {
+      kind: "setup",
+      challengeId,
+      secret: pendingSecret,
+      otpauthUrl: buildOtpAuthUri({ secret: pendingSecret, email: user.email }),
+      email: user.email,
+    };
+  }
+
+  user.lastLoginAt = new Date().toISOString();
+  const sessionId = createToken();
+  state.sessions.push({
+    id: sessionId,
+    kind: "admin",
+    userId: user.id,
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + ADMIN_SESSION_MS).toISOString(),
+  });
+  writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
+    action: auditAction,
+    entity: "admin",
+    entityId: user.id,
+    summary:
+      auditAction === "admin.login_google"
+        ? `Admin Google login ${user.email}`
+        : `Admin login ${user.email}`,
+  });
+  return { kind: "ok", sessionId };
+}
+
+async function finalizeAdminAuthChallenge(result: AdminAuthChallengeResult) {
   if (result.kind === "mfa") {
     await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS);
     return { ok: false as const, mfaRequired: true as const, challengeId: result.challengeId };
@@ -2009,6 +2025,91 @@ export async function loginAdmin(emailRaw: string, password: string) {
   const jar = await cookies();
   jar.delete(ADMIN_MFA_COOKIE);
   return { ok: true as const };
+}
+
+export async function loginAdmin(emailRaw: string, password: string) {
+  if (adminGoogleSignInEnforced()) {
+    throw new PlatformError(
+      "Staff sign-in requires Google and authenticator MFA. Use Continue with Google.",
+      403,
+    );
+  }
+
+  const email = emailRaw.trim().toLowerCase();
+  const result = await mutate(async (state) => {
+    const user = state.adminUsers.find((item) => item.email === email);
+    if (!user || !user.active) throw new PlatformError("Invalid email or password.", 401);
+    const ok = await verifyPassword(password, user.passwordHash);
+    if (!ok) throw new PlatformError("Invalid email or password.", 401);
+    return createAdminAuthChallenge(state, user, "admin.login");
+  });
+
+  return finalizeAdminAuthChallenge(result);
+}
+
+/**
+ * After a verified Google identity, continue into the same MFA / session path as password login.
+ * Does not auto-provision desk accounts — email must already exist and be active.
+ */
+export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
+  if (!identity.emailVerified) {
+    throw new PlatformError("Verify your Google email before signing in.", 403);
+  }
+  const email = identity.email.trim().toLowerCase();
+  const result = await mutate(async (state) => {
+    const user = state.adminUsers.find((item) => item.email === email);
+    if (!user || !user.active) {
+      throw new PlatformError(
+        "No staff account matches that Google email. Ask an owner to invite you first.",
+        403,
+      );
+    }
+    user.googleSub = identity.sub;
+    if (identity.name && !user.name.trim()) {
+      user.name = identity.name;
+    }
+    return createAdminAuthChallenge(state, user, "admin.login_google");
+  });
+
+  return finalizeAdminAuthChallenge(result);
+}
+
+/** Pending MFA setup details for the short-lived gl_admin_mfa cookie (OAuth redirect return). */
+export async function getPendingAdminMfaSetup() {
+  const jar = await cookies();
+  const challengeId = jar.get(ADMIN_MFA_COOKIE)?.value;
+  if (!challengeId) return null;
+  return readPlatform((state) => {
+    const challenge = (state.mfaChallenges ?? []).find((item) => item.id === challengeId);
+    if (!challenge || challenge.purpose !== "setup" || !challenge.pendingSecret) return null;
+    if (new Date(challenge.expiresAt).getTime() < Date.now()) return null;
+    const user = state.adminUsers.find((item) => item.id === challenge.userId && item.active);
+    if (!user) return null;
+    return {
+      challengeId: challenge.id,
+      secret: challenge.pendingSecret,
+      otpauthUrl: buildOtpAuthUri({
+        secret: challenge.pendingSecret,
+        email: user.email,
+      }),
+      email: user.email,
+    };
+  });
+}
+
+/** True when gl_admin_mfa points at a live verify challenge. */
+export async function getPendingAdminMfaVerify() {
+  const jar = await cookies();
+  const challengeId = jar.get(ADMIN_MFA_COOKIE)?.value;
+  if (!challengeId) return null;
+  return readPlatform((state) => {
+    const challenge = (state.mfaChallenges ?? []).find((item) => item.id === challengeId);
+    if (!challenge || challenge.purpose !== "verify") return null;
+    if (new Date(challenge.expiresAt).getTime() < Date.now()) return null;
+    const user = state.adminUsers.find((item) => item.id === challenge.userId && item.active);
+    if (!user) return null;
+    return { challengeId: challenge.id, email: user.email };
+  });
 }
 
 export async function verifyAdminMfa(code: string, challengeIdRaw?: string) {
@@ -2158,8 +2259,10 @@ export async function disableMfa(actorId: string, code: string) {
     if (!user.mfaEnabled || !user.mfaSecret) {
       throw new PlatformError("MFA is not enabled.");
     }
-    if (adminMfaRequiredByPolicy() && (user.role === "owner" || user.role === "admin")) {
-      throw new PlatformError("ADMIN_MFA_REQUIRED is on — owner/admin cannot disable MFA.");
+    if (adminRoleRequiresMfa(user.role)) {
+      throw new PlatformError(
+        "ADMIN_MFA_REQUIRED is on — owner/admin/staff cannot disable MFA.",
+      );
     }
     if (!verifyStoredTotp(user.mfaSecret, code)) {
       throw new PlatformError("Invalid authenticator code.", 401);
@@ -2184,8 +2287,7 @@ export async function getMfaStatus(actorId: string) {
     return {
       mfaEnabled: Boolean(user.mfaEnabled),
       mfaEnabledAt: user.mfaEnabledAt,
-      policyRequired:
-        adminMfaRequiredByPolicy() && (user.role === "owner" || user.role === "admin"),
+      policyRequired: adminRoleRequiresMfa(user.role),
       role: user.role,
     };
   });
@@ -2344,7 +2446,10 @@ export async function logout(kind: "customer" | "admin") {
     });
   }
   jar.delete(name);
-  if (kind === "admin") jar.delete(ADMIN_MFA_COOKIE);
+  if (kind === "admin") {
+    jar.delete(ADMIN_MFA_COOKIE);
+    jar.delete(ADMIN_OAUTH_STATE_COOKIE);
+  }
 }
 
 async function setSessionCookie(name: string, value: string, maxAgeMs: number) {
