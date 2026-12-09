@@ -59,6 +59,9 @@ export async function GET(request: Request) {
 
   try {
     const config = getGoogleOAuthConfig("customer");
+    if (!config) {
+      return loginRedirect("google_not_configured");
+    }
     const tokens = await exchangeGoogleCode(code, config);
     const identity = await fetchGoogleUserInfo(tokens.access_token!);
     await loginCustomerWithGoogle(identity);
@@ -70,10 +73,11 @@ export async function GET(request: Request) {
     jar.delete(CUSTOMER_OAUTH_NEXT_COOKIE);
     return done;
   } catch (error) {
-    const codeHint =
-      error instanceof PlatformError && error.status === 403
-        ? "google_account_blocked"
-        : "google_sign_in_failed";
-    return loginRedirect(codeHint);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[customer-google-callback]", message);
+    if (error instanceof PlatformError && error.status === 403) {
+      return loginRedirect("google_account_blocked");
+    }
+    return loginRedirect("google_sign_in_failed");
   }
 }

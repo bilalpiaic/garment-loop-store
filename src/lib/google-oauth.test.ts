@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  GOOGLE_USERINFO_URL,
   adminGoogleOAuthConfigured,
   adminGoogleSignInEnforced,
   createOAuthState,
@@ -14,6 +15,10 @@ import {
 import { adminRoleRequiresMfa } from "./totp";
 
 describe("google oauth helpers", () => {
+  it("uses the OpenID Connect v1 userinfo endpoint", () => {
+    assert.equal(GOOGLE_USERINFO_URL, "https://openidconnect.googleapis.com/v1/userinfo");
+  });
+
   it("hashes and matches oauth state", () => {
     const state = createOAuthState();
     const digest = hashOAuthState(state);

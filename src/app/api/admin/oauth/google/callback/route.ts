@@ -71,6 +71,8 @@ export async function GET(request: Request) {
     jar.delete(ADMIN_OAUTH_STATE_COOKIE);
     return done;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[admin-google-callback]", message);
     const codeHint =
       error instanceof PlatformError && error.status === 403
         ? "google_no_staff_account"
