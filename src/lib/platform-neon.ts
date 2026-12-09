@@ -141,20 +141,21 @@ function buildMeta(raw: Partial<StoredMeta> | undefined, base: PlatformState): S
     sessions: raw?.sessions ?? [],
     otp: raw?.otp ?? [],
     customerAuth: raw?.customerAuth ?? [],
-    discounts: raw?.discounts?.length ? raw.discounts : base.discounts,
+    // Respect explicit empty arrays so production wipes are not refilled from seed.
+    discounts: Array.isArray(raw?.discounts) ? raw.discounts : base.discounts,
     inventoryMovements: raw?.inventoryMovements ?? [],
     settings: { ...DEFAULT_SETTINGS, ...raw?.settings },
-    reviews: raw?.reviews?.length ? raw.reviews : base.reviews,
+    reviews: Array.isArray(raw?.reviews) ? raw.reviews : base.reviews,
     returns: raw?.returns ?? [],
     takeBacks: raw?.takeBacks ?? [],
     repairs: raw?.repairs ?? [],
     circularSubscriptions: raw?.circularSubscriptions ?? [],
     wishlists: raw?.wishlists ?? {},
-    pages: raw?.pages?.length ? raw.pages : base.pages,
+    pages: Array.isArray(raw?.pages) ? raw.pages : base.pages,
     auditLogs: raw?.auditLogs ?? [],
     mfaChallenges: raw?.mfaChallenges ?? [],
     questions: raw?.questions ?? [],
-    giftCards: raw?.giftCards?.length ? raw.giftCards : base.giftCards,
+    giftCards: Array.isArray(raw?.giftCards) ? raw.giftCards : base.giftCards,
     orderTaxMeta: raw?.orderTaxMeta ?? {},
     checkoutIdempotency: raw?.checkoutIdempotency ?? {},
     orderAccessGrants: raw?.orderAccessGrants ?? [],
@@ -181,7 +182,12 @@ async function loadPostgresState(): Promise<PlatformState> {
   const inventoryRows = await (db as import("@/db/client").PgDatabase)
     .select()
     .from(pgInventory);
-  const stock: Record<string, number> = { ...base.stock };
+  const stock: Record<string, number> = {};
+  for (const product of meta.catalog.products) {
+    for (const variant of product.variants) {
+      stock[variant.id] = variant.stock;
+    }
+  }
   for (const row of inventoryRows) {
     stock[row.variantId] = row.stock;
   }
@@ -219,7 +225,13 @@ async function loadMysqlState(): Promise<PlatformState> {
   const inventoryRows = await (db as import("@/db/client").MysqlDatabase)
     .select()
     .from(mysqlInventory);
-  const stock: Record<string, number> = { ...base.stock };
+  // Build stock from the resolved catalog (may be empty after a wipe), not the seed base.
+  const stock: Record<string, number> = {};
+  for (const product of meta.catalog.products) {
+    for (const variant of product.variants) {
+      stock[variant.id] = variant.stock;
+    }
+  }
   for (const row of inventoryRows) {
     stock[row.variantId] = row.stock;
   }
