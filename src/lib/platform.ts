@@ -1,10 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import {
-  categories as seedCategories,
-  collections as seedCollections,
   getVariant,
-  products as seedProducts,
   type CatalogData,
   type Category,
   type Collection,
@@ -266,22 +263,9 @@ async function ensureSeed(state: PlatformState) {
     state.orderAccessGrants = [];
     changed = true;
   }
-  if (state.catalog.products.length === 0) {
-    changed = true;
-    state.catalog.products = seedProducts.map((product) => ({
-      ...product,
-      status: product.status ?? "published",
-      variants: product.variants.map((variant) => ({ ...variant })),
-    }));
-  }
-  if (state.catalog.categories.length === 0) {
-    changed = true;
-    state.catalog.categories = seedCategories.map((item) => ({ ...item }));
-  }
-  if (state.catalog.collections.length === 0) {
-    changed = true;
-    state.catalog.collections = seedCollections.map((item) => ({ ...item }));
-  }
+  // Do not auto-inject fixture catalog / demo commerce data. Empty means empty —
+  // owners add real products from admin. Local memory demo still seeds once via
+  // platform-memory when DATABASE_URL is unset.
   for (const product of state.catalog.products) {
     for (const variant of product.variants) {
       if (!(variant.id in state.stock)) {
@@ -2835,19 +2819,29 @@ export async function deleteAdminUser(input: { id: string; actorRole: Role; acto
     const index = state.adminUsers.findIndex((item) => item.id === input.id);
     if (index < 0) throw new PlatformError("User not found.", 404);
     const user = state.adminUsers[index]!;
-    if (user.role === "owner") {
-      throw new PlatformError("Owner accounts cannot be deleted. Demote only when another owner exists.", 400);
-    }
     if (input.actorId && user.id === input.actorId) {
       throw new PlatformError("You cannot delete your own account while signed in.", 400);
     }
-    const activeOwners = state.adminUsers.filter((item) => item.role === "owner" && item.active);
-    if (activeOwners.length === 0) {
+    if (user.role === "owner" && user.active) {
+      const otherActiveOwners = state.adminUsers.filter(
+        (item) => item.id !== user.id && item.role === "owner" && item.active,
+      );
+      if (otherActiveOwners.length === 0) {
+        throw new PlatformError("Cannot delete the last active owner.", 400);
+      }
+    }
+    const activeOwnersRemaining = state.adminUsers.filter(
+      (item) => item.id !== user.id && item.role === "owner" && item.active,
+    );
+    if (activeOwnersRemaining.length === 0) {
       throw new PlatformError("Cannot delete admin users while no active owner remains.", 400);
     }
     state.adminUsers.splice(index, 1);
     state.sessions = state.sessions.filter(
       (session) => !(session.kind === "admin" && session.userId === user.id),
+    );
+    state.mfaChallenges = (state.mfaChallenges ?? []).filter(
+      (challenge) => challenge.userId !== user.id,
     );
     writeAudit(state, auditActor(state, input.actorId), {
       action: "user.delete",

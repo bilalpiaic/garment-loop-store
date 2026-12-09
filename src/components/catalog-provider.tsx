@@ -1,17 +1,12 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import {
-  categories as seedCategories,
-  collections as seedCollections,
-  products as seedProducts,
-  type CatalogData,
-} from "@/lib/catalog";
+import type { CatalogData } from "@/lib/catalog";
 
 const CatalogContext = createContext<CatalogData>({
-  products: seedProducts,
-  categories: seedCategories,
-  collections: seedCollections,
+  products: [],
+  categories: [],
+  collections: [],
 });
 
 export function CatalogProvider({

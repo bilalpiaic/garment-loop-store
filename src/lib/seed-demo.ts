@@ -4,6 +4,8 @@ import type { Order } from "@/lib/order-model";
 import type { GiftCard, ProductReview } from "@/lib/commerce-types";
 import type { ContentPage, PlatformState } from "@/lib/platform-state";
 
+/** Fixture helpers kept for local memory demo / tests — never auto-injected into DB stores. */
+
 export function seedDiscounts(): Discount[] {
   return [
     {
@@ -177,14 +179,18 @@ export function seedSampleOrders(state: PlatformState): Order[] {
   }));
 }
 
+/**
+ * Normalize missing platform arrays. Does NOT inject demo discounts, gift cards,
+ * sample orders, or fixture reviews — production starts empty for real data.
+ */
 export function ensureDemoWalkthrough(state: PlatformState) {
   let changed = false;
-  if (!state.discounts.length) {
-    state.discounts = seedDiscounts();
+  if (!state.discounts) {
+    state.discounts = [];
     changed = true;
   }
-  if (!state.giftCards?.length) {
-    state.giftCards = seedGiftCards();
+  if (!state.giftCards) {
+    state.giftCards = [];
     changed = true;
   }
   if (!state.questions) {
@@ -193,6 +199,32 @@ export function ensureDemoWalkthrough(state: PlatformState) {
   }
   if (!state.orderTaxMeta) {
     state.orderTaxMeta = {};
+    changed = true;
+  }
+  if (!state.pages) {
+    state.pages = [];
+    changed = true;
+  }
+  if (!state.reviews) {
+    state.reviews = [];
+    changed = true;
+  }
+  if (!state.orders) {
+    state.orders = [];
+    changed = true;
+  }
+  return changed;
+}
+
+/** Optional local-only walkthrough seed (memory demo). Not called for DB backends. */
+export function applyLocalDemoWalkthrough(state: PlatformState) {
+  let changed = ensureDemoWalkthrough(state);
+  if (!state.discounts.length) {
+    state.discounts = seedDiscounts();
+    changed = true;
+  }
+  if (!state.giftCards?.length) {
+    state.giftCards = seedGiftCards();
     changed = true;
   }
   if (!state.pages?.length) {

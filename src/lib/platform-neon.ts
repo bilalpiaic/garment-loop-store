@@ -11,7 +11,6 @@ import {
   inventory as mysqlInventory,
   orders as mysqlOrders,
 } from "@/db/schema-mysql";
-import { categories, collections, products } from "@/lib/catalog";
 import { DEFAULT_SETTINGS } from "@/lib/identity";
 import { withLock } from "@/lib/lock";
 import type { Order, PaymentMethod, PaymentStatus, OrderStatus } from "@/lib/order-model";
@@ -23,15 +22,12 @@ import {
   PLATFORM_VERSION,
 } from "@/lib/platform-state";
 
-function seedCatalog() {
+/** Empty catalog base — DB is source of truth; never reinject fixture products. */
+function emptyCatalog() {
   return {
-    products: products.map((product) => ({
-      ...product,
-      status: product.status ?? ("published" as const),
-      variants: product.variants.map((variant) => ({ ...variant })),
-    })),
-    categories: categories.map((item) => ({ ...item })),
-    collections: collections.map((item) => ({ ...item })),
+    products: [] as PlatformState["catalog"]["products"],
+    categories: [] as PlatformState["catalog"]["categories"],
+    collections: [] as PlatformState["catalog"]["collections"],
   };
 }
 
@@ -141,20 +137,20 @@ function buildMeta(raw: Partial<StoredMeta> | undefined, base: PlatformState): S
     sessions: raw?.sessions ?? [],
     otp: raw?.otp ?? [],
     customerAuth: raw?.customerAuth ?? [],
-    discounts: raw?.discounts?.length ? raw.discounts : base.discounts,
+    discounts: raw?.discounts ?? [],
     inventoryMovements: raw?.inventoryMovements ?? [],
     settings: { ...DEFAULT_SETTINGS, ...raw?.settings },
-    reviews: raw?.reviews?.length ? raw.reviews : base.reviews,
+    reviews: raw?.reviews ?? [],
     returns: raw?.returns ?? [],
     takeBacks: raw?.takeBacks ?? [],
     repairs: raw?.repairs ?? [],
     circularSubscriptions: raw?.circularSubscriptions ?? [],
     wishlists: raw?.wishlists ?? {},
-    pages: raw?.pages?.length ? raw.pages : base.pages,
+    pages: raw?.pages ?? [],
     auditLogs: raw?.auditLogs ?? [],
     mfaChallenges: raw?.mfaChallenges ?? [],
     questions: raw?.questions ?? [],
-    giftCards: raw?.giftCards?.length ? raw.giftCards : base.giftCards,
+    giftCards: raw?.giftCards ?? [],
     orderTaxMeta: raw?.orderTaxMeta ?? {},
     checkoutIdempotency: raw?.checkoutIdempotency ?? {},
     orderAccessGrants: raw?.orderAccessGrants ?? [],
@@ -165,7 +161,7 @@ async function loadPostgresState(): Promise<PlatformState> {
   await ensureDatabase();
   const sql = getSql();
   const db = getDb();
-  const base = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const base = emptyPlatformState(emptyCatalog(), DEFAULT_SETTINGS);
   if (!sql || !db) {
     return base;
   }
@@ -200,7 +196,7 @@ async function loadMysqlState(): Promise<PlatformState> {
   await ensureDatabase();
   const pool = getMysqlPool();
   const db = getDb();
-  const base = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const base = emptyPlatformState(emptyCatalog(), DEFAULT_SETTINGS);
   if (!pool || !db) {
     return base;
   }

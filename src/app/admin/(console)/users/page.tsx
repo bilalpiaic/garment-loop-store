@@ -16,9 +16,9 @@ export default async function AdminUsersPage() {
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Access</p>
         <h1 className="mt-1 font-serif text-3xl">Users & roles</h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          Owner has full access. Admin can manage catalog and orders. Staff can fulfill orders and
-          adjust inventory. Invite staff below, then edit name/email/password, change role, or
-          deactivate from the table.
+          Owner has full access, including removing other owners, admins, and staff (the last
+          active owner cannot be deleted). Admin can manage catalog and orders. Staff can fulfill
+          orders and adjust inventory. Invite below, then edit, change role, deactivate, or delete.
         </p>
       </div>
       <AdminUserForm />

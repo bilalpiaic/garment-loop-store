@@ -45,8 +45,8 @@ async function main() {
       : "postgres";
   console.log(
     dialect === "mysql"
-      ? "MySQL/MariaDB schema and inventory seed are ready."
-      : "Neon/Postgres schema, place_order function, and inventory seed are ready.",
+      ? "MySQL/MariaDB schema is ready."
+      : "Neon/Postgres schema and place_order function are ready.",
   );
 }
 

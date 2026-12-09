@@ -25,7 +25,6 @@ import type {
 import type { CheckoutIdempotencyRecord } from "@/lib/checkout-idempotency";
 import type { Order, OrderTaxMeta } from "@/lib/order-model";
 import type { OrderAccessGrant } from "@/lib/order-session-shared";
-import { seedContentPages, seedDiscounts, seedGiftCards } from "@/lib/seed-demo";
 
 export const PLATFORM_VERSION = 5;
 
@@ -104,63 +103,25 @@ export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings
     sessions: [],
     otp: [],
     customerAuth: [],
-    discounts: seedDiscounts(),
+    discounts: [],
     inventoryMovements: [],
     settings: { ...settings },
     orderSeq: 0,
-    reviews: seedReviews(catalog),
+    reviews: [],
     returns: [],
     takeBacks: [],
     repairs: [],
     circularSubscriptions: [],
     wishlists: {},
-    pages: seedContentPages(),
+    pages: [],
     auditLogs: [],
     mfaChallenges: [],
     questions: [],
-    giftCards: seedGiftCards(),
+    giftCards: [],
     orderTaxMeta: {},
     checkoutIdempotency: {},
     orderAccessGrants: [],
   };
-}
-
-function seedReviews(catalog: CatalogData): ProductReview[] {
-  const first = catalog.products[0];
-  const second = catalog.products[1];
-  if (!first) return [];
-  const now = new Date().toISOString();
-  const reviews: ProductReview[] = [
-    {
-      id: "rev-seed-1",
-      productId: first.id,
-      productSlug: first.slug,
-      authorName: "Ayesha K.",
-      authorEmail: "ayesha@example.com",
-      rating: 5,
-      title: "Worth the weight",
-      body: "Cut feels intentional and the fill still lofted after a month of city wear. Will keep this in rotation for years.",
-      status: "approved",
-      createdAt: now,
-      moderatedAt: now,
-    },
-  ];
-  if (second) {
-    reviews.push({
-      id: "rev-seed-2",
-      productId: second.id,
-      productSlug: second.slug,
-      authorName: "Omar R.",
-      authorEmail: "omar@example.com",
-      rating: 4,
-      title: "Quiet luxury, honest fabric",
-      body: "Looks editorial without shouting. Size true; sleeves are generous for layering.",
-      status: "approved",
-      createdAt: now,
-      moderatedAt: now,
-    });
-  }
-  return reviews;
 }
 
 /** Sync Order tax fields ↔ orderTaxMeta map (call before persist / after load). */

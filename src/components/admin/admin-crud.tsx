@@ -572,7 +572,7 @@ export function AdminUserRow({
         <td>
           <select
             className="h-9 rounded-md border px-2 text-sm"
-            disabled={pending || user.role === "owner"}
+            disabled={pending}
             value={user.role}
             onChange={(event) => patch({ role: event.target.value as Role })}
           >
@@ -600,30 +600,24 @@ export function AdminUserRow({
             >
               {editing ? "Hide" : "Edit"}
             </Button>
-            {user.role === "owner" ? (
-              <span className="text-xs text-muted-foreground">Owner</span>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => patch({ active: !user.active })}
-                >
-                  {user.active ? "Deactivate" : "Activate"}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="destructive"
-                  disabled={pending}
-                  onClick={remove}
-                >
-                  Delete
-                </Button>
-              </>
-            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => patch({ active: !user.active })}
+            >
+              {user.active ? "Deactivate" : "Activate"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={pending}
+              onClick={remove}
+            >
+              Delete
+            </Button>
           </div>
         </td>
       </tr>

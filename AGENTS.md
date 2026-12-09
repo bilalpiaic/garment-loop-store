@@ -7,7 +7,7 @@
 - `npm run lint` for ESLint
 
 ## Stack
-Next.js App Router, TypeScript, Tailwind, shadcn/ui. Catalog persists via **MySQL** (`mysql://` / `MYSQL_*`, cPanel garmentloop.com), **Neon/Postgres** (`postgresql://`, Vercel option), or the demo memory/file store when unset; seeded from `src/lib/catalog.ts`. Cart is client-side (Zustand + localStorage). Checkout is `POST /api/checkout`. Customer accounts use free TOTP (authenticator app). Admin uses password login with Owner / Admin / Staff roles at `/admin` — **never render seed passwords on the login page**.
+Next.js App Router, TypeScript, Tailwind, shadcn/ui. Catalog persists via **MySQL** (`mysql://` / `MYSQL_*`, cPanel garmentloop.com), **Neon/Postgres** (`postgresql://`, Vercel option), or the demo memory/file store when unset. Production DB stores start empty (no auto-injected fixture catalog); `src/lib/catalog.ts` fixtures are for local memory demo/tests only. Cart is client-side (Zustand + localStorage). Checkout is `POST /api/checkout`. Customer accounts use free TOTP (authenticator app). Admin uses password login with Owner / Admin / Staff roles at `/admin` — **never render seed passwords on the login page**. Owners may delete other owners/admins/staff (not the last active owner, not themselves).
 
 ## Conventions
 - TypeScript strict. React function components.

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { products } from "./catalog";
 import { can } from "./roles";
-import { createOrder, peekMockOwnershipOtp, startCustomerAuth, verifyCustomerAuth } from "./platform";
+import {
+  createOrder,
+  deleteAdminUser,
+  listAdminUsers,
+  peekMockOwnershipOtp,
+  saveAdminUser,
+  startCustomerAuth,
+  verifyCustomerAuth,
+} from "./platform";
 
 describe("role permissions", () => {
   it("keeps owner/admin/staff boundaries", () => {
@@ -11,6 +19,42 @@ describe("role permissions", () => {
     assert.equal(can("staff", "products.manage"), false);
     assert.equal(can("staff", "orders.manage"), true);
     assert.equal(can("staff", "settings.manage"), false);
+  });
+});
+
+describe("owner user deletion", () => {
+  it("lets an owner delete another owner when one remains", async () => {
+    const stamp = Date.now();
+    const primary = await saveAdminUser({
+      email: `owner-primary-${stamp}@example.com`,
+      name: "Primary Owner",
+      role: "owner",
+      password: "test-password-primary",
+      actorRole: "owner",
+    });
+    const secondary = await saveAdminUser({
+      email: `owner-secondary-${stamp}@example.com`,
+      name: "Secondary Owner",
+      role: "owner",
+      password: "test-password-secondary",
+      actorRole: "owner",
+      actorId: primary.id,
+    });
+    const deleted = await deleteAdminUser({
+      id: secondary.id,
+      actorRole: "owner",
+      actorId: primary.id,
+    });
+    assert.equal(deleted.id, secondary.id);
+    const users = await listAdminUsers();
+    assert.equal(
+      users.some((user) => user.id === secondary.id),
+      false,
+    );
+    assert.equal(
+      users.some((user) => user.id === primary.id && user.role === "owner"),
+      true,
+    );
   });
 });
 

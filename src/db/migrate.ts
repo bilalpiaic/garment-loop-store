@@ -1,4 +1,3 @@
-import { allVariants } from "@/lib/catalog";
 import { getDialect, getMysqlPool, getSql } from "@/db/client";
 
 const PLACE_ORDER_FN = `
@@ -96,14 +95,6 @@ async function applyPostgresSchema() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS access_token text`;
   await sql.query(PLACE_ORDER_FN);
-
-  for (const { variant } of allVariants()) {
-    await sql`
-      INSERT INTO inventory (variant_id, stock)
-      VALUES (${variant.id}, ${variant.stock})
-      ON CONFLICT (variant_id) DO NOTHING
-    `;
-  }
 }
 
 async function applyMysqlSchema() {
@@ -180,12 +171,6 @@ async function applyMysqlSchema() {
     }
   }
 
-  for (const { variant } of allVariants()) {
-    await pool.query(
-      `INSERT IGNORE INTO inventory (variant_id, stock) VALUES (?, ?)`,
-      [variant.id, variant.stock],
-    );
-  }
 }
 
 async function applySchema() {

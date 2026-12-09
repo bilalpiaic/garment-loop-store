@@ -6,6 +6,7 @@ import {
   syncOrderTaxMeta,
   type PlatformState,
 } from "@/lib/platform-state";
+import { applyLocalDemoWalkthrough, seedContentPages, seedDiscounts, seedGiftCards } from "@/lib/seed-demo";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -13,7 +14,7 @@ import { dirname, join } from "node:path";
  * Demo persistence when DATABASE_URL is unset:
  * - Local: prefer `.data/garmentloop-store.json`, fall back to `/tmp`
  * - Vercel/serverless: in-memory global (warm instance) + best-effort `/tmp` write
- * Neon is never required for the shoppable demo.
+ * Neon/MySQL production never uses this path for fixture reinjection.
  */
 
 const globalStore = globalThis as unknown as {
@@ -32,6 +33,15 @@ function seedCatalog() {
   };
 }
 
+function localDemoBase(): PlatformState {
+  const state = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  state.discounts = seedDiscounts();
+  state.giftCards = seedGiftCards();
+  state.pages = seedContentPages();
+  applyLocalDemoWalkthrough(state);
+  return state;
+}
+
 function candidatePaths() {
   const paths = [
     join(process.cwd(), ".data", "garmentloop-store.json"),
@@ -41,7 +51,7 @@ function candidatePaths() {
 }
 
 function hydrate(parsed: Partial<PlatformState>): PlatformState {
-  const base = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const base = localDemoBase();
   const state: PlatformState = {
     ...base,
     ...parsed,
@@ -55,21 +65,21 @@ function hydrate(parsed: Partial<PlatformState>): PlatformState {
     sessions: parsed.sessions ?? [],
     otp: parsed.otp ?? [],
     customerAuth: parsed.customerAuth ?? [],
-    discounts: parsed.discounts?.length ? parsed.discounts : base.discounts,
+    discounts: parsed.discounts ?? base.discounts,
     inventoryMovements: parsed.inventoryMovements ?? [],
     settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
     orderSeq: parsed.orderSeq ?? parsed.orders?.length ?? 0,
-    reviews: parsed.reviews?.length ? parsed.reviews : base.reviews,
+    reviews: parsed.reviews ?? base.reviews,
     returns: parsed.returns ?? [],
     takeBacks: parsed.takeBacks ?? [],
     repairs: parsed.repairs ?? [],
     circularSubscriptions: parsed.circularSubscriptions ?? [],
     wishlists: parsed.wishlists ?? {},
-    pages: parsed.pages?.length ? parsed.pages : base.pages ?? [],
+    pages: parsed.pages ?? base.pages ?? [],
     auditLogs: parsed.auditLogs ?? [],
     mfaChallenges: parsed.mfaChallenges ?? [],
     questions: parsed.questions ?? [],
-    giftCards: parsed.giftCards?.length ? parsed.giftCards : base.giftCards,
+    giftCards: parsed.giftCards ?? base.giftCards,
     orderTaxMeta: parsed.orderTaxMeta ?? {},
   };
   syncOrderTaxMeta(state);
@@ -92,7 +102,7 @@ export function readDemoState(): PlatformState {
     }
   }
 
-  const state = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const state = localDemoBase();
   globalStore.__garmentloopPlatform = state;
   return state;
 }

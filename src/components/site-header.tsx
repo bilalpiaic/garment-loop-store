@@ -11,7 +11,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { categories as seedCategories, collections as seedCollections } from "@/lib/catalog";
 import { useCatalog } from "@/components/catalog-provider";
 import { useCartStore, usePreferenceStore } from "@/store/store";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -35,8 +34,8 @@ export function SiteHeader({
     ? config.navbarLinks
     : DEFAULT_CHROME.navbarLinks;
   const catalog = useCatalog();
-  const allCategories = catalog.categories.length ? catalog.categories : seedCategories;
-  const collections = catalog.collections.length ? catalog.collections : seedCollections;
+  const allCategories = catalog.categories;
+  const collections = catalog.collections;
   const categories =
     config.navbarCategorySlugs.length > 0
       ? config.navbarCategorySlugs
