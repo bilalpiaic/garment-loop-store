@@ -30,7 +30,23 @@ type VerifyResponse = {
   backupCodes?: string[];
 };
 
-export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: string }) {
+const GOOGLE_ERROR_COPY: Record<string, string> = {
+  google_not_configured: "Google sign-in is not configured on the server yet.",
+  google_denied: "Google sign-in was cancelled.",
+  google_invalid_response: "Google returned an incomplete response. Try again.",
+  google_state_mismatch: "Google sign-in expired. Start again.",
+  google_account_blocked: "That Google account could not be linked. Contact support.",
+  google_sign_in_failed: "Google sign-in failed. Try again.",
+  too_many_attempts: "Too many attempts. Try again shortly.",
+};
+
+export function CustomerLoginForm({
+  siteName = "GarmentLoop",
+  googleConfigured = false,
+}: {
+  siteName?: string;
+  googleConfigured?: boolean;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/account";
@@ -46,6 +62,12 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [proofMessage, setProofMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const error = params.get("error");
+    if (!error) return;
+    toast.error(GOOGLE_ERROR_COPY[error] ?? "Could not complete Google sign-in.");
+  }, [params]);
 
   useEffect(() => {
     let cancelled = false;
@@ -174,10 +196,25 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
     setProofMessage(null);
   }
 
+  const googleStartHref = `/api/auth/oauth/google/start?next=${encodeURIComponent(next)}`;
+
   return (
     <div className="space-y-5">
       {step === "email" ? (
         <>
+          {googleConfigured ? (
+            <>
+              <a
+                href={googleStartHref}
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground transition hover:bg-muted/50"
+              >
+                Continue with Google
+              </a>
+              <p className="text-center text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                or
+              </p>
+            </>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -197,7 +234,7 @@ export function CustomerLoginForm({ siteName = "GarmentLoop" }: { siteName?: str
             disabled={pending || !email.trim()}
             onClick={startAuth}
           >
-            {pending ? "Please wait…" : "Continue"}
+            {pending ? "Please wait…" : "Continue with authenticator"}
           </Button>
         </>
       ) : null}

@@ -4,7 +4,7 @@
 
 - Staff/Owner/Admin: `/admin/login` via **Google (Gmail) OAuth + authenticator TOTP**. First owner is still seeded with `ADMIN_EMAIL` + `ADMIN_PASSWORD` for bootstrap — **do not display passwords on the login page**.
 - When `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set, password desk login is disabled (override only with `ADMIN_ALLOW_PASSWORD_LOGIN=1`).
-- Shoppers: `/account/login` (authenticator TOTP). Footer + account login link to Staff / Admin sign in.
+- Shoppers: `/account/login` via **Google (Gmail) OAuth** (no staff TOTP) or authenticator TOTP. Same `GOOGLE_CLIENT_*` as desk; separate redirect `/api/auth/oauth/google/callback`.
 - Production: `ADMIN_MFA_REQUIRED` defaults on so owner/admin/staff enroll and verify TOTP.
 
 ## Roles (RBAC)

@@ -20,7 +20,7 @@ Dialect detection: [`src/db/client.ts`](https://github.com/bilalpiaic/garment-lo
 | Neon | `DATABASE_URL` postgresql://… | Demo memory/file |
 | Stripe payments | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | COD / bank / card_demo |
 | Email | `RESEND_API_KEY` or `SMTP_*` + optional `EMAIL_FROM` | Console mock |
-| Customer TOTP | Free authenticator (Google Authenticator–compatible); secrets sealed in `platform_state` | No email keys required |
+| Customer Google + TOTP | Free Google OAuth (same Web client as desk) and/or authenticator; Google path skips customer TOTP | No paid auth SaaS |
 | GA4 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | No scripts / events when unset |
 | Meta Pixel | `NEXT_PUBLIC_META_PIXEL_ID` | No scripts / events when unset |
 | EasyPost shipping | `EASYPOST_API_KEY` + `EASYPOST_FROM_*` | Zone rates |
@@ -43,7 +43,7 @@ Consent banner (`garmentloop-consent`) gates marketing tags. Both measurement ID
 
 ## Customer auth (TOTP)
 
-`POST /api/auth/otp/request` starts authenticator enroll (QR + secret + backup codes) or verify for returning shoppers. `POST /api/auth/otp/verify` confirms the 6-digit TOTP or a one-time backup code. Email OTP / mock inbox codes are retired — no Resend/SMTP required for login.
+`GET /api/auth/oauth/google/start` → Google → `GET /api/auth/oauth/google/callback` links or creates a customer by verified email (CSRF state cookie). `POST /api/auth/otp/request` starts authenticator enroll (QR + secret + backup codes) or verify for returning shoppers. `POST /api/auth/otp/verify` confirms the 6-digit TOTP or a one-time backup code. Ownership OTP for checkout emails still needs SMTP/Resend when using the authenticator path.
 
 **Admin UI:** `/admin/login` shows email/password fields only — no on-page demo password list. Optional admin TOTP unchanged.
 

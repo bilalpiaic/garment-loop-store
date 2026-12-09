@@ -96,7 +96,7 @@ Passenger usually writes or expects an `.htaccess` in the web root that proxies 
 - https://garmentloop.com — storefront loads  
 - https://garmentloop.com/shop — catalog  
 - Guest checkout / COD still works  
-- `/account/login` OTP (needs email env for real inbox delivery)  
+- `/account/login` with Continue with Google + authenticator fallback  
 - `/admin/login` with Google + authenticator MFA (after `GOOGLE_CLIENT_*` are set)  
 - Admin → Settings: Neon vs demo depending on `DATABASE_URL`
 
@@ -134,8 +134,9 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 | --- | --- |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist |
 | `ADMIN_MFA_REQUIRED` | Require TOTP for owner/admin/staff when `1`/`true` (production default on) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Free Google Cloud OAuth client for desk Google sign-in |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Free Google Cloud OAuth client for desk + storefront Google sign-in |
 | `GOOGLE_REDIRECT_URI` | Optional; default `https://garmentloop.com/api/admin/oauth/google/callback` |
+| `GOOGLE_CUSTOMER_REDIRECT_URI` | Optional; default `https://garmentloop.com/api/auth/oauth/google/callback` |
 | `ADMIN_ALLOW_PASSWORD_LOGIN` | Emergency only (`1`) — re-enables password desk login when Google is configured |
 | `ALLOW_CARD_DEMO` | Opt-in sandbox `card_demo` payments in production |
 

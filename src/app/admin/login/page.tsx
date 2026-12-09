@@ -32,8 +32,8 @@ export default async function AdminLoginPage() {
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Owners, admins, and staff use{" "}
           <span className="font-medium text-foreground">Google (Gmail) + authenticator 2FA</span>
-          {googleEnforced ? "." : " when configured."} Customer accounts stay on the storefront
-          authenticator path.
+          {googleEnforced ? "." : " when configured."} Shoppers sign in on the storefront with
+          Google or an authenticator — without staff 2FA.
         </p>
         <div className="mt-6">
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
@@ -49,7 +49,7 @@ export default async function AdminLoginPage() {
             href="/account/login"
             className="font-medium text-olive underline-offset-4 hover:underline"
           >
-            Customer authenticator sign in
+            Customer sign in
           </Link>
         </p>
       </div>

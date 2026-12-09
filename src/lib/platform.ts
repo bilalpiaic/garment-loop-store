@@ -2203,6 +2203,84 @@ export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
   return finalizeAdminAuthChallenge(result);
 }
 
+/**
+ * Storefront Google sign-in: verified Gmail links or creates a customer session.
+ * Does not require customer TOTP and never sets staff cookies.
+ */
+export async function loginCustomerWithGoogle(identity: GoogleUserInfo) {
+  if (!identity.emailVerified) {
+    throw new PlatformError("Verify your Google email before signing in.", 403);
+  }
+  const email = identity.email.trim().toLowerCase();
+  const sub = identity.sub.trim();
+  if (!sub) {
+    throw new PlatformError("Google account is missing an identity.", 403);
+  }
+
+  const sessionId = await mutate((state) => {
+    const bySub = state.customers.find(
+      (item) => item.googleSub === sub && !item.anonymizedAt,
+    );
+    const byEmail = state.customers.find(
+      (item) => item.email === email && !item.anonymizedAt,
+    );
+
+    if (bySub && byEmail && bySub.id !== byEmail.id) {
+      throw new PlatformError(
+        "That Google account is already linked to a different customer profile. Contact support.",
+        403,
+      );
+    }
+
+    let customer = bySub ?? byEmail;
+    if (!customer) {
+      customer = {
+        id: createId("cus"),
+        email,
+        fullName: identity.name,
+        googleSub: sub,
+        createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+      };
+      state.customers.unshift(customer);
+    } else {
+      customer.googleSub = sub;
+      if (customer.email !== email) {
+        const emailTaken = state.customers.some(
+          (item) => item.id !== customer!.id && item.email === email && !item.anonymizedAt,
+        );
+        if (emailTaken) {
+          throw new PlatformError(
+            "That Google email belongs to another account. Contact support.",
+            403,
+          );
+        }
+        customer.email = email;
+      }
+      if (identity.name && !customer.fullName?.trim()) {
+        customer.fullName = identity.name;
+      }
+      customer.lastLoginAt = new Date().toISOString();
+    }
+
+    // Drop pending authenticator challenges for this inbox — Google already proved ownership.
+    state.customerAuth = (state.customerAuth ?? []).filter((item) => item.email !== email);
+
+    const sessionId = createToken();
+    state.sessions.push({
+      id: sessionId,
+      kind: "customer",
+      userId: customer.id,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + CUSTOMER_SESSION_MS).toISOString(),
+    });
+    return sessionId;
+  });
+
+  await setSessionCookie(CUSTOMER_COOKIE, sessionId, CUSTOMER_SESSION_MS);
+  return { ok: true as const, status: "signed_in" as const };
+}
+
 /** Pending MFA setup details for the short-lived gl_admin_mfa cookie (OAuth redirect return). */
 export async function getPendingAdminMfaSetup() {
   const jar = await cookies();

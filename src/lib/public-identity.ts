@@ -14,6 +14,7 @@ export type PublicCustomer = {
   anonymizedAt?: string;
   totpEnabled: boolean;
   totpEnabledAt?: string;
+  googleLinked: boolean;
 };
 
 /**
@@ -34,6 +35,7 @@ export function publicCustomer(customer: Customer): PublicCustomer {
     anonymizedAt: customer.anonymizedAt,
     totpEnabled: Boolean(customer.totpEnabled && customer.totpSecret),
     totpEnabledAt: customer.totpEnabledAt,
+    googleLinked: Boolean(customer.googleSub),
   };
 }
 

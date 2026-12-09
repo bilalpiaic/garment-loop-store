@@ -1,18 +1,29 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { ADMIN_OAUTH_STATE_COOKIE } from "@/lib/identity";
+import {
+  ADMIN_OAUTH_STATE_COOKIE,
+  CUSTOMER_OAUTH_NEXT_COOKIE,
+  CUSTOMER_OAUTH_STATE_COOKIE,
+} from "@/lib/identity";
 import { siteOrigin } from "@/lib/seo";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/userinfo";
 
-export { ADMIN_OAUTH_STATE_COOKIE };
+export {
+  ADMIN_OAUTH_STATE_COOKIE,
+  CUSTOMER_OAUTH_NEXT_COOKIE,
+  CUSTOMER_OAUTH_STATE_COOKIE,
+};
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+export type GoogleOAuthAudience = "admin" | "customer";
 
 export type GoogleOAuthConfig = {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
+  audience: GoogleOAuthAudience;
 };
 
 export type GoogleUserInfo = {
@@ -24,7 +35,12 @@ export type GoogleUserInfo = {
 
 /** True when both OAuth client credentials are present (free Google Cloud client). */
 export function adminGoogleOAuthConfigured() {
-  return Boolean(getGoogleOAuthConfig());
+  return Boolean(getGoogleOAuthConfig("admin"));
+}
+
+/** Same credentials power storefront Google sign-in. */
+export function customerGoogleOAuthConfigured() {
+  return Boolean(getGoogleOAuthConfig("customer"));
 }
 
 /**
@@ -40,14 +56,31 @@ export function adminGoogleSignInEnforced() {
   return adminGoogleOAuthConfigured();
 }
 
-export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
+function defaultRedirectUri(audience: GoogleOAuthAudience) {
+  if (audience === "customer") {
+    return (
+      process.env.GOOGLE_CUSTOMER_REDIRECT_URI?.trim() ||
+      `${siteOrigin()}/api/auth/oauth/google/callback`
+    );
+  }
+  return (
+    process.env.GOOGLE_REDIRECT_URI?.trim() ||
+    `${siteOrigin()}/api/admin/oauth/google/callback`
+  );
+}
+
+export function getGoogleOAuthConfig(
+  audience: GoogleOAuthAudience = "admin",
+): GoogleOAuthConfig | null {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) return null;
-  const redirectUri =
-    process.env.GOOGLE_REDIRECT_URI?.trim() ||
-    `${siteOrigin()}/api/admin/oauth/google/callback`;
-  return { clientId, clientSecret, redirectUri };
+  return {
+    clientId,
+    clientSecret,
+    redirectUri: defaultRedirectUri(audience),
+    audience,
+  };
 }
 
 export function createOAuthState() {
@@ -70,7 +103,20 @@ export function oauthStatesMatch(expectedHash: string | undefined, state: string
   }
 }
 
-export function buildGoogleAuthUrl(state: string, config = getGoogleOAuthConfig()) {
+/** Relative in-app path only — blocks open redirects after Google return. */
+export function sanitizeOAuthNextPath(raw: string | null | undefined, fallback = "/account") {
+  const value = (raw ?? "").trim();
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("://")) {
+    return fallback;
+  }
+  if (value.includes("\\") || /[\0\r\n]/.test(value)) return fallback;
+  return value;
+}
+
+export function buildGoogleAuthUrl(
+  state: string,
+  config: GoogleOAuthConfig | null = getGoogleOAuthConfig("admin"),
+) {
   if (!config) {
     throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required.");
   }
@@ -87,7 +133,10 @@ export function buildGoogleAuthUrl(state: string, config = getGoogleOAuthConfig(
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
 
-export async function exchangeGoogleCode(code: string, config = getGoogleOAuthConfig()) {
+export async function exchangeGoogleCode(
+  code: string,
+  config: GoogleOAuthConfig | null = getGoogleOAuthConfig("admin"),
+) {
   if (!config) {
     throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required.");
   }
@@ -147,11 +196,14 @@ export async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUs
   };
 }
 
-/** Authorized redirect URIs to register in Google Cloud Console. */
+/** Authorized redirect URIs to register in Google Cloud Console (admin + customer). */
 export function documentedGoogleRedirectUris() {
   return [
     "https://garmentloop.com/api/admin/oauth/google/callback",
     "https://www.garmentloop.com/api/admin/oauth/google/callback",
     "http://localhost:43123/api/admin/oauth/google/callback",
+    "https://garmentloop.com/api/auth/oauth/google/callback",
+    "https://www.garmentloop.com/api/auth/oauth/google/callback",
+    "http://localhost:43123/api/auth/oauth/google/callback",
   ];
 }
