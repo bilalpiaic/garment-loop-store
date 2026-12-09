@@ -26,6 +26,11 @@ type Props = {
   googleEnforced: boolean;
 };
 
+function formatSecretForDisplay(raw: string) {
+  const compact = raw.replace(/\s+/g, "").toUpperCase();
+  return compact.match(/.{1,4}/g)?.join(" ") ?? compact;
+}
+
 export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,6 +40,7 @@ export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
   const [secret, setSecret] = useState<string | null>(null);
   const [otpauthUrl, setOtpauthUrl] = useState<string | null>(null);
   const [setupEmail, setSetupEmail] = useState<string | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [resuming, setResuming] = useState(true);
 
   useEffect(() => {
@@ -94,6 +100,32 @@ export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
       cancelled = true;
     };
   }, [searchParams, googleConfigured, googleEnforced]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function buildQr() {
+      if (!otpauthUrl) {
+        setQrDataUrl(null);
+        return;
+      }
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const url = await QRCode.toDataURL(otpauthUrl, {
+          margin: 1,
+          width: 220,
+          errorCorrectionLevel: "M",
+          color: { dark: "#1c1917", light: "#ffffff" },
+        });
+        if (!cancelled) setQrDataUrl(url);
+      } catch {
+        if (!cancelled) setQrDataUrl(null);
+      }
+    }
+    void buildQr();
+    return () => {
+      cancelled = true;
+    };
+  }, [otpauthUrl]);
 
   async function onPassword(formData: FormData) {
     setPending(true);
@@ -184,6 +216,35 @@ export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
     }
   }
 
+  async function onRegenerateSecret() {
+    setPending(true);
+    try {
+      const response = await fetch("/api/admin/mfa/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        challengeId?: string;
+        secret?: string;
+        otpauthUrl?: string;
+        email?: string;
+      };
+      if (!response.ok) {
+        toast.error(data.error ?? "Could not mint a new secret. Sign in with Google again.");
+        return;
+      }
+      setChallengeId(data.challengeId ?? null);
+      setSecret(data.secret ?? null);
+      setOtpauthUrl(data.otpauthUrl ?? null);
+      setSetupEmail(data.email ?? setupEmail);
+      toast.message("New secret ready. Remove the old authenticator entry, then scan again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   if (resuming) {
     return <p className="text-sm text-muted-foreground">Checking sign-in…</p>;
   }
@@ -224,19 +285,28 @@ export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
     return (
       <form action={onSetup} className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          MFA is required for {setupEmail ?? "owner/admin/staff"}. Add this secret to your
-          authenticator, then confirm with a code.
+          MFA is required for {setupEmail ?? "owner/admin/staff"}. Scan the QR (or enter the
+          secret) in your authenticator, then confirm with the current 6-digit code.
         </p>
+        {qrDataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={qrDataUrl}
+            alt="Authenticator QR code"
+            width={220}
+            height={220}
+            className="mx-auto rounded-md border border-border bg-white p-2"
+          />
+        ) : null}
         {secret ? (
           <div className="space-y-1 text-sm">
             <p className="font-medium">Secret</p>
-            <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{secret}</code>
-          </div>
-        ) : null}
-        {otpauthUrl ? (
-          <div className="space-y-1 text-sm">
-            <p className="font-medium">otpauth URI</p>
-            <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{otpauthUrl}</code>
+            <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs tracking-wide">
+              {formatSecretForDisplay(secret)}
+            </code>
+            <p className="text-xs text-muted-foreground">
+              Spaces are optional when typing. Prefer the QR when your app supports it.
+            </p>
           </div>
         ) : null}
         <div className="space-y-2">
@@ -254,6 +324,14 @@ export function AdminLoginForm({ googleConfigured, googleEnforced }: Props) {
         <Button type="submit" className="h-11 w-full" disabled={pending}>
           {pending ? "Enabling…" : "Enable MFA and sign in"}
         </Button>
+        <button
+          type="button"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          disabled={pending}
+          onClick={() => void onRegenerateSecret()}
+        >
+          Generate a fresh secret
+        </button>
       </form>
     );
   }

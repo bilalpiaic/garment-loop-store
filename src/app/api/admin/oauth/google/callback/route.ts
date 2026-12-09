@@ -6,13 +6,30 @@ import {
   fetchGoogleUserInfo,
   oauthStatesMatch,
 } from "@/lib/google-oauth";
+import { ADMIN_MFA_COOKIE } from "@/lib/identity";
 import { loginAdminWithGoogle } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 import { absoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-async function loginRedirect(step: "mfa" | "setup" | "error", error?: string) {
+const MFA_COOKIE_MAX_AGE_SEC = 10 * 60;
+
+function attachMfaCookie(response: NextResponse, challengeId: string) {
+  response.cookies.set(ADMIN_MFA_COOKIE, challengeId, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: MFA_COOKIE_MAX_AGE_SEC,
+  });
+}
+
+async function loginRedirect(
+  step: "mfa" | "setup" | "error",
+  error?: string,
+  challengeId?: string,
+) {
   const url = new URL(absoluteUrl("/admin/login"));
   if (step === "error") {
     url.searchParams.set("error", error || "google_sign_in_failed");
@@ -21,6 +38,9 @@ async function loginRedirect(step: "mfa" | "setup" | "error", error?: string) {
   }
   const response = NextResponse.redirect(url);
   response.cookies.delete(ADMIN_OAUTH_STATE_COOKIE);
+  if (challengeId) {
+    attachMfaCookie(response, challengeId);
+  }
   const jar = await cookies();
   jar.delete(ADMIN_OAUTH_STATE_COOKIE);
   return response;
@@ -60,10 +80,10 @@ export async function GET(request: Request) {
     const result = await loginAdminWithGoogle(identity);
 
     if ("mfaRequired" in result && result.mfaRequired) {
-      return loginRedirect("mfa");
+      return loginRedirect("mfa", undefined, result.challengeId);
     }
     if ("mfaSetupRequired" in result && result.mfaSetupRequired) {
-      return loginRedirect("setup");
+      return loginRedirect("setup", undefined, result.challengeId);
     }
 
     const done = NextResponse.redirect(absoluteUrl("/admin"));

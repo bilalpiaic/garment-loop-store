@@ -8,6 +8,7 @@ import {
   loginAdmin,
   verifyAdminMfa,
   completeAdminMfaSetup,
+  regenerateAdminMfaSetup,
 } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 import { assertTrustedMutationOrigin } from "@/lib/trusted-origin";
@@ -17,6 +18,13 @@ function rejectBadOrigin(request: Request) {
   if (check.ok) return null;
   return NextResponse.json({ error: check.error }, { status: check.status });
 }
+
+/** Accept "123 456" from authenticator UIs; store as 6 digits. */
+const totpCodeSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\s+/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/, "Enter the 6-digit authenticator code."));
 
 const emailSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
@@ -37,7 +45,7 @@ const adminLoginSchema = z.object({
 });
 
 const adminMfaSchema = z.object({
-  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit authenticator code."),
+  code: totpCodeSchema,
   challengeId: z.string().trim().optional(),
 });
 
@@ -177,6 +185,26 @@ export async function handleAdminMfaSetupComplete(request: Request) {
     }
     await completeAdminMfaSetup(parsed.data.code, parsed.data.challengeId);
     return NextResponse.json({ ok: true });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+/** Replace the pending enroll secret (owner mistyped / old authenticator entry). */
+export async function handleAdminMfaSetupRegenerate(request: Request) {
+  try {
+    const badOrigin = rejectBadOrigin(request);
+    if (badOrigin) return badOrigin;
+    const limited = rateLimit({
+      key: clientKeyFromRequest(request, "admin-mfa-setup-regen"),
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limited.ok) return tooMany(limited.retryAfterSec);
+
+    const body = (await request.json().catch(() => ({}))) as { challengeId?: string };
+    const result = await regenerateAdminMfaSetup(body.challengeId?.trim());
+    return NextResponse.json({ purpose: "setup" as const, ...result });
   } catch (error) {
     return errorResponse(error);
   }

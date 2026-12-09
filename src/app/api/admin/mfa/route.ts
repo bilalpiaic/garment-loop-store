@@ -19,13 +19,19 @@ function tooMany(retryAfterSec: number) {
   );
 }
 
+const totpCodeSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\s+/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/));
+
 const confirmSchema = z.object({
   challengeId: z.string().min(1),
-  code: z.string().trim().regex(/^\d{6}$/),
+  code: totpCodeSchema,
 });
 
 const disableSchema = z.object({
-  code: z.string().trim().regex(/^\d{6}$/),
+  code: totpCodeSchema,
 });
 
 export async function GET() {
