@@ -235,11 +235,19 @@ async function persistState(state: PlatformState, backend: "neon" | "demo") {
   writeDemoState(state);
 }
 
+/** Demo catalog / walkthrough seeds stay off in production so live wipes stick. */
+function demoCatalogSeedAllowed() {
+  if (process.env.ALLOW_DEMO_SEED === "1" || process.env.ALLOW_DEMO_SEED === "true") {
+    return true;
+  }
+  return process.env.NODE_ENV !== "production";
+}
+
 async function run<T>(fn: MutateFn<T>, persist: boolean): Promise<T> {
   return withLock("platform", async () => {
     const { state, backend } = await loadState();
     const seeded = await ensureSeed(state);
-    const demoSeeded = ensureDemoWalkthrough(state);
+    const demoSeeded = demoCatalogSeedAllowed() ? ensureDemoWalkthrough(state) : false;
     const result = await fn(state);
     if (persist || seeded || demoSeeded) {
       await persistState(state, backend);
@@ -266,21 +274,23 @@ async function ensureSeed(state: PlatformState) {
     state.orderAccessGrants = [];
     changed = true;
   }
-  if (state.catalog.products.length === 0) {
-    changed = true;
-    state.catalog.products = seedProducts.map((product) => ({
-      ...product,
-      status: product.status ?? "published",
-      variants: product.variants.map((variant) => ({ ...variant })),
-    }));
-  }
-  if (state.catalog.categories.length === 0) {
-    changed = true;
-    state.catalog.categories = seedCategories.map((item) => ({ ...item }));
-  }
-  if (state.catalog.collections.length === 0) {
-    changed = true;
-    state.catalog.collections = seedCollections.map((item) => ({ ...item }));
+  if (demoCatalogSeedAllowed()) {
+    if (state.catalog.products.length === 0) {
+      changed = true;
+      state.catalog.products = seedProducts.map((product) => ({
+        ...product,
+        status: product.status ?? "published",
+        variants: product.variants.map((variant) => ({ ...variant })),
+      }));
+    }
+    if (state.catalog.categories.length === 0) {
+      changed = true;
+      state.catalog.categories = seedCategories.map((item) => ({ ...item }));
+    }
+    if (state.catalog.collections.length === 0) {
+      changed = true;
+      state.catalog.collections = seedCollections.map((item) => ({ ...item }));
+    }
   }
   for (const product of state.catalog.products) {
     for (const variant of product.variants) {
@@ -291,11 +301,13 @@ async function ensureSeed(state: PlatformState) {
     }
   }
   if (state.adminUsers.length === 0) {
-    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const email =
+      process.env.OWNER_EMAIL?.trim().toLowerCase() ||
+      process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const password = process.env.ADMIN_PASSWORD;
     if (!email || !password) {
       console.error(
-        "[admin] No admin users seeded — set ADMIN_EMAIL and ADMIN_PASSWORD before first boot.",
+        "[admin] No admin users seeded — set OWNER_EMAIL or ADMIN_EMAIL plus ADMIN_PASSWORD before first boot.",
       );
     } else {
       changed = true;
