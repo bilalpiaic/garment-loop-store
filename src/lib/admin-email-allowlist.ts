@@ -2,7 +2,8 @@
  * Desk Google/password login email allowlist.
  *
  * Sources (merged, lowercased, de-duplicated):
- * - OWNER_EMAIL — single owner Gmail (preferred for “only me”)
+ * - OWNER_EMAIL — must be the Gmail address returned by Google OAuth
+ *   (not a custom-domain seed like admin@example.com unless that is the Google account)
  * - ADMIN_ALLOWED_EMAILS — comma-separated allowlist
  * - ADMIN_EMAIL — bootstrap seed email (included when set)
  *
