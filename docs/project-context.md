@@ -44,7 +44,7 @@ requirements · architecture · design-system · roadmap · admin-spec · storef
 
 ## Auth surfaces
 
-- Shoppers: `/account/login` (free TOTP authenticator)
+- Shoppers: `/account/login` (Google OAuth and/or free TOTP authenticator)
 - Staff/Owner: `/admin/login` (email + password — credentials not shown on page)
 
 ## Admin

@@ -102,10 +102,13 @@ describe("publicCustomer", () => {
       totpSecret: "SUPERSECRET",
       totpEnabled: true,
       totpBackupHashes: ["hash"],
+      googleSub: "google-sub-1",
     });
     assert.equal(view.totpEnabled, true);
+    assert.equal(view.googleLinked, true);
     assert.equal("totpSecret" in view, false);
     assert.equal("totpBackupHashes" in view, false);
+    assert.equal("googleSub" in view, false);
   });
 });
 

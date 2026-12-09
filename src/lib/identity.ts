@@ -41,6 +41,8 @@ export type Customer = {
   loyaltyPoints?: number;
   /** Set when GDPR anonymize runs — email becomes a hashed placeholder. */
   anonymizedAt?: string;
+  /** Google subject (`sub`) when the shopper has signed in with Google. */
+  googleSub?: string;
   /**
    * AES-GCM sealed TOTP secret (`gl1.…`). Never expose to clients.
    * Required for authenticator login (email OTP retired).
@@ -249,3 +251,7 @@ export const ADMIN_COOKIE = "gl_admin";
 export const ADMIN_MFA_COOKIE = "gl_admin_mfa";
 /** CSRF state for Google OAuth desk login (value = sha256 of state). */
 export const ADMIN_OAUTH_STATE_COOKIE = "gl_admin_oauth_state";
+/** CSRF state for Google OAuth customer/storefront login (value = sha256 of state). */
+export const CUSTOMER_OAUTH_STATE_COOKIE = "gl_customer_oauth_state";
+/** Short-lived post-OAuth return path for storefront (relative path only). */
+export const CUSTOMER_OAUTH_NEXT_COOKIE = "gl_customer_oauth_next";

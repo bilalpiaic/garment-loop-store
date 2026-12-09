@@ -4,9 +4,12 @@ import {
   adminGoogleOAuthConfigured,
   adminGoogleSignInEnforced,
   createOAuthState,
+  customerGoogleOAuthConfigured,
   documentedGoogleRedirectUris,
+  getGoogleOAuthConfig,
   hashOAuthState,
   oauthStatesMatch,
+  sanitizeOAuthNextPath,
 } from "./google-oauth";
 import { adminRoleRequiresMfa } from "./totp";
 
@@ -19,10 +22,48 @@ describe("google oauth helpers", () => {
     assert.equal(oauthStatesMatch(undefined, state), false);
   });
 
-  it("documents production redirect URIs", () => {
+  it("documents production redirect URIs for admin and customer", () => {
     const uris = documentedGoogleRedirectUris();
     assert.ok(uris.includes("https://garmentloop.com/api/admin/oauth/google/callback"));
     assert.ok(uris.includes("http://localhost:43123/api/admin/oauth/google/callback"));
+    assert.ok(uris.includes("https://garmentloop.com/api/auth/oauth/google/callback"));
+    assert.ok(uris.includes("http://localhost:43123/api/auth/oauth/google/callback"));
+  });
+
+  it("sanitizes post-login next paths", () => {
+    assert.equal(sanitizeOAuthNextPath("/account/orders"), "/account/orders");
+    assert.equal(sanitizeOAuthNextPath("//evil.com"), "/account");
+    assert.equal(sanitizeOAuthNextPath("https://evil.com"), "/account");
+    assert.equal(sanitizeOAuthNextPath("/\\evil"), "/account");
+    assert.equal(sanitizeOAuthNextPath(null, "/shop"), "/shop");
+  });
+
+  it("uses separate redirect URIs per audience", () => {
+    const prevId = process.env.GOOGLE_CLIENT_ID;
+    const prevSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const prevAdmin = process.env.GOOGLE_REDIRECT_URI;
+    const prevCustomer = process.env.GOOGLE_CUSTOMER_REDIRECT_URI;
+    process.env.GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
+    process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+    delete process.env.GOOGLE_REDIRECT_URI;
+    delete process.env.GOOGLE_CUSTOMER_REDIRECT_URI;
+
+    const admin = getGoogleOAuthConfig("admin");
+    const customer = getGoogleOAuthConfig("customer");
+    assert.ok(admin);
+    assert.ok(customer);
+    assert.match(admin.redirectUri, /\/api\/admin\/oauth\/google\/callback$/);
+    assert.match(customer.redirectUri, /\/api\/auth\/oauth\/google\/callback$/);
+    assert.notEqual(admin.redirectUri, customer.redirectUri);
+
+    if (prevId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevId;
+    if (prevSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+    else process.env.GOOGLE_CLIENT_SECRET = prevSecret;
+    if (prevAdmin === undefined) delete process.env.GOOGLE_REDIRECT_URI;
+    else process.env.GOOGLE_REDIRECT_URI = prevAdmin;
+    if (prevCustomer === undefined) delete process.env.GOOGLE_CUSTOMER_REDIRECT_URI;
+    else process.env.GOOGLE_CUSTOMER_REDIRECT_URI = prevCustomer;
   });
 
   it("enforces Google sign-in in production even without credentials", () => {
@@ -35,6 +76,7 @@ describe("google oauth helpers", () => {
     delete process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
     process.env.NODE_ENV = "production";
     assert.equal(adminGoogleOAuthConfigured(), false);
+    assert.equal(customerGoogleOAuthConfigured(), false);
     assert.equal(adminGoogleSignInEnforced(), true);
 
     process.env.NODE_ENV = "development";
@@ -43,6 +85,7 @@ describe("google oauth helpers", () => {
     process.env.GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
     process.env.GOOGLE_CLIENT_SECRET = "test-secret";
     assert.equal(adminGoogleOAuthConfigured(), true);
+    assert.equal(customerGoogleOAuthConfigured(), true);
     assert.equal(adminGoogleSignInEnforced(), true);
 
     process.env.ADMIN_ALLOW_PASSWORD_LOGIN = "1";
