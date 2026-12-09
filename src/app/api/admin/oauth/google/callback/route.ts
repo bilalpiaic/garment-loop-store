@@ -72,8 +72,9 @@ export async function GET(request: Request) {
     return done;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("[admin-google-callback]", message);
-    // Always generic — do not distinguish allowlist miss vs unknown staff vs other failures.
+    // Message may already include a reason= code from loginAdminWithGoogle; never log emails.
+    console.error("[admin-google-callback]", message.slice(0, 200));
+    // Always generic to the browser — do not distinguish allowlist miss vs unknown staff.
     return loginRedirect("error", "google_sign_in_failed");
   }
 }

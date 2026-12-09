@@ -2186,19 +2186,28 @@ export async function loginAdmin(emailRaw: string, password: string) {
  * After a verified Google identity, continue into the same MFA / session path as password login.
  * Does not auto-provision desk accounts — email must already exist, be active, and
  * appear on OWNER_EMAIL / ADMIN_ALLOWED_EMAILS / ADMIN_EMAIL.
+ *
+ * User-facing errors stay generic (no enumeration). Ops logs use reason codes only —
+ * never email addresses.
  */
 export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
-  if (!identity.emailVerified) {
-    // Generic copy — do not distinguish verified vs allowlisted vs unknown.
+  const deny = (reason: string): never => {
+    console.error(`[admin-google] deny reason=${reason}`);
     throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
+  };
+
+  if (!identity.emailVerified) {
+    deny("email_unverified");
   }
   const email = identity.email.trim().toLowerCase();
   if (!isAdminEmailAllowed(email)) {
-    throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
+    // Common misconfig: OWNER_EMAIL is a non-Gmail seed while Google returns @gmail.com.
+    deny("allowlist_miss");
   }
   const result = await mutate(async (state) => {
     const user = state.adminUsers.find((item) => item.email === email);
     if (!user || !user.active) {
+      console.error("[admin-google] deny reason=no_active_staff");
       throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
     }
     user.googleSub = identity.sub;
