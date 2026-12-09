@@ -144,7 +144,8 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 
 | Name | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp confirm links |
+| `WHATSAPP_OWNER_PHONE` | Owner/store WhatsApp digits for free `wa.me` order notify (fallback when Admin Settings empty) |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Legacy WhatsApp fallback (same as owner phone when settings empty) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 (consent-gated) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel (consent-gated) |
 | `EASYPOST_API_KEY` + `EASYPOST_FROM_NAME` / `_STREET1` / `_CITY` / `_STATE` / `_ZIP` / `_COUNTRY` / `_PHONE` | Live shipping rates |

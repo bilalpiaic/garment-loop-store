@@ -5,7 +5,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { taxLabel } from "@/lib/tax";
-import { whatsappOrderNotifyLink, type Order } from "@/lib/order-model";
+import {
+  whatsappCustomerThankYouLink,
+  whatsappOrderNotifyLink,
+  type Order,
+} from "@/lib/order-model";
 import { PurchaseTracker } from "@/components/analytics/purchase-tracker";
 
 export function OrderReceipt({
@@ -20,18 +24,21 @@ export function OrderReceipt({
   emailNote?: string;
   /** Only true on post-checkout confirmation — never on account order history. */
   recordPurchase?: boolean;
-  /** Store WhatsApp digits from platform settings (Settings / Navbar & Footer). */
+  /** Store WhatsApp digits from platform settings (Settings / Navbar & Footer / env). */
   whatsappNumber?: string;
   /** Chrome / Settings store name for WhatsApp + receipt copy. */
   siteName?: string;
-  /** After checkout success, open the owner-notify wa.me link once. */
+  /** After checkout success, open owner + customer wa.me links once. */
   autoOpenWhatsApp?: boolean;
 }) {
   const brand = siteName.trim() || "GarmentLoop";
-  const wa = whatsappOrderNotifyLink(order, whatsappNumber, brand);
+  const ownerWa = whatsappOrderNotifyLink(order, whatsappNumber, brand);
+  const customerWa = whatsappCustomerThankYouLink(order, brand);
+  const hasWa = Boolean(ownerWa || customerWa);
 
   useEffect(() => {
-    if (!autoOpenWhatsApp || !wa || !recordPurchase) return;
+    if (!autoOpenWhatsApp || !recordPurchase) return;
+    if (!ownerWa && !customerWa) return;
     const key = `garmentloop-wa-opened:${order.orderNumber}`;
     try {
       if (sessionStorage.getItem(key)) return;
@@ -39,11 +46,29 @@ export function OrderReceipt({
     } catch {
       /* still attempt open */
     }
-    const handle = window.setTimeout(() => {
-      window.open(wa, "_blank", "noopener,noreferrer");
-    }, 400);
-    return () => window.clearTimeout(handle);
-  }, [autoOpenWhatsApp, wa, recordPurchase, order.orderNumber]);
+    const handles: number[] = [];
+    // Owner notify first (business-critical), then customer thank-you.
+    if (ownerWa) {
+      handles.push(
+        window.setTimeout(() => {
+          window.open(ownerWa, "_blank", "noopener,noreferrer");
+        }, 400),
+      );
+    }
+    if (customerWa) {
+      handles.push(
+        window.setTimeout(
+          () => {
+            window.open(customerWa, "_blank", "noopener,noreferrer");
+          },
+          ownerWa ? 900 : 400,
+        ),
+      );
+    }
+    return () => {
+      for (const handle of handles) window.clearTimeout(handle);
+    };
+  }, [autoOpenWhatsApp, ownerWa, customerWa, recordPurchase, order.orderNumber]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">
@@ -57,15 +82,28 @@ export function OrderReceipt({
         {order.status}
         {order.paymentStatus === "pending" ? " · payment pending" : ""}. We will email{" "}
         {order.customer.email}
-        {wa ? " and follow up on WhatsApp." : "."}
+        {hasWa ? " and follow up on WhatsApp." : "."}
       </p>
       {emailNote ? <p className="mt-2 text-xs text-muted-foreground">{emailNote}</p> : null}
-      {wa && recordPurchase ? (
+      {hasWa && recordPurchase ? (
         <p className="mt-3 rounded-lg border border-olive/30 bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">
-          Notify the store: tap{" "}
-          <span className="font-medium text-foreground">Continue on WhatsApp</span> to send this
-          order summary to {brand} (prefilled message — review and send). No paid WhatsApp API
-          required.
+          Free WhatsApp click-to-chat (no paid Cloud API): review the prefilled message and tap{" "}
+          <span className="font-medium text-foreground">Send</span>.
+          {ownerWa ? (
+            <>
+              {" "}
+              <span className="font-medium text-foreground">Notify store</span> opens a chat to{" "}
+              {brand} with this order.
+            </>
+          ) : null}
+          {customerWa ? (
+            <>
+              {" "}
+              <span className="font-medium text-foreground">Thank-you to customer</span> opens a chat
+              to {order.customer.phone} with a thank-you summary.
+            </>
+          ) : null}{" "}
+          Pop-up blockers may require using the buttons below.
         </p>
       ) : null}
       <div className="mt-8 rounded-xl border p-5 text-sm">
@@ -149,12 +187,21 @@ export function OrderReceipt({
         ) : null}
       </div>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {wa ? (
+        {ownerWa ? (
           <Button
             className="h-11 w-full px-6 sm:w-auto"
-            render={<a href={wa} target="_blank" rel="noreferrer" />}
+            render={<a href={ownerWa} target="_blank" rel="noreferrer" />}
           >
-            Continue on WhatsApp
+            Notify store on WhatsApp
+          </Button>
+        ) : null}
+        {customerWa ? (
+          <Button
+            variant={ownerWa ? "outline" : "default"}
+            className="h-11 w-full px-6 sm:w-auto"
+            render={<a href={customerWa} target="_blank" rel="noreferrer" />}
+          >
+            Customer thank-you on WhatsApp
           </Button>
         ) : null}
         <Button
