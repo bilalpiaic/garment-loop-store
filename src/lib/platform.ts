@@ -2207,7 +2207,8 @@ export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
   const result = await mutate(async (state) => {
     const user = state.adminUsers.find((item) => item.email === email);
     if (!user || !user.active) {
-      deny("no_active_staff");
+      console.error("[admin-google] deny reason=no_active_staff");
+      throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
     }
     user.googleSub = identity.sub;
     if (identity.name && !user.name.trim()) {
