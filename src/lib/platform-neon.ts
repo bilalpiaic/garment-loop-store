@@ -11,7 +11,6 @@ import {
   inventory as mysqlInventory,
   orders as mysqlOrders,
 } from "@/db/schema-mysql";
-import { categories, collections, products } from "@/lib/catalog";
 import { DEFAULT_SETTINGS } from "@/lib/identity";
 import { withLock } from "@/lib/lock";
 import type { Order, PaymentMethod, PaymentStatus, OrderStatus } from "@/lib/order-model";
@@ -23,15 +22,12 @@ import {
   PLATFORM_VERSION,
 } from "@/lib/platform-state";
 
-function seedCatalog() {
+/** Blank catalog base for DB loads — demo catalog is gated via ensureSeed. */
+function blankCatalog() {
   return {
-    products: products.map((product) => ({
-      ...product,
-      status: product.status ?? ("published" as const),
-      variants: product.variants.map((variant) => ({ ...variant })),
-    })),
-    categories: categories.map((item) => ({ ...item })),
-    collections: collections.map((item) => ({ ...item })),
+    products: [] as PlatformState["catalog"]["products"],
+    categories: [] as PlatformState["catalog"]["categories"],
+    collections: [] as PlatformState["catalog"]["collections"],
   };
 }
 
@@ -131,31 +127,38 @@ function rowToOrder(row: {
   };
 }
 
-function buildMeta(raw: Partial<StoredMeta> | undefined, base: PlatformState): StoredMeta {
+const EMPTY_CATALOG = {
+  products: [] as PlatformState["catalog"]["products"],
+  categories: [] as PlatformState["catalog"]["categories"],
+  collections: [] as PlatformState["catalog"]["collections"],
+};
+
+function buildMeta(raw: Partial<StoredMeta> | undefined, _base: PlatformState): StoredMeta {
   return {
     version: PLATFORM_VERSION,
-    catalog: raw?.catalog ?? base.catalog,
+    // Never fall back to a seeded catalog — missing/partial meta stays empty so live wipes stick.
+    catalog: raw?.catalog ?? EMPTY_CATALOG,
     customers: raw?.customers ?? [],
     addresses: raw?.addresses ?? [],
     adminUsers: raw?.adminUsers ?? [],
     sessions: raw?.sessions ?? [],
     otp: raw?.otp ?? [],
     customerAuth: raw?.customerAuth ?? [],
-    // Respect explicit empty arrays so production wipes are not refilled from seed.
-    discounts: Array.isArray(raw?.discounts) ? raw.discounts : base.discounts,
+    // Respect explicit empty arrays; missing keys stay empty (not seed).
+    discounts: Array.isArray(raw?.discounts) ? raw.discounts : [],
     inventoryMovements: raw?.inventoryMovements ?? [],
     settings: { ...DEFAULT_SETTINGS, ...raw?.settings },
-    reviews: Array.isArray(raw?.reviews) ? raw.reviews : base.reviews,
+    reviews: Array.isArray(raw?.reviews) ? raw.reviews : [],
     returns: raw?.returns ?? [],
     takeBacks: raw?.takeBacks ?? [],
     repairs: raw?.repairs ?? [],
     circularSubscriptions: raw?.circularSubscriptions ?? [],
     wishlists: raw?.wishlists ?? {},
-    pages: Array.isArray(raw?.pages) ? raw.pages : base.pages,
+    pages: Array.isArray(raw?.pages) ? raw.pages : [],
     auditLogs: raw?.auditLogs ?? [],
     mfaChallenges: raw?.mfaChallenges ?? [],
     questions: raw?.questions ?? [],
-    giftCards: Array.isArray(raw?.giftCards) ? raw.giftCards : base.giftCards,
+    giftCards: Array.isArray(raw?.giftCards) ? raw.giftCards : [],
     orderTaxMeta: raw?.orderTaxMeta ?? {},
     checkoutIdempotency: raw?.checkoutIdempotency ?? {},
     orderAccessGrants: raw?.orderAccessGrants ?? [],
@@ -166,7 +169,7 @@ async function loadPostgresState(): Promise<PlatformState> {
   await ensureDatabase();
   const sql = getSql();
   const db = getDb();
-  const base = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const base = emptyPlatformState(blankCatalog(), DEFAULT_SETTINGS);
   if (!sql || !db) {
     return base;
   }
@@ -206,7 +209,7 @@ async function loadMysqlState(): Promise<PlatformState> {
   await ensureDatabase();
   const pool = getMysqlPool();
   const db = getDb();
-  const base = emptyPlatformState(seedCatalog(), DEFAULT_SETTINGS);
+  const base = emptyPlatformState(blankCatalog(), DEFAULT_SETTINGS);
   if (!pool || !db) {
     return base;
   }
