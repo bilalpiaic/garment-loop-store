@@ -8,7 +8,8 @@ import { siteOrigin } from "@/lib/seo";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/userinfo";
+/** OpenID Connect UserInfo — `/v1` is required (bare `/userinfo` is a Google 404). */
+export const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
 
 export {
   ADMIN_OAUTH_STATE_COOKIE,
@@ -153,14 +154,21 @@ export async function exchangeGoogleCode(
     body,
     cache: "no-store",
   });
-  if (!response.ok) {
-    throw new Error("Google token exchange failed.");
-  }
-  const json = (await response.json()) as {
+  const json = (await response.json().catch(() => ({}))) as {
     access_token?: string;
     id_token?: string;
     error?: string;
+    error_description?: string;
   };
+  if (!response.ok) {
+    const detail = [json.error, json.error_description].filter(Boolean).join(": ");
+    console.error("[google-oauth] token exchange failed", {
+      status: response.status,
+      audience: config.audience,
+      detail: detail || undefined,
+    });
+    throw new Error(detail || "Google token exchange failed.");
+  }
   if (!json.access_token) {
     throw new Error(json.error || "Google did not return an access token.");
   }
@@ -173,6 +181,10 @@ export async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUs
     cache: "no-store",
   });
   if (!response.ok) {
+    console.error("[google-oauth] userinfo failed", {
+      status: response.status,
+      url: GOOGLE_USERINFO_URL,
+    });
     throw new Error("Could not load Google account profile.");
   }
   const json = (await response.json()) as {
