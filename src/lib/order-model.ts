@@ -97,10 +97,12 @@ export type Order = {
 };
 
 export {
+  buildCustomerThankYouMessage,
   buildOrderWhatsAppMessage,
   isWhatsAppConfigured,
   normalizeWhatsAppDigits,
   resolveStoreWhatsApp,
+  whatsappCustomerThankYouLink,
   whatsappOrderNotifyLink,
   whatsappOrderNotifyLink as whatsappOrderLink,
 } from "@/lib/whatsapp";

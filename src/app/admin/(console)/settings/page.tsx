@@ -73,8 +73,10 @@ export default async function AdminSettingsPage() {
           </li>
           <li>
             <span className="text-foreground">WhatsApp order notify:</span> Free{" "}
-            <code className="text-xs">wa.me</code> deep link (no paid Business API). Set the number
-            below or under Navbar &amp; Footer; confirmation hides the CTA when empty.
+            <code className="text-xs">wa.me</code> deep links (no paid Cloud/Business API) — owner
+            order alert plus thank-you to the buyer’s checkout phone. Set the owner number below,
+            under Navbar &amp; Footer, or via <code className="text-xs">WHATSAPP_OWNER_PHONE</code>.
+            Owner CTA hides when empty; customer CTA needs a checkout phone.
           </li>
         </ul>
       </section>

@@ -542,8 +542,10 @@ export function SettingsForm({
           autoComplete="tel"
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          Used for order confirmation “Continue on WhatsApp” and owner notify (wa.me). Leave empty
-          to hide the CTA. Synced with Navbar &amp; Footer.
+          Owner number for free order notify (wa.me — no Cloud API). After checkout, buyers can
+          open a prefilled chat to this number. Leave empty to hide the owner CTA (env
+          WHATSAPP_OWNER_PHONE / NEXT_PUBLIC_WHATSAPP_NUMBER still work as fallback). Synced with
+          Navbar &amp; Footer.
         </p>
       </Field>
       <Field label="Free shipping threshold (PKR)">

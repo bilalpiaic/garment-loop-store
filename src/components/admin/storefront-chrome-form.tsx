@@ -271,8 +271,8 @@ export function StorefrontChromeForm({
               autoComplete="tel"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Footer link + order notify target. Synced with Settings → WhatsApp. Empty hides
-              storefront WhatsApp CTAs.
+              Footer link + owner order-notify target (free wa.me). Synced with Settings → WhatsApp.
+              Empty hides owner WhatsApp CTAs (env WHATSAPP_OWNER_PHONE still works as fallback).
             </p>
           </Field>
           <Field label="Bottom copyright note">
