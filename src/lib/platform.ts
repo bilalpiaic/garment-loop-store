@@ -2113,22 +2113,50 @@ function createAdminAuthChallenge(
   }
 
   if (policyRequires && !enrolled) {
+    const now = Date.now();
+    state.mfaChallenges = state.mfaChallenges ?? [];
+    // Reuse a live setup challenge so redoing Google mid-enroll does not mint a
+    // new secret while the owner still has the previous one in their authenticator.
+    const existing = state.mfaChallenges.find(
+      (item) =>
+        item.userId === user.id &&
+        item.purpose === "setup" &&
+        Boolean(item.pendingSecret) &&
+        new Date(item.expiresAt).getTime() > now,
+    );
+    if (existing?.pendingSecret) {
+      existing.expiresAt = new Date(now + MFA_CHALLENGE_MS).toISOString();
+      return {
+        kind: "setup",
+        challengeId: existing.id,
+        secret: existing.pendingSecret,
+        otpauthUrl: buildOtpAuthUri({
+          secret: existing.pendingSecret,
+          email: user.email,
+          issuer: resolveSiteName(mergeSettings(state.settings)),
+        }),
+        email: user.email,
+      };
+    }
     const challengeId = createToken();
     const pendingSecret = generateTotpSecret();
-    state.mfaChallenges = state.mfaChallenges ?? [];
     state.mfaChallenges.push({
       id: challengeId,
       userId: user.id,
       purpose: "setup",
       pendingSecret,
       createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
+      expiresAt: new Date(now + MFA_CHALLENGE_MS).toISOString(),
     });
     return {
       kind: "setup",
       challengeId,
       secret: pendingSecret,
-      otpauthUrl: buildOtpAuthUri({ secret: pendingSecret, email: user.email }),
+      otpauthUrl: buildOtpAuthUri({
+        secret: pendingSecret,
+        email: user.email,
+        issuer: resolveSiteName(mergeSettings(state.settings)),
+      }),
       email: user.email,
     };
   }
@@ -2329,6 +2357,7 @@ export async function getPendingAdminMfaSetup() {
       otpauthUrl: buildOtpAuthUri({
         secret: challenge.pendingSecret,
         email: user.email,
+        issuer: resolveSiteName(mergeSettings(state.settings)),
       }),
       email: user.email,
     };
@@ -2432,23 +2461,120 @@ export async function beginMfaEnrollment(actorId: string) {
     const user = state.adminUsers.find((item) => item.id === actorId && item.active);
     if (!user) throw new PlatformError("Account not found.", 404);
     if (user.mfaEnabled) throw new PlatformError("MFA is already enabled.");
+    const now = Date.now();
+    state.mfaChallenges = state.mfaChallenges ?? [];
+    const existing = state.mfaChallenges.find(
+      (item) =>
+        item.userId === user.id &&
+        item.purpose === "setup" &&
+        Boolean(item.pendingSecret) &&
+        new Date(item.expiresAt).getTime() > now,
+    );
+    if (existing?.pendingSecret) {
+      existing.expiresAt = new Date(now + MFA_CHALLENGE_MS).toISOString();
+      return {
+        challengeId: existing.id,
+        secret: existing.pendingSecret,
+        otpauthUrl: buildOtpAuthUri({
+          secret: existing.pendingSecret,
+          email: user.email,
+          issuer: resolveSiteName(mergeSettings(state.settings)),
+        }),
+      };
+    }
     const secret = generateTotpSecret();
     const challengeId = createToken();
-    state.mfaChallenges = state.mfaChallenges ?? [];
     state.mfaChallenges.push({
       id: challengeId,
       userId: user.id,
       purpose: "setup",
       pendingSecret: secret,
       createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + MFA_CHALLENGE_MS).toISOString(),
+      expiresAt: new Date(now + MFA_CHALLENGE_MS).toISOString(),
     });
     return {
       challengeId,
       secret,
-      otpauthUrl: buildOtpAuthUri({ secret, email: user.email }),
+      otpauthUrl: buildOtpAuthUri({
+        secret,
+        email: user.email,
+        issuer: resolveSiteName(mergeSettings(state.settings)),
+      }),
     };
   });
+}
+
+/**
+ * Drop enrolled MFA + pending challenges so the next Google login shows a fresh
+ * enroll screen. Used for recovery when a sealed secret or mid-enroll state is stuck.
+ * Does not print or return secrets.
+ */
+export async function resetAdminMfa(actorId: string, options?: { force?: boolean }) {
+  return mutate((state) => {
+    const user = state.adminUsers.find((item) => item.id === actorId && item.active);
+    if (!user) throw new PlatformError("Account not found.", 404);
+    user.mfaEnabled = false;
+    user.mfaSecret = undefined;
+    user.mfaEnabledAt = undefined;
+    state.mfaChallenges = (state.mfaChallenges ?? []).filter(
+      (item) => item.userId !== user.id,
+    );
+    writeAudit(state, { id: user.id, email: user.email, role: user.role }, {
+      action: "mfa.reset",
+      entity: "admin",
+      entityId: user.id,
+      summary: options?.force
+        ? `Forced MFA reset for ${user.email}`
+        : `Reset MFA for ${user.email}`,
+    });
+    return { ok: true as const, mfaEnabled: false as const };
+  });
+}
+
+/** Mint a brand-new setup secret for the pending gl_admin_mfa challenge (or actor). */
+export async function regenerateAdminMfaSetup(challengeIdRaw?: string) {
+  const jar = await cookies();
+  const challengeId = challengeIdRaw || jar.get(ADMIN_MFA_COOKIE)?.value;
+  if (!challengeId) throw new PlatformError("MFA setup expired. Sign in again.", 401);
+
+  const result = await mutate((state) => {
+    const challenge = (state.mfaChallenges ?? []).find((item) => item.id === challengeId);
+    if (!challenge || new Date(challenge.expiresAt).getTime() < Date.now()) {
+      throw new PlatformError("MFA setup expired. Sign in again.", 401);
+    }
+    if (challenge.purpose !== "setup") {
+      throw new PlatformError("No MFA setup in progress.", 400);
+    }
+    const user = state.adminUsers.find((item) => item.id === challenge.userId && item.active);
+    if (!user) throw new PlatformError("Account not found.", 404);
+    if (user.mfaEnabled) {
+      // Stuck enroll UI while flag says enrolled — clear so they can finish.
+      user.mfaEnabled = false;
+      user.mfaSecret = undefined;
+      user.mfaEnabledAt = undefined;
+    }
+    const pendingSecret = generateTotpSecret();
+    challenge.pendingSecret = pendingSecret;
+    challenge.createdAt = new Date().toISOString();
+    challenge.expiresAt = new Date(Date.now() + MFA_CHALLENGE_MS).toISOString();
+    // Drop other setup challenges for this user so only one secret is live.
+    state.mfaChallenges = (state.mfaChallenges ?? []).filter(
+      (item) => item.id === challenge.id || item.userId !== user.id || item.purpose !== "setup",
+    );
+    return {
+      challengeId: challenge.id,
+      secret: pendingSecret,
+      otpauthUrl: buildOtpAuthUri({
+        secret: pendingSecret,
+        email: user.email,
+        issuer: resolveSiteName(mergeSettings(state.settings)),
+      }),
+      email: user.email,
+    };
+  });
+
+  await setSessionCookie(ADMIN_MFA_COOKIE, result.challengeId, MFA_CHALLENGE_MS, "strict");
+  return result;
 }
 
 export async function confirmMfaEnrollment(actorId: string, challengeId: string, code: string) {

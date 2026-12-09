@@ -3,25 +3,36 @@ import { sha256 } from "@/lib/password";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
+/** Strip spaces/hyphens and uppercase — authenticator apps often display grouped secrets. */
+export function normalizeTotpSecret(secret: string) {
+  return secret.replace(/=+$/g, "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+}
+
 export function generateTotpSecret(bytes = 20) {
   return toBase32(randomBytes(bytes));
 }
 
+/**
+ * Build a Key URI (otpauth://). Uses RFC 3986 percent-encoding — not
+ * URLSearchParams — so spaces become %20 instead of +, which some authenticator
+ * apps mis-parse when importing the URI.
+ */
 export function buildOtpAuthUri(params: {
   secret: string;
   email: string;
   issuer?: string;
 }) {
-  const issuer = params.issuer ?? "Store Admin";
-  const label = encodeURIComponent(`${issuer}:${params.email}`);
-  const query = new URLSearchParams({
-    secret: params.secret,
-    issuer,
-    algorithm: "SHA1",
-    digits: "6",
-    period: "30",
-  });
-  return `otpauth://totp/${label}?${query.toString()}`;
+  const issuer = (params.issuer ?? "GarmentLoop").trim() || "GarmentLoop";
+  const secret = normalizeTotpSecret(params.secret);
+  const label = encodeURIComponent(`${issuer}:${params.email.trim()}`);
+  const query = [
+    `secret=${encodeURIComponent(secret)}`,
+    `issuer=${encodeURIComponent(issuer)}`,
+    "algorithm=SHA1",
+    "digits=6",
+    "period=30",
+  ].join("&");
+  return `otpauth://totp/${label}?${query}`;
 }
 
 /** Eight one-time backup codes (plain). Store only hashes after showing once. */
@@ -43,12 +54,17 @@ export function normalizeBackupCode(code: string) {
   return code.trim().toUpperCase().replace(/\s+/g, "");
 }
 
-export function verifyTotpCode(secret: string, codeRaw: string, window = 1) {
+/**
+ * Verify a 6-digit TOTP. Default window ±2 steps (±60s) absorbs mild host clock skew.
+ */
+export function verifyTotpCode(secret: string, codeRaw: string, window = 2) {
   const code = codeRaw.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(code)) return false;
+  const normalized = normalizeTotpSecret(secret);
+  if (!normalized) return false;
   const counter = Math.floor(Date.now() / 1000 / 30);
   for (let offset = -window; offset <= window; offset += 1) {
-    const expected = generateTotp(secret, counter + offset);
+    const expected = generateTotp(normalized, counter + offset);
     const left = Buffer.from(expected);
     const right = Buffer.from(code);
     if (left.length === right.length && timingSafeEqual(left, right)) {
@@ -95,7 +111,7 @@ function toBase32(buffer: Buffer) {
 }
 
 function fromBase32(input: string) {
-  const cleaned = input.replace(/=+$/g, "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+  const cleaned = normalizeTotpSecret(input);
   let bits = 0;
   let value = 0;
   const bytes: number[] = [];
