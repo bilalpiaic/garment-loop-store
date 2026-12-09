@@ -114,6 +114,10 @@ import {
 } from "@/lib/db-policy";
 import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
 import {
+  ADMIN_LOGIN_DENIED_MESSAGE,
+  isAdminEmailAllowed,
+} from "@/lib/admin-email-allowlist";
+import {
   adminGoogleSignInEnforced,
   type GoogleUserInfo,
 } from "@/lib/google-oauth";
@@ -2163,6 +2167,10 @@ export async function loginAdmin(emailRaw: string, password: string) {
   }
 
   const email = emailRaw.trim().toLowerCase();
+  // Same allowlist as Google desk login (OWNER_EMAIL / ADMIN_ALLOWED_EMAILS / ADMIN_EMAIL).
+  if (!isAdminEmailAllowed(email)) {
+    throw new PlatformError("Invalid email or password.", 401);
+  }
   const result = await mutate(async (state) => {
     const user = state.adminUsers.find((item) => item.email === email);
     if (!user || !user.active) throw new PlatformError("Invalid email or password.", 401);
@@ -2176,20 +2184,22 @@ export async function loginAdmin(emailRaw: string, password: string) {
 
 /**
  * After a verified Google identity, continue into the same MFA / session path as password login.
- * Does not auto-provision desk accounts — email must already exist and be active.
+ * Does not auto-provision desk accounts — email must already exist, be active, and
+ * appear on OWNER_EMAIL / ADMIN_ALLOWED_EMAILS / ADMIN_EMAIL.
  */
 export async function loginAdminWithGoogle(identity: GoogleUserInfo) {
   if (!identity.emailVerified) {
-    throw new PlatformError("Verify your Google email before signing in.", 403);
+    // Generic copy — do not distinguish verified vs allowlisted vs unknown.
+    throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
   }
   const email = identity.email.trim().toLowerCase();
+  if (!isAdminEmailAllowed(email)) {
+    throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
+  }
   const result = await mutate(async (state) => {
     const user = state.adminUsers.find((item) => item.email === email);
     if (!user || !user.active) {
-      throw new PlatformError(
-        "No staff account matches that Google email. Ask an owner to invite you first.",
-        403,
-      );
+      throw new PlatformError(ADMIN_LOGIN_DENIED_MESSAGE, 403);
     }
     user.googleSub = identity.sub;
     if (identity.name && !user.name.trim()) {

@@ -62,8 +62,10 @@ Preferred: Node 20+ + `server.js` (or Apache reverse-proxy to Node when Passenge
 | `EASYPOST_API_KEY` + `EASYPOST_FROM_*` | Live carrier rates at checkout (else zone rates) |
 | `AVALARA_ACCOUNT_ID` + `AVALARA_LICENSE_KEY` | Live Avalara tax quotes (else local PK/GCC/intl) |
 | `TAXJAR_API_KEY` | TaxJar quotes when Avalara unset |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist |
-| `ADMIN_MFA_REQUIRED` | When `1`/`true`, owner/admin must enroll + use TOTP (staff optional) |
+| `OWNER_EMAIL` | Owner Gmail for desk allowlist (“only me” login) |
+| `ADMIN_ALLOWED_EMAILS` | Optional comma-separated extra desk Gmails |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist (`ADMIN_EMAIL` is also on the desk allowlist) |
+| `ADMIN_MFA_REQUIRED` | When `1`/`true`, owner/admin/staff must enroll + use TOTP |
 | `ALLOW_CARD_DEMO` | Opt-in sandbox `card_demo` in production (`1`/`true`) |
 
 ### Enable live EasyPost rates

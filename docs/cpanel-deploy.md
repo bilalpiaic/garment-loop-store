@@ -132,13 +132,17 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 
 | Name | Purpose |
 | --- | --- |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist |
+| `OWNER_EMAIL` | **Owner-only desk gate** — set to your Gmail. Only this address (plus any `ADMIN_ALLOWED_EMAILS` / `ADMIN_EMAIL`) can complete `/admin` Google login |
+| `ADMIN_ALLOWED_EMAILS` | Optional comma-separated desk Gmail allowlist. Leave unset for owner-only |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Required to seed the first owner when no admins exist; `ADMIN_EMAIL` is also on the desk allowlist |
 | `ADMIN_MFA_REQUIRED` | Require TOTP for owner/admin/staff when `1`/`true` (production default on) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Free Google Cloud OAuth client for desk + storefront Google sign-in |
 | `GOOGLE_REDIRECT_URI` | Optional; default `https://garmentloop.com/api/admin/oauth/google/callback` |
 | `GOOGLE_CUSTOMER_REDIRECT_URI` | Optional; default `https://garmentloop.com/api/auth/oauth/google/callback` |
-| `ADMIN_ALLOW_PASSWORD_LOGIN` | Emergency only (`1`) — re-enables password desk login when Google is configured |
+| `ADMIN_ALLOW_PASSWORD_LOGIN` | Emergency only (`1`) — re-enables password desk login when Google is configured (still allowlist + MFA) |
 | `ALLOW_CARD_DEMO` | Opt-in sandbox `card_demo` payments in production |
+
+**cPanel live:** add `OWNER_EMAIL=you@gmail.com` to `~/garment-loop-runtime/.env.production` (same file the start script sources), then restart the Node process. Do not paste the real address into git or chat.
 
 ### Storefront / analytics / shipping / tax (optional)
 

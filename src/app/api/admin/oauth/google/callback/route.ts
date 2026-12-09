@@ -6,7 +6,7 @@ import {
   fetchGoogleUserInfo,
   oauthStatesMatch,
 } from "@/lib/google-oauth";
-import { PlatformError, loginAdminWithGoogle } from "@/lib/platform";
+import { loginAdminWithGoogle } from "@/lib/platform";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -73,10 +73,7 @@ export async function GET(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[admin-google-callback]", message);
-    const codeHint =
-      error instanceof PlatformError && error.status === 403
-        ? "google_no_staff_account"
-        : "google_sign_in_failed";
-    return loginRedirect("error", codeHint);
+    // Always generic — do not distinguish allowlist miss vs unknown staff vs other failures.
+    return loginRedirect("error", "google_sign_in_failed");
   }
 }

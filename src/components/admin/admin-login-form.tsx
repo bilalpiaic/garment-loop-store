@@ -15,8 +15,8 @@ const ERROR_COPY: Record<string, string> = {
   google_denied: "Google sign-in was cancelled.",
   google_invalid_response: "Google returned an incomplete response. Try again.",
   google_state_mismatch: "Google sign-in expired. Start again.",
-  google_no_staff_account:
-    "No staff account matches that Google email. Ask an owner to invite you first.",
+  // Legacy query param from older tips — same generic copy (no account enumeration).
+  google_no_staff_account: "Google sign-in failed. Try again.",
   google_sign_in_failed: "Google sign-in failed. Try again.",
   too_many_attempts: "Too many attempts. Try again shortly.",
 };
