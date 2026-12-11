@@ -7,9 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { Category, Collection, Product, ProductImage, ProductStatus, ProductVariant } from "@/lib/catalog";
+import {
+  COMMON_VARIANT_SIZES,
+  parseSizeList,
+  type Category,
+  type Collection,
+  type Product,
+  type ProductImage,
+  type ProductStatus,
+  type ProductVariant,
+} from "@/lib/catalog";
 import { slugify } from "@/lib/slug";
 import { ProductImageAttachments } from "@/components/admin/product-image-attachments";
+import { cn } from "@/lib/utils";
 
 function emptyVariant(productId: string): ProductVariant {
   return {
@@ -85,6 +95,70 @@ export function ProductEditor({
   );
   const [pending, setPending] = useState(false);
   const colourOptions = useMemo(() => uniqueVariantColors(variants), [variants]);
+  const [bulkColor, setBulkColor] = useState(() => colourOptions[0]?.color ?? "Black");
+  const [bulkHex, setBulkHex] = useState(() => colourOptions[0]?.hex ?? "#111111");
+  const [bulkChipSizes, setBulkChipSizes] = useState<string[]>(["S", "M", "L", "XL"]);
+  const [bulkExtraSizes, setBulkExtraSizes] = useState("");
+  const [bulkPrice, setBulkPrice] = useState(8900);
+  const [bulkStock, setBulkStock] = useState(10);
+
+  function toggleBulkChip(size: string) {
+    setBulkChipSizes((current) =>
+      current.includes(size) ? current.filter((item) => item !== size) : [...current, size],
+    );
+  }
+
+  function addSizesForColour() {
+    const color = bulkColor.trim();
+    if (!color) {
+      toast.error("Enter a colour name before adding sizes.");
+      return;
+    }
+    const sizes = [
+      ...bulkChipSizes,
+      ...parseSizeList(bulkExtraSizes),
+    ].filter((size, index, all) => all.findIndex((item) => item.toUpperCase() === size.toUpperCase()) === index);
+    if (sizes.length === 0) {
+      toast.error("Pick or type at least one size (e.g. S, M, L, XL).");
+      return;
+    }
+    const template =
+      variants.find((variant) => colorKey(variant.color) === colorKey(color)) ??
+      variants[0] ??
+      emptyVariant(productId);
+    const existing = new Set(
+      variants
+        .filter((variant) => colorKey(variant.color) === colorKey(color))
+        .map((variant) => variant.size.trim().toUpperCase()),
+    );
+    const toAdd = sizes.filter((size) => !existing.has(size.toUpperCase()));
+    if (toAdd.length === 0) {
+      toast.message(`All selected sizes already exist for ${color}.`);
+      return;
+    }
+    const price = Number.isFinite(bulkPrice) && bulkPrice > 0 ? bulkPrice : template.pricePkr;
+    const stock = Number.isFinite(bulkStock) && bulkStock >= 0 ? bulkStock : template.stock;
+    const hex = bulkHex.trim() || template.colorHex || "#111111";
+    setVariants((current) => [
+      ...current,
+      ...toAdd.map((size) => ({
+        id: `${productId}-${slugify(color)}-${slugify(size)}-${crypto.randomUUID().slice(0, 4)}`,
+        sku: "",
+        color,
+        colorHex: hex,
+        size,
+        pricePkr: price,
+        salePricePkr: template.salePricePkr,
+        stock,
+      })),
+    ]);
+    toast.success(
+      toAdd.length === 1
+        ? `Added size ${toAdd[0]} for ${color}.`
+        : `Added ${toAdd.length} sizes for ${color}: ${toAdd.join(", ")}.`,
+    );
+    setBulkExtraSizes("");
+  }
 
   const payload = useMemo<Product>(
     () => ({
@@ -313,6 +387,96 @@ export function ProductEditor({
           >
             Add variant
           </Button>
+        </div>
+        <div className="mb-4 space-y-3 rounded-xl border p-4">
+          <div>
+            <p className="text-sm font-medium">Add multiple sizes</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Pick a colour, tap size chips (and/or type extras like <code>28, 30, 32</code>), then add all
+              missing size rows at once.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-[1fr_7rem_7rem_7rem]">
+            <Field label="Colour">
+              <div className="flex gap-2">
+                <Input
+                  list="bulk-colour-options"
+                  value={bulkColor}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setBulkColor(next);
+                    const match = colourOptions.find((item) => item.color === colorKey(next) || item.color === next);
+                    if (match) setBulkHex(match.hex);
+                  }}
+                  className="h-10"
+                  placeholder="Black"
+                />
+                <datalist id="bulk-colour-options">
+                  {colourOptions.map((item) => (
+                    <option key={item.color} value={item.color} />
+                  ))}
+                </datalist>
+                <Input
+                  value={bulkHex}
+                  onChange={(event) => setBulkHex(event.target.value)}
+                  className="h-10 w-[7.5rem]"
+                  placeholder="#111111"
+                  aria-label="Colour hex"
+                />
+              </div>
+            </Field>
+            <Field label="Price (PKR)">
+              <Input
+                type="number"
+                value={bulkPrice}
+                onChange={(event) => setBulkPrice(Number(event.target.value))}
+                className="h-10"
+              />
+            </Field>
+            <Field label="Stock each">
+              <Input
+                type="number"
+                value={bulkStock}
+                onChange={(event) => setBulkStock(Number(event.target.value))}
+                className="h-10"
+              />
+            </Field>
+            <div className="flex items-end">
+              <Button type="button" className="h-10 w-full" onClick={addSizesForColour}>
+                Add sizes
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sizes</p>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_VARIANT_SIZES.map((size) => {
+                const selected = bulkChipSizes.includes(size);
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => toggleBulkChip(size)}
+                    className={cn(
+                      "min-h-9 min-w-11 border px-3 text-sm",
+                      selected
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:border-foreground/40",
+                    )}
+                    aria-pressed={selected}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+            <Input
+              value={bulkExtraSizes}
+              onChange={(event) => setBulkExtraSizes(event.target.value)}
+              className="h-10"
+              placeholder="Extra sizes: XXS, 3XL or 28, 30, 32"
+            />
+          </div>
         </div>
         <div className="admin-table-wrap">
           <table className="w-full min-w-[720px] text-left text-sm">
