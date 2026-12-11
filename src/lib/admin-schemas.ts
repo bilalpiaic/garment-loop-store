@@ -7,14 +7,14 @@ const imageSrcSchema = z
   .refine(isProductImageSrc, "Upload a JPG/PNG image or paste a valid http(s) URL.");
 
 export const productSchema = z.object({
-  id: z.string().min(1),
-  slug: z.string().min(1),
-  title: z.string().trim().min(2),
-  subtitle: z.string().trim().min(2),
-  description: z.string().trim().min(8),
+  id: z.string().min(1, "Product id is required."),
+  slug: z.string().trim().min(1, "Slug is required."),
+  title: z.string().trim().min(2, "Title must be at least 2 characters."),
+  subtitle: z.string().trim().min(2, "Subtitle must be at least 2 characters."),
+  description: z.string().trim().min(8, "Description must be at least 8 characters."),
   features: z.array(z.string()),
   specs: z.array(z.object({ label: z.string(), value: z.string() })),
-  category: z.string().min(1),
+  category: z.string().min(1, "Category is required."),
   collections: z.array(z.string()),
   images: z
     .array(
@@ -27,14 +27,23 @@ export const productSchema = z.object({
   variants: z
     .array(
       z.object({
-        id: z.string().min(1),
-        sku: z.string().min(1),
-        color: z.string().min(1),
-        colorHex: z.string().min(4),
-        size: z.string().min(1),
+        id: z.string().min(1, "Variant id is required."),
+        sku: z.string().trim().min(1, "SKU is required for each variant."),
+        color: z.string().trim().min(1, "Colour name can’t be empty (Variants table)."),
+        colorHex: z.string().trim().min(4, "Colour hex must look like #111111."),
+        size: z.string().trim().min(1, "Size can’t be empty (Variants table)."),
         pricePkr: z.number().int().positive(),
         salePricePkr: z.number().int().positive().optional(),
         stock: z.number().int().min(0),
+        images: z
+          .array(
+            z.object({
+              src: imageSrcSchema,
+              alt: z.string().trim().min(1, "Add alt text for each colour image."),
+            }),
+          )
+          .max(12)
+          .optional(),
       }),
     )
     .min(1, "Add at least one variant."),

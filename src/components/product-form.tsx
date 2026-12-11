@@ -15,7 +15,15 @@ import { Price, salePercentOff } from "@/components/price";
 import { WishlistButton } from "@/components/wishlist-button";
 import { trackAddToCart, variantToItem } from "@/lib/analytics";
 
-export function ProductForm({ product }: { product: Product }) {
+export function ProductForm({
+  product,
+  color: controlledColor,
+  onColorChange,
+}: {
+  product: Product;
+  color?: string;
+  onColorChange?: (color: string) => void;
+}) {
   const colors = uniqueColors(product);
   const sizes = uniqueSizes(product);
   const addItem = useCartStore((state) => state.addItem);
@@ -23,7 +31,12 @@ export function ProductForm({ product }: { product: Product }) {
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   );
   const router = useRouter();
-  const [color, setColor] = useState(colors[0]?.color ?? "");
+  const [uncontrolledColor, setUncontrolledColor] = useState(colors[0]?.color ?? "");
+  const color = controlledColor ?? uncontrolledColor;
+  function setColor(next: string) {
+    if (onColorChange) onColorChange(next);
+    else setUncontrolledColor(next);
+  }
   const [size, setSize] = useState(() => (sizes.length === 1 ? sizes[0] : ""));
 
   const variant: ProductVariant | undefined = useMemo(

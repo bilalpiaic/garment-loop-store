@@ -23,6 +23,33 @@ function emptyVariant(productId: string): ProductVariant {
   };
 }
 
+function colorKey(color: string) {
+  return color.trim() || "Untitled";
+}
+
+function colorImagesFromVariants(variants: ProductVariant[]) {
+  const map: Record<string, ProductImage[]> = {};
+  for (const variant of variants) {
+    const key = colorKey(variant.color);
+    if (!map[key] && variant.images?.length) {
+      map[key] = variant.images.map((image) => ({
+        src: image.src,
+        alt: image.alt,
+      }));
+    }
+  }
+  return map;
+}
+
+function uniqueVariantColors(variants: ProductVariant[]) {
+  const seen = new Map<string, string>();
+  for (const variant of variants) {
+    const color = colorKey(variant.color);
+    if (!seen.has(color)) seen.set(color, variant.colorHex);
+  }
+  return [...seen.entries()].map(([color, hex]) => ({ color, hex }));
+}
+
 export function ProductEditor({
   product,
   categories,
@@ -53,7 +80,11 @@ export function ProductEditor({
   const [variants, setVariants] = useState<ProductVariant[]>(
     product?.variants?.length ? product.variants : [emptyVariant(productId)],
   );
+  const [colorImages, setColorImages] = useState<Record<string, ProductImage[]>>(() =>
+    colorImagesFromVariants(product?.variants ?? []),
+  );
   const [pending, setPending] = useState(false);
+  const colourOptions = useMemo(() => uniqueVariantColors(variants), [variants]);
 
   const payload = useMemo<Product>(
     () => ({
@@ -80,11 +111,24 @@ export function ProductEditor({
         src: image.src.trim(),
         alt: image.alt.trim() || title,
       })),
-      variants: variants.map((variant) => ({
-        ...variant,
-        id: variant.id || `${productId}-${slugify(variant.color)}-${slugify(variant.size)}`,
-        sku: variant.sku || `${productId}-${variant.color}-${variant.size}`.toUpperCase(),
-      })),
+      variants: variants.map((variant) => {
+        const key = colorKey(variant.color);
+        const size = variant.size.trim();
+        const colourGallery = (colorImages[key] ?? [])
+          .map((image) => ({
+            src: image.src.trim(),
+            alt: image.alt.trim() || `${title} · ${key}`,
+          }))
+          .filter((image) => image.src);
+        return {
+          ...variant,
+          color: key === "Untitled" ? "" : key,
+          size,
+          id: variant.id || `${productId}-${slugify(key)}-${slugify(size || "size")}`,
+          sku: variant.sku.trim() || `${productId}-${key}-${size || "SIZE"}`.toUpperCase(),
+          images: colourGallery.length ? colourGallery : undefined,
+        };
+      }),
     }),
     [
       product?.id,
@@ -101,11 +145,50 @@ export function ProductEditor({
       specsText,
       images,
       variants,
+      colorImages,
       productId,
     ],
   );
 
+  function updateVariantColor(index: number, nextColor: string) {
+    setVariants((current) => {
+      const previous = colorKey(current[index]?.color ?? "");
+      const nextKey = colorKey(nextColor);
+      const next = current.map((item, i) => (i === index ? { ...item, color: nextColor } : item));
+      setColorImages((imagesByColor) => {
+        if (previous === nextKey) return imagesByColor;
+        const stillHasPrevious = next.some((item, i) => i !== index && colorKey(item.color) === previous);
+        if (stillHasPrevious) return imagesByColor;
+        const copy = { ...imagesByColor };
+        if (copy[previous] && !copy[nextKey]) {
+          copy[nextKey] = copy[previous];
+        }
+        delete copy[previous];
+        return copy;
+      });
+      return next;
+    });
+  }
+
   async function save() {
+    const blankColour = variants.findIndex((variant) => !variant.color.trim());
+    if (blankColour >= 0) {
+      toast.error(`Variants row ${blankColour + 1}: colour name can’t be empty.`);
+      return;
+    }
+    const blankSize = variants.findIndex((variant) => !variant.size.trim());
+    if (blankSize >= 0) {
+      toast.error(`Variants row ${blankSize + 1}: size can’t be empty.`);
+      return;
+    }
+    if (!images.length) {
+      toast.error("Add at least one default product image before saving.");
+      return;
+    }
+    if (!(slug || slugify(title)).trim()) {
+      toast.error("Title or slug is required.");
+      return;
+    }
     setPending(true);
     try {
       const url = product ? `/api/admin/products/${product.id}` : "/api/admin/products";
@@ -212,7 +295,13 @@ export function ProductEditor({
       <Field label="Specifications (Label: value)">
         <Textarea rows={4} value={specsText} onChange={(event) => setSpecsText(event.target.value)} />
       </Field>
-      <ProductImageAttachments images={images} onChange={setImages} productTitle={title} />
+      <ProductImageAttachments
+        images={images}
+        onChange={setImages}
+        productTitle={title}
+        heading="Default images"
+        hint="Used when a colour has no photos of its own. Upload JPG, JPEG, or PNG (or paste HTTPS URLs)."
+      />
       <div>
         <div className="mb-3 flex items-center justify-between">
           <p className="text-sm font-medium">Variants</p>
@@ -245,11 +334,7 @@ export function ProductEditor({
                   <td className="px-2 py-2">
                     <Input
                       value={variant.color}
-                      onChange={(event) =>
-                        setVariants((current) =>
-                          current.map((item, i) => (i === index ? { ...item, color: event.target.value } : item)),
-                        )
-                      }
+                      onChange={(event) => updateVariantColor(index, event.target.value)}
                     />
                   </td>
                   <td className="px-2 py-2">
@@ -340,6 +425,46 @@ export function ProductEditor({
             </tbody>
           </table>
         </div>
+      </div>
+      <div className="space-y-4">
+        <div>
+          <p className="text-sm font-medium">Images by colour</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Add a new colour in Variants, then upload photos for that colour. On the product page, the
+            gallery switches when a shopper selects the colour.
+          </p>
+        </div>
+        {colourOptions.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Add at least one variant colour first.</p>
+        ) : (
+          colourOptions.map((item) => (
+            <div key={item.color} className="rounded-xl border p-4">
+              <div className="mb-3 flex items-center gap-2 text-sm font-medium">
+                <span
+                  className="size-3.5 rounded-full border border-border/80"
+                  style={{ backgroundColor: item.hex }}
+                  aria-hidden
+                />
+                {item.color}
+                {(colorImages[item.color]?.length ?? 0) === 0 ? (
+                  <span className="text-xs font-normal text-amber-700">Needs photos (uses default until added)</span>
+                ) : null}
+              </div>
+              <ProductImageAttachments
+                images={colorImages[item.color] ?? []}
+                onChange={(next) =>
+                  setColorImages((current) => ({
+                    ...current,
+                    [item.color]: next,
+                  }))
+                }
+                productTitle={`${title} · ${item.color}`}
+                heading={`Photos · ${item.color}`}
+                hint="JPG, JPEG, or PNG for this colour. Shoppers see these when they select it."
+              />
+            </div>
+          ))
+        )}
       </div>
       <div className="flex flex-wrap gap-3">
         <Button type="button" className="h-11 px-6" disabled={pending} onClick={save}>

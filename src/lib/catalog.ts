@@ -12,6 +12,8 @@ export type ProductVariant = {
   pricePkr: number;
   salePricePkr?: number;
   stock: number;
+  /** Optional gallery for this colour (shared across sizes of the same colour). */
+  images?: ProductImage[];
 };
 
 export type ProductStatus = "draft" | "published" | "archived";
@@ -693,6 +695,27 @@ export function uniqueColors(product: Product) {
     }
   }
   return [...seen.entries()].map(([color, hex]) => ({ color, hex }));
+}
+
+/** Gallery for a selected colour; falls back to product-level images. */
+export function imagesForColor(product: Product, color: string): ProductImage[] {
+  const trimmed = color.trim();
+  if (trimmed) {
+    const match = product.variants.find(
+      (variant) => variant.color === trimmed && Array.isArray(variant.images) && variant.images.length > 0,
+    );
+    if (match?.images?.length) return match.images;
+  }
+  return product.images;
+}
+
+/** First image for listing cards — prefer the first colour that has its own gallery. */
+export function primaryListingImage(product: Product): ProductImage | undefined {
+  for (const color of uniqueColors(product)) {
+    const images = imagesForColor(product, color.color);
+    if (images[0] && images !== product.images) return images[0];
+  }
+  return product.images[0];
 }
 
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
