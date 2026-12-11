@@ -113,6 +113,7 @@ export function ProductEditor({
       })),
       variants: variants.map((variant) => {
         const key = colorKey(variant.color);
+        const size = variant.size.trim();
         const colourGallery = (colorImages[key] ?? [])
           .map((image) => ({
             src: image.src.trim(),
@@ -121,8 +122,10 @@ export function ProductEditor({
           .filter((image) => image.src);
         return {
           ...variant,
-          id: variant.id || `${productId}-${slugify(variant.color)}-${slugify(variant.size)}`,
-          sku: variant.sku || `${productId}-${variant.color}-${variant.size}`.toUpperCase(),
+          color: key === "Untitled" ? "" : key,
+          size,
+          id: variant.id || `${productId}-${slugify(key)}-${slugify(size || "size")}`,
+          sku: variant.sku.trim() || `${productId}-${key}-${size || "SIZE"}`.toUpperCase(),
           images: colourGallery.length ? colourGallery : undefined,
         };
       }),
@@ -168,6 +171,24 @@ export function ProductEditor({
   }
 
   async function save() {
+    const blankColour = variants.findIndex((variant) => !variant.color.trim());
+    if (blankColour >= 0) {
+      toast.error(`Variants row ${blankColour + 1}: colour name can’t be empty.`);
+      return;
+    }
+    const blankSize = variants.findIndex((variant) => !variant.size.trim());
+    if (blankSize >= 0) {
+      toast.error(`Variants row ${blankSize + 1}: size can’t be empty.`);
+      return;
+    }
+    if (!images.length) {
+      toast.error("Add at least one default product image before saving.");
+      return;
+    }
+    if (!(slug || slugify(title)).trim()) {
+      toast.error("Title or slug is required.");
+      return;
+    }
     setPending(true);
     try {
       const url = product ? `/api/admin/products/${product.id}` : "/api/admin/products";
