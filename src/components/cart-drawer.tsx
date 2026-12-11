@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { StoreImage } from "@/components/store-image";
 import { useMemo } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -115,7 +115,7 @@ export function CartLines({
               onClick={onNavigate}
               className="relative size-20 shrink-0 overflow-hidden bg-muted sm:size-[5.5rem]"
             >
-              <Image
+              <StoreImage
                 src={product.images[0]?.src ?? ""}
                 alt={product.title}
                 fill

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/catalog";
 import { comparePrice, lowestPrice, uniqueColors } from "@/lib/catalog";
 import { Price } from "@/components/price";
 import { Button } from "@/components/ui/button";
+import { StoreImage } from "@/components/store-image";
 import {
   Dialog,
   DialogContent,
@@ -52,7 +52,7 @@ export function ProductQuickView({
         <div className="grid sm:grid-cols-2">
           <div className="relative aspect-[3/4] bg-secondary sm:aspect-auto sm:min-h-[440px]">
             {image ? (
-              <Image
+              <StoreImage
                 src={image.src}
                 alt={image.alt ?? product.title}
                 fill

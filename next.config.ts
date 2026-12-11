@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // Smaller cPanel deploy under tight disk quota (copy .next/static + public beside it).
   output: "standalone",
   images: {
+    localPatterns: [{ pathname: "/uploads/**" }],
     remotePatterns: [
       {
         protocol: "https",

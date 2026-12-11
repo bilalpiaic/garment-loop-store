@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ProductReview } from "@/lib/commerce-types";
+import { PRODUCT_IMAGE_ACCEPT, PRODUCT_IMAGE_FORMAT_HINT } from "@/lib/product-images";
 
 export function ProductReviews({
   productId,
@@ -22,17 +23,50 @@ export function ProductReviews({
   const brand = siteName.trim() || "GarmentLoop";
   const [reviews] = useState(initialReviews);
   const [pending, setPending] = useState(false);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const average =
     reviews.length === 0
       ? 0
       : reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
 
+  async function uploadPhotos(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    const remaining = 3 - photoUrls.length;
+    if (remaining <= 0) {
+      toast.error("You can attach up to 3 photos.");
+      return;
+    }
+    setUploading(true);
+    const added: string[] = [];
+    try {
+      for (const file of Array.from(fileList).slice(0, remaining)) {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/uploads", { method: "POST", body: form });
+        const data = (await response.json()) as { url?: string; error?: string };
+        if (!response.ok || !data.url) {
+          toast.error(data.error ?? `Could not upload ${file.name}.`);
+          continue;
+        }
+        added.push(data.url);
+      }
+      if (added.length) {
+        setPhotoUrls((current) => [...current, ...added].slice(0, 3));
+        toast.success(added.length === 1 ? "Photo attached." : `${added.length} photos attached.`);
+      }
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function onSubmit(formData: FormData) {
     setPending(true);
     try {
-      const photoUrls = [1, 2, 3]
+      const pasted = [1, 2, 3]
         .map((index) => String(formData.get(`photoUrl${index}`) ?? "").trim())
         .filter(Boolean);
+      const urls = [...photoUrls, ...pasted].slice(0, 3);
       const response = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -44,7 +78,7 @@ export function ProductReviews({
           rating: Number(formData.get("rating") ?? 5),
           title: String(formData.get("title") ?? ""),
           body: String(formData.get("body") ?? ""),
-          photoUrls: photoUrls.length ? photoUrls : undefined,
+          photoUrls: urls.length ? urls : undefined,
         }),
       });
       const data = (await response.json()) as { error?: string; message?: string };
@@ -53,6 +87,7 @@ export function ProductReviews({
         return;
       }
       toast.success(data.message ?? "Review submitted for moderation.");
+      setPhotoUrls([]);
       (document.getElementById("review-form") as HTMLFormElement | null)?.reset();
     } catch {
       toast.error("Network error.");
@@ -154,14 +189,48 @@ export function ProductReviews({
           <Textarea id="body" name="body" rows={4} required minLength={10} />
         </div>
         <div className="space-y-2">
-          <Label>Photo URLs (optional, https, max 3)</Label>
+          <Label>Photos (optional, max 3)</Label>
+          <p className="text-xs text-muted-foreground">
+            Upload JPG, JPEG, or PNG ({PRODUCT_IMAGE_FORMAT_HINT}), or paste HTTPS URLs.
+          </p>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-3 py-5 text-center text-sm transition hover:bg-muted/40">
+            <input
+              type="file"
+              accept={PRODUCT_IMAGE_ACCEPT}
+              multiple
+              className="sr-only"
+              disabled={uploading || photoUrls.length >= 3}
+              onChange={(event) => {
+                void uploadPhotos(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <span className="font-medium">{uploading ? "Uploading…" : "Upload photos"}</span>
+          </label>
+          {photoUrls.length > 0 ? (
+            <ul className="flex flex-wrap gap-2">
+              {photoUrls.map((url) => (
+                <li key={url} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
+                  <button
+                    type="button"
+                    className="absolute -right-1 -top-1 rounded-full bg-background px-1 text-xs text-destructive shadow"
+                    onClick={() => setPhotoUrls((current) => current.filter((item) => item !== url))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="grid gap-2">
-            <Input name="photoUrl1" type="url" placeholder="https://…" className="h-10" />
-            <Input name="photoUrl2" type="url" placeholder="https://…" className="h-10" />
-            <Input name="photoUrl3" type="url" placeholder="https://…" className="h-10" />
+            <Input name="photoUrl1" placeholder="https://… or leave blank" className="h-10" />
+            <Input name="photoUrl2" placeholder="https://… optional" className="h-10" />
+            <Input name="photoUrl3" placeholder="https://… optional" className="h-10" />
           </div>
         </div>
-        <Button type="submit" className="h-11 px-6" disabled={pending}>
+        <Button type="submit" className="h-11 px-6" disabled={pending || uploading}>
           {pending ? "Sending…" : "Submit for moderation"}
         </Button>
       </form>
