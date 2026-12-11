@@ -35,6 +35,15 @@ export const productSchema = z.object({
         pricePkr: z.number().int().positive(),
         salePricePkr: z.number().int().positive().optional(),
         stock: z.number().int().min(0),
+        images: z
+          .array(
+            z.object({
+              src: imageSrcSchema,
+              alt: z.string().trim().min(1, "Add alt text for each colour image."),
+            }),
+          )
+          .max(12)
+          .optional(),
       }),
     )
     .min(1, "Add at least one variant."),

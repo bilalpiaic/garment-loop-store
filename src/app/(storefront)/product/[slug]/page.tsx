@@ -7,8 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ProductGallery } from "@/components/product-gallery";
-import { ProductForm } from "@/components/product-form";
+import { ProductPurchase } from "@/components/product-purchase";
 import { ProductGrid } from "@/components/product-card";
 import { ProductReviews } from "@/components/product-reviews";
 import { ProductQa } from "@/components/product-qa";
@@ -126,22 +125,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <span className="truncate normal-case tracking-normal text-foreground">{product.title}</span>
       </nav>
 
-      <div className="grid items-start gap-5 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:gap-10 xl:gap-14">
-        <ProductGallery images={product.images} title={product.title} />
-
-        <div className="md:sticky md:top-28 md:self-start md:pb-8">
-          {product.isNew ? (
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-olive">
-              New arrival
-            </p>
-          ) : null}
-          <h1 className="mt-1 font-serif text-[1.65rem] leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-            {product.title}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2">{product.subtitle}</p>
-          <div className="mt-5 border-t border-border/50 pt-5 sm:mt-6">
-            <ProductForm product={product} />
-          </div>
+      <ProductPurchase product={product}>
           <Accordion className="mt-6 border-t border-border/55 sm:mt-8" defaultValue={["description"]}>
             <AccordionItem value="description">
               <AccordionTrigger>Description</AccordionTrigger>
@@ -178,8 +162,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-        </div>
-      </div>
+      </ProductPurchase>
 
       <ProductReviews
         productId={product.id}

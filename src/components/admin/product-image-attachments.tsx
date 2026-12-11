@@ -16,10 +16,14 @@ export function ProductImageAttachments({
   images,
   onChange,
   productTitle,
+  heading = "Images",
+  hint = "Upload JPG, JPEG, or PNG from your computer (WebP/GIF/AVIF also ok), or paste an HTTPS URL. The first image is the storefront cover.",
 }: {
   images: ProductImage[];
   onChange: (images: ProductImage[]) => void;
   productTitle: string;
+  heading?: string;
+  hint?: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [urlValue, setUrlValue] = useState("");
@@ -84,11 +88,8 @@ export function ProductImageAttachments({
   return (
     <div className="space-y-4">
       <div>
-        <Label>Images</Label>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Upload JPG, JPEG, or PNG from your computer (WebP/GIF/AVIF also ok), or paste an HTTPS URL.
-          The first image is the storefront cover.
-        </p>
+        <Label>{heading}</Label>
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
       </div>
       <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center text-sm transition hover:bg-muted/40">
         <input
