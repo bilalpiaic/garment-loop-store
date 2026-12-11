@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/lib/catalog";
+import { StoreImage } from "@/components/store-image";
 
 export function ProductGallery({ images, title }: { images: ProductImage[]; title: string }) {
   const [active, setActive] = useState(0);
@@ -16,7 +16,7 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
   return (
     <div className="flex flex-col gap-2 lg:flex-row-reverse lg:gap-3">
       <div className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden bg-secondary/40 md:aspect-[4/5] lg:aspect-[3/4]">
-        <Image
+        <StoreImage
           src={current.src}
           alt={current.alt || title}
           fill
@@ -43,7 +43,7 @@ export function ProductGallery({ images, title }: { images: ProductImage[]; titl
               )}
               aria-label={`View image ${index + 1}`}
             >
-              <Image
+              <StoreImage
                 src={image.src}
                 alt={image.alt || `${title} thumbnail ${index + 1}`}
                 fill

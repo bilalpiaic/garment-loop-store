@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { StoreImage } from "@/components/store-image";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import {
@@ -58,7 +58,7 @@ export function SearchDialog({
                     className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-muted"
                   >
                     <span className="relative size-12 overflow-hidden rounded-md bg-muted">
-                      <Image
+                      <StoreImage
                         src={product.images[0]?.src ?? ""}
                         alt={product.images[0]?.alt || product.title}
                         fill

@@ -13,6 +13,7 @@ import type { Discount } from "@/lib/identity";
 import type { Role } from "@/lib/roles";
 import { ORDER_STATUSES, type Order, type PaymentStatus } from "@/lib/order-model";
 import { formatPkr } from "@/lib/admin-nav";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 export function TaxonomyForm({
   kind,
@@ -58,9 +59,9 @@ export function TaxonomyForm({
       <Field label="Slug">
         <Input name="slug" defaultValue={item?.slug} className="h-10" />
       </Field>
-      <Field label="Image URL">
-        <Input name="image" defaultValue={item?.image} className="h-10" required />
-      </Field>
+      <div className="md:col-span-2">
+        <ImageUploadField name="image" label="Image" defaultValue={item?.image ?? ""} required />
+      </div>
       <Field label="Description">
         <Input name="description" defaultValue={item?.description} className="h-10" required />
       </Field>

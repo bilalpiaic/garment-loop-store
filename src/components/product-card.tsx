@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { comparePrice, lowestPrice, uniqueColors, type Product } from "@/lib/catalog";
 import { Price, salePercentOff } from "@/components/price";
@@ -8,6 +7,7 @@ import { ProductQuickView } from "@/components/product-quick-view";
 import { WishlistButton } from "@/components/wishlist-button";
 import { EmptyCommerce } from "@/components/empty-commerce";
 import { ViewItemListTracker } from "@/components/analytics/view-item-list-tracker";
+import { StoreImage } from "@/components/store-image";
 import { productToItem, trackSelectItem } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ export function ProductCard({
       <div className="relative aspect-[3/4] overflow-hidden rounded-none bg-secondary/40">
         <Link href={`/product/${product.slug}`} className="absolute inset-0" onClick={onSelect}>
           {primary ? (
-            <Image
+            <StoreImage
               src={primary.src}
               alt={primary.alt ?? product.title}
               fill
@@ -50,7 +50,7 @@ export function ProductCard({
             />
           ) : null}
           {secondary ? (
-            <Image
+            <StoreImage
               src={secondary.src}
               alt={secondary.alt ?? product.title}
               fill

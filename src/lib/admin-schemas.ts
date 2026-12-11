@@ -1,4 +1,10 @@
 import { z } from "zod";
+import { isProductImageSrc } from "@/lib/product-images";
+
+const imageSrcSchema = z
+  .string()
+  .trim()
+  .refine(isProductImageSrc, "Upload a JPG/PNG image or paste a valid http(s) URL.");
 
 export const productSchema = z.object({
   id: z.string().min(1),
@@ -11,8 +17,13 @@ export const productSchema = z.object({
   category: z.string().min(1),
   collections: z.array(z.string()),
   images: z
-    .array(z.object({ src: z.string().url(), alt: z.string() }))
-    .min(1, "Add at least one image URL."),
+    .array(
+      z.object({
+        src: imageSrcSchema,
+        alt: z.string().trim().min(1, "Add alt text for each image."),
+      }),
+    )
+    .min(1, "Add at least one image."),
   variants: z
     .array(
       z.object({
@@ -36,7 +47,7 @@ export const categorySchema = z.object({
   slug: z.string().min(1),
   name: z.string().trim().min(2),
   description: z.string().trim().min(4),
-  image: z.string().url(),
+  image: imageSrcSchema,
   /** When set, rename this slug and migrate product references. */
   previousSlug: z.string().min(1).optional(),
 });

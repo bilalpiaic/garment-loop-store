@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/product-card";
 import { RecentlyViewedShelf } from "@/components/recently-viewed-shelf";
 import { HeroParallax } from "@/components/hero-parallax";
 import { Reveal } from "@/components/reveal";
+import { StoreImage } from "@/components/store-image";
 import { featuredProducts, productsByCollection } from "@/lib/catalog";
 import {
   brandAlsoKnownAs,
@@ -152,7 +153,7 @@ export default async function HomePage() {
                 className="group relative w-[58vw] max-w-[240px] shrink-0 snap-start overflow-hidden sm:w-[38vw] md:w-auto md:max-w-none"
               >
                 <div className="relative aspect-[3/4]">
-                  <Image
+                  <StoreImage
                     src={category.image}
                     alt={category.name}
                     fill

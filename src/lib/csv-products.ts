@@ -1,4 +1,5 @@
 import type { Product, ProductStatus, ProductVariant } from "@/lib/catalog";
+import { isProductImageSrc } from "@/lib/product-images";
 import { slugify } from "@/lib/slug";
 
 export type CsvImportRow = {
@@ -124,8 +125,12 @@ export function parseProductCsv(text: string, existing: Product[]): CsvParseResu
     if (!["draft", "published", "archived"].includes(statusRaw)) {
       rowErrors.push({ line, field: "status", message: "status must be draft, published, or archived." });
     }
-    if (imageSrc && !/^https?:\/\//i.test(imageSrc)) {
-      rowErrors.push({ line, field: "image_src", message: "image_src must be an http(s) URL." });
+    if (imageSrc && !isProductImageSrc(imageSrc)) {
+      rowErrors.push({
+        line,
+        field: "image_src",
+        message: "image_src must be an http(s) URL or a /uploads/… path.",
+      });
     }
     if (sku && seenSkus.has(sku.toLowerCase())) {
       rowErrors.push({ line, field: "sku", message: `Duplicate SKU "${sku}" in this file.` });
