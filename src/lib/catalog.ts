@@ -718,7 +718,10 @@ export function primaryListingImage(product: Product): ProductImage | undefined 
   return product.images[0];
 }
 
-const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+export const SIZE_ORDER: string[] = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+
+/** Common apparel sizes offered in admin “add sizes” chips. */
+export const COMMON_VARIANT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 
 export function uniqueSizes(product: Product) {
   const sizes = [...new Set(product.variants.map((variant) => variant.size))];
@@ -730,6 +733,22 @@ export function uniqueSizes(product: Product) {
     if (bi === -1) return -1;
     return ai - bi;
   });
+}
+
+/** Parse comma/space/slash-separated sizes; normalize letter sizes to UPPER; drop empties/dupes. */
+export function parseSizeList(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[,/\s|]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const size = /^[a-z0-9x]+$/i.test(trimmed) ? trimmed.toUpperCase() : trimmed;
+    const key = size.toUpperCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(size);
+  }
+  return out;
 }
 
 export function lowestPrice(product: Product) {
