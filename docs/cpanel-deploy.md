@@ -118,6 +118,8 @@ All are optional for a demo-style run; production on your domain should set pers
 
 Create the DB in cPanel → **MySQL® Databases**. Put credentials only in server `.env.production`. Run `npm run db:migrate`. Admin → Settings should report **MySQL / MariaDB**.
 
+`platform_state.version` (optimistic concurrency) is added idempotently by migrate — required after the MySQL state-concurrency hardening.
+
 ### Payments (optional)
 
 | Name | Purpose |
