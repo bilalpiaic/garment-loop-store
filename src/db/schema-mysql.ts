@@ -43,5 +43,7 @@ export const orders = mysqlTable("orders", {
 export const platformState = mysqlTable("platform_state", {
   id: varchar("id", { length: 64 }).primaryKey(),
   data: json("data").notNull(),
+  /** Optimistic concurrency token; bumped on every saveMysqlState write. */
+  version: int("version").notNull().default(0),
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
 });

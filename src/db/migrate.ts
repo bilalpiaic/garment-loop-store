@@ -80,8 +80,10 @@ async function applyPostgresSchema() {
   await sql`CREATE TABLE IF NOT EXISTS platform_state (
     id text PRIMARY KEY,
     data jsonb NOT NULL,
+    version integer NOT NULL DEFAULT 0,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`;
+  await sql`ALTER TABLE platform_state ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at timestamptz`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_pkr integer NOT NULL DEFAULT 0`;
@@ -153,6 +155,7 @@ async function applyMysqlSchema() {
     CREATE TABLE IF NOT EXISTS platform_state (
       id VARCHAR(64) PRIMARY KEY,
       data JSON NOT NULL,
+      version INT NOT NULL DEFAULT 0,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
@@ -171,6 +174,7 @@ async function applyMysqlSchema() {
   for (const ddl of [
     "ALTER TABLE orders ADD COLUMN stripe_payment_intent_id VARCHAR(191) NULL",
     "ALTER TABLE orders ADD COLUMN access_token VARCHAR(128) NULL",
+    "ALTER TABLE platform_state ADD COLUMN version INT NOT NULL DEFAULT 0",
   ]) {
     try {
       await pool.query(ddl);

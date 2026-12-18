@@ -21,6 +21,10 @@ import {
   type PlatformState,
   PLATFORM_VERSION,
 } from "@/lib/platform-state";
+import {
+  MysqlStateConflictError,
+  orderNeedsMysqlUpsert,
+} from "@/lib/mysql-state-save";
 
 /** Blank catalog base for DB loads — demo catalog is gated via ensureSeed. */
 function blankCatalog() {
@@ -407,12 +411,31 @@ async function saveMysqlState(state: PlatformState) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    await connection.query(
-      `INSERT INTO platform_state (id, data, updated_at)
-       VALUES ('default', ?, CURRENT_TIMESTAMP)
-       ON DUPLICATE KEY UPDATE data = VALUES(data), updated_at = CURRENT_TIMESTAMP`,
-      [payload],
+
+    // Row lock + optimistic version: fail closed if another writer raced past withLock.
+    const [versionRows] = await connection.query(
+      `SELECT version FROM platform_state WHERE id = 'default' FOR UPDATE`,
     );
+    const versionRow = (versionRows as Array<{ version?: number | null }>)[0];
+    if (versionRow) {
+      const expected = Number(versionRow.version ?? 0);
+      const [result] = await connection.query(
+        `UPDATE platform_state
+         SET data = ?, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = 'default' AND version = ?`,
+        [payload, expected],
+      );
+      const affected = Number((result as { affectedRows?: number }).affectedRows ?? 0);
+      if (affected !== 1) {
+        throw new MysqlStateConflictError();
+      }
+    } else {
+      await connection.query(
+        `INSERT INTO platform_state (id, data, version, updated_at)
+         VALUES ('default', ?, 1, CURRENT_TIMESTAMP)`,
+        [payload],
+      );
+    }
 
     // SEC-010: do not absolute-overwrite inventory here — sales/restocks/adjust
     // use conditional helpers in mysql-inventory.ts. Only insert missing rows.
@@ -423,7 +446,18 @@ async function saveMysqlState(state: PlatformState) {
       );
     }
 
+    const [existingOrderRows] = await connection.query(
+      `SELECT order_number, updated_at FROM orders`,
+    );
+    const existingUpdated = new Map<string, unknown>();
+    for (const row of existingOrderRows as Array<{ order_number: string; updated_at: unknown }>) {
+      existingUpdated.set(row.order_number, row.updated_at);
+    }
+
     for (const order of state.orders) {
+      if (!orderNeedsMysqlUpsert(order, existingUpdated.get(order.orderNumber) ?? null)) {
+        continue;
+      }
       await connection.query(
         `INSERT INTO orders (
           order_number, created_at, updated_at, customer_id, customer, items,
