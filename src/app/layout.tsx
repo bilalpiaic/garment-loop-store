@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { Montserrat, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/json-ld";
@@ -122,8 +123,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const settings = await getSettings();
+  const [settings, headerStore] = await Promise.all([getSettings(), headers()]);
   const brandName = resolveSiteName(settings);
+  const nonce = headerStore.get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
@@ -131,6 +133,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground antialiased">
+        {nonce ? <meta name="csp-nonce" content={nonce} /> : null}
         <JsonLd data={[organizationJsonLd(brandName), websiteJsonLd(brandName)]} />
         <Providers>{children}</Providers>
       </body>

@@ -2,7 +2,11 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { assertAdminIpAllowed } from "@/lib/admin-ip-allowlist";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "@/lib/identity";
-import { applySecurityHeaders } from "@/lib/security-headers";
+import {
+  applySecurityHeaders,
+  buildContentSecurityPolicy,
+  createCspNonce,
+} from "@/lib/security-headers";
 import { assertTrustedMutationOrigin } from "@/lib/trusted-origin";
 
 const CANONICAL_HOST = "garmentloop.com";
@@ -27,13 +31,24 @@ function isLocalHost(host: string): boolean {
   return bare === "localhost" || bare === "127.0.0.1" || bare === "0.0.0.0";
 }
 
-function withHttpsHeaders(response: NextResponse): NextResponse {
-  applySecurityHeaders(response.headers);
+function withSecureHeaders(response: NextResponse, nonce: string): NextResponse {
+  applySecurityHeaders(response.headers, { nonce });
   return response;
 }
 
-function withPrivateCache(response: NextResponse): NextResponse {
-  applySecurityHeaders(response.headers);
+function nextWithNonce(request: NextRequest, nonce: string): NextResponse {
+  const requestHeaders = new Headers(request.headers);
+  const csp = buildContentSecurityPolicy(nonce);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  return withSecureHeaders(response, nonce);
+}
+
+function withPrivateCache(response: NextResponse, nonce: string): NextResponse {
+  withSecureHeaders(response, nonce);
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
@@ -44,6 +59,8 @@ function withPrivateCache(response: NextResponse): NextResponse {
  * Relies on Apache/cPanel setting X-Forwarded-Proto when reverse-proxying TLS.
  */
 export function proxy(request: NextRequest) {
+  const nonce = createCspNonce();
+
   if (process.env.NODE_ENV === "production") {
     const proto = forwardedProto(request);
     const host = forwardedHost(request);
@@ -56,7 +73,7 @@ export function proxy(request: NextRequest) {
         url.protocol = "https:";
         url.hostname = needsApex ? CANONICAL_HOST : bareHost;
         url.port = "";
-        return NextResponse.redirect(url, 308);
+        return withSecureHeaders(NextResponse.redirect(url, 308), nonce);
       }
     }
   }
@@ -70,6 +87,7 @@ export function proxy(request: NextRequest) {
       if (pathname.startsWith("/api/")) {
         return withPrivateCache(
           NextResponse.json({ error: ipCheck.error }, { status: ipCheck.status }),
+          nonce,
         );
       }
       // Plain 403 — do not redirect to /admin/login (would loop under the same gate).
@@ -78,6 +96,7 @@ export function proxy(request: NextRequest) {
           status: ipCheck.status,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         }),
+        nonce,
       );
     }
   }
@@ -88,6 +107,7 @@ export function proxy(request: NextRequest) {
     if (!originCheck.ok) {
       return withPrivateCache(
         NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
+        nonce,
       );
     }
   }
@@ -97,10 +117,9 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.search = "";
-      return withPrivateCache(NextResponse.redirect(url));
+      return withPrivateCache(NextResponse.redirect(url), nonce);
     }
-    const res = NextResponse.next();
-    return withPrivateCache(res);
+    return withPrivateCache(nextWithNonce(request, nonce), nonce);
   }
 
   if (pathname.startsWith("/account") && pathname !== "/account/login") {
@@ -108,16 +127,16 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/account/login";
       url.searchParams.set("next", pathname);
-      return withPrivateCache(NextResponse.redirect(url));
+      return withPrivateCache(NextResponse.redirect(url), nonce);
     }
-    return withPrivateCache(NextResponse.next());
+    return withPrivateCache(nextWithNonce(request, nonce), nonce);
   }
 
   if (pathname.startsWith("/order/") || pathname.startsWith("/api/")) {
-    return withPrivateCache(NextResponse.next());
+    return withPrivateCache(nextWithNonce(request, nonce), nonce);
   }
 
-  return withHttpsHeaders(NextResponse.next());
+  return nextWithNonce(request, nonce);
 }
 
 export const config = {

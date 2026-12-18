@@ -24,7 +24,7 @@ function getConsentServerSnapshot(): ConsentValue | null {
  * Loads GA4 + Meta Pixel only after shopper consent, and only when IDs are set.
  * Safe no-op when env vars are empty.
  */
-export function AnalyticsBootstrap() {
+export function AnalyticsBootstrap({ nonce }: { nonce?: string }) {
   const consent = useSyncExternalStore(
     subscribeConsent,
     getConsentSnapshot,
@@ -61,7 +61,7 @@ export function AnalyticsBootstrap() {
     <>
       {gaId ? (
         <>
-          <Script id="garmentloop-ga4-init" strategy="afterInteractive">
+          <Script id="garmentloop-ga4-init" strategy="afterInteractive" nonce={nonce}>
             {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){window.dataLayer.push(arguments);}
@@ -73,11 +73,12 @@ export function AnalyticsBootstrap() {
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
             strategy="afterInteractive"
+            nonce={nonce}
           />
         </>
       ) : null}
       {metaId ? (
-        <Script id="garmentloop-meta-pixel" strategy="afterInteractive">
+        <Script id="garmentloop-meta-pixel" strategy="afterInteractive" nonce={nonce}>
           {`
             !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
             n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
