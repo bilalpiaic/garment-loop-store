@@ -20,17 +20,11 @@ import {
 } from "@/lib/seo";
 import "./globals.css";
 
-/** PK fashion stack: Montserrat (MTJ body+display; free match for Khaadi geometric). */
+/** PK fashion stack: one Montserrat load for body + display (aliased as --font-heading in CSS). */
 const sans = Montserrat({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-});
-
-const heading = Montserrat({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 const mono = JetBrains_Mono({
@@ -127,7 +121,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${heading.variable} ${mono.variable} h-full`}
+      className={`${sans.variable} ${mono.variable} h-full`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground antialiased">
