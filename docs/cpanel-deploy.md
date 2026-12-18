@@ -141,8 +141,13 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 | `GOOGLE_CUSTOMER_REDIRECT_URI` | Optional; default `https://garmentloop.com/api/auth/oauth/google/callback` |
 | `ADMIN_ALLOW_PASSWORD_LOGIN` | Emergency only (`1`) — re-enables password desk login when Google is configured (still allowlist + MFA) |
 | `ALLOW_CARD_DEMO` | Opt-in sandbox `card_demo` payments in production |
+| `TRUSTED_PROXY_HOPS` | Reverse proxies in front of Node (default `1` for Apache). Controls X-Forwarded-For client IP resolution for rate limits + `ADMIN_IP_ALLOWLIST` |
+| `TRUST_CF_CONNECTING_IP` | Set `1` only after Cloudflare sits in front — then prefer `CF-Connecting-IP` |
+| `UPLOAD_STORAGE_MAX_BYTES` | Optional cap on `.data/uploads` total size (default ~500 MB) |
 
 **cPanel live:** add `OWNER_EMAIL=you@gmail.com` to `~/garment-loop-runtime/.env.production` (same file the start script sources), then restart the Node process. Do not paste the real address into git or chat.
+
+**Proxy IP note:** With the current Apache `[P]` reverse proxy and no Cloudflare yet, leave `TRUSTED_PROXY_HOPS` unset (defaults to `1`) and leave `TRUST_CF_CONNECTING_IP` unset. After Cloudflare is enabled, set `TRUST_CF_CONNECTING_IP=1` (and/or raise `TRUSTED_PROXY_HOPS` to `2` if you keep relying on X-Forwarded-For).
 
 ### Storefront / analytics / shipping / tax (optional)
 

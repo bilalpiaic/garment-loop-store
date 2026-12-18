@@ -113,6 +113,11 @@ import {
   demoFallbackAllowed,
 } from "@/lib/db-policy";
 import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
+import { hashSessionToken, sessionTokenMatches } from "@/lib/session-token";
+import {
+  isStripeEventProcessed,
+  markStripeEventProcessed,
+} from "@/lib/stripe-webhook";
 import {
   ADMIN_LOGIN_DENIED_MESSAGE,
   isAdminEmailAllowed,
@@ -157,7 +162,7 @@ const ADMIN_IDLE_TOUCH_MS = 60 * 1000;
 const MFA_CHALLENGE_MS = 10 * 60 * 1000;
 
 /** Drop other live admin sessions for this user (single concurrent desk session). */
-function replaceAdminSessions(state: PlatformState, userId: string, sessionId: string) {
+function replaceAdminSessions(state: PlatformState, userId: string, rawSessionToken: string) {
   const now = Date.now();
   state.sessions = state.sessions.filter(
     (item) =>
@@ -169,13 +174,30 @@ function replaceAdminSessions(state: PlatformState, userId: string, sessionId: s
   );
   const createdAt = new Date(now).toISOString();
   state.sessions.push({
-    id: sessionId,
+    id: hashSessionToken(rawSessionToken),
     kind: "admin",
     userId,
     createdAt,
     lastSeenAt: createdAt,
     expiresAt: new Date(now + ADMIN_SESSION_MS).toISOString(),
   });
+}
+
+function findSessionByCookieToken(
+  state: PlatformState,
+  cookieToken: string,
+  kind: "customer" | "admin",
+) {
+  return state.sessions.find(
+    (item) =>
+      item.kind === kind &&
+      sessionTokenMatches(item.id, cookieToken) &&
+      new Date(item.expiresAt).getTime() > Date.now(),
+  );
+}
+
+function removeSessionByCookieToken(state: PlatformState, cookieToken: string) {
+  state.sessions = state.sessions.filter((session) => !sessionTokenMatches(session.id, cookieToken));
 }
 
 export class PlatformError extends Error {
@@ -272,6 +294,10 @@ async function ensureSeed(state: PlatformState) {
   }
   if (!state.orderAccessGrants) {
     state.orderAccessGrants = [];
+    changed = true;
+  }
+  if (!state.processedStripeEvents) {
+    state.processedStripeEvents = {};
     changed = true;
   }
   if (demoCatalogSeedAllowed()) {
@@ -2051,7 +2077,7 @@ export async function verifyCustomerAuth(
     state.customerAuth = state.customerAuth.filter((item) => item.email !== email);
     const sessionId = createToken();
     state.sessions.push({
-      id: sessionId,
+      id: hashSessionToken(sessionId),
       kind: "customer",
       userId: customer!.id,
       createdAt: new Date().toISOString(),
@@ -2327,7 +2353,7 @@ export async function loginCustomerWithGoogle(identity: GoogleUserInfo) {
 
     const sessionId = createToken();
     state.sessions.push({
-      id: sessionId,
+      id: hashSessionToken(sessionId),
       kind: "customer",
       userId: customer.id,
       createdAt: new Date().toISOString(),
@@ -2794,7 +2820,7 @@ export async function logout(kind: "customer" | "admin") {
   const token = jar.get(name)?.value;
   if (token) {
     await mutate((state) => {
-      state.sessions = state.sessions.filter((session) => session.id !== token);
+      removeSessionByCookieToken(state, token);
     });
   }
   jar.delete(name);
@@ -2825,9 +2851,7 @@ export const getCustomerSession = cache(async () => {
   const token = jar.get(CUSTOMER_COOKIE)?.value;
   if (!token) return undefined;
   return readPlatform((state) => {
-    const session = state.sessions.find(
-      (item) => item.id === token && item.kind === "customer" && new Date(item.expiresAt).getTime() > Date.now(),
-    );
+    const session = findSessionByCookieToken(state, token, "customer");
     if (!session) return undefined;
     const customer = state.customers.find((item) => item.id === session.userId);
     if (!customer) return undefined;
@@ -2841,9 +2865,7 @@ export const getAdminSession = cache(async () => {
   const token = jar.get(ADMIN_COOKIE)?.value;
   if (!token) return undefined;
   return readPlatform((state) => {
-    const session = state.sessions.find(
-      (item) => item.id === token && item.kind === "admin" && new Date(item.expiresAt).getTime() > Date.now(),
-    );
+    const session = findSessionByCookieToken(state, token, "admin");
     if (!session) return undefined;
     const user = state.adminUsers.find((item) => item.id === session.userId && item.active);
     if (!user) return undefined;
@@ -2862,9 +2884,11 @@ export async function requireAdmin(permission?: Permission) {
     throw new PlatformError("Session expired due to inactivity. Sign in again.", 401);
   }
   if (Date.now() - lastSeenMs > ADMIN_IDLE_TOUCH_MS) {
-    const sessionId = session.session.id;
+    const storedSessionId = session.session.id;
     await mutate((state) => {
-      const row = state.sessions.find((item) => item.id === sessionId && item.kind === "admin");
+      const row = state.sessions.find(
+        (item) => item.id === storedSessionId && item.kind === "admin",
+      );
       if (row) row.lastSeenAt = new Date().toISOString();
     });
   }
@@ -3099,6 +3123,16 @@ export async function attachStripePaymentIntent(orderNumber: string, paymentInte
     order.stripePaymentIntentId = paymentIntentId;
     order.updatedAt = new Date().toISOString();
     return order;
+  });
+}
+
+export async function wasStripeWebhookEventProcessed(eventId: string) {
+  return readPlatform((state) => isStripeEventProcessed(state.processedStripeEvents, eventId));
+}
+
+export async function markStripeWebhookEventProcessed(eventId: string) {
+  await mutate((state) => {
+    state.processedStripeEvents = markStripeEventProcessed(state.processedStripeEvents, eventId);
   });
 }
 

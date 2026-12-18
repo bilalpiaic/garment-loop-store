@@ -41,9 +41,20 @@ export function ProductReviews({
     const added: string[] = [];
     try {
       for (const file of Array.from(fileList).slice(0, remaining)) {
+        const tokenRes = await fetch("/api/uploads/token", { method: "POST" });
+        const tokenData = (await tokenRes.json()) as { token?: string; error?: string };
+        if (!tokenRes.ok || !tokenData.token) {
+          toast.error(tokenData.error ?? "Could not start photo upload.");
+          break;
+        }
         const form = new FormData();
         form.append("file", file);
-        const response = await fetch("/api/uploads", { method: "POST", body: form });
+        form.append("uploadToken", tokenData.token);
+        const response = await fetch("/api/uploads", {
+          method: "POST",
+          headers: { "X-Upload-Token": tokenData.token },
+          body: form,
+        });
         const data = (await response.json()) as { url?: string; error?: string };
         if (!response.ok || !data.url) {
           toast.error(data.error ?? `Could not upload ${file.name}.`);

@@ -72,6 +72,9 @@ function hydrate(parsed: Partial<PlatformState>): PlatformState {
     questions: parsed.questions ?? [],
     giftCards: Array.isArray(parsed.giftCards) ? parsed.giftCards : base.giftCards,
     orderTaxMeta: parsed.orderTaxMeta ?? {},
+    checkoutIdempotency: parsed.checkoutIdempotency ?? {},
+    orderAccessGrants: parsed.orderAccessGrants ?? [],
+    processedStripeEvents: parsed.processedStripeEvents ?? {},
   };
   syncOrderTaxMeta(state);
   return state;

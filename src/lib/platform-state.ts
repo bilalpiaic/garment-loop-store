@@ -74,6 +74,8 @@ export type PlatformState = {
   checkoutIdempotency: Record<string, CheckoutIdempotencyRecord>;
   /** Short-lived email/share grants that exchange for cookie access (SEC-019). */
   orderAccessGrants: OrderAccessGrant[];
+  /** Stripe webhook event id → ISO processed-at (idempotency). */
+  processedStripeEvents: Record<string, string>;
 };
 
 export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings): PlatformState {
@@ -122,6 +124,7 @@ export function emptyPlatformState(catalog: CatalogData, settings: StoreSettings
     orderTaxMeta: {},
     checkoutIdempotency: {},
     orderAccessGrants: [],
+    processedStripeEvents: {},
   };
 }
 

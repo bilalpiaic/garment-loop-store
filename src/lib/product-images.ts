@@ -84,23 +84,12 @@ export function detectImageKind(buffer: Buffer): { mime: string; ext: string } |
   return null;
 }
 
-export function resolveUploadImage(file: { type: string; name: string }, buffer: Buffer) {
-  const sniffed = detectImageKind(buffer);
-  if (sniffed) {
-    return sniffed;
-  }
-  const type = (file.type || "").toLowerCase();
-  if (PRODUCT_IMAGE_TYPES.has(type)) {
-    const ext = extensionForImageType(type);
-    if (ext) return { mime: type === "image/jpg" ? "image/jpeg" : type, ext };
-  }
-  const fromName = extensionFromFilename(file.name);
-  if (fromName === "jpg") return { mime: "image/jpeg", ext: "jpg" };
-  if (fromName === "png") return { mime: "image/png", ext: "png" };
-  if (fromName === "webp") return { mime: "image/webp", ext: "webp" };
-  if (fromName === "gif") return { mime: "image/gif", ext: "gif" };
-  if (fromName === "avif") return { mime: "image/avif", ext: "avif" };
-  return null;
+/**
+ * Accept uploads only when magic bytes identify a real image.
+ * Never fall back to client MIME type or filename extension.
+ */
+export function resolveUploadImage(_file: { type: string; name: string }, buffer: Buffer) {
+  return detectImageKind(buffer);
 }
 
 export function isProductImageSrc(src: string) {
