@@ -162,6 +162,7 @@ function buildMeta(raw: Partial<StoredMeta> | undefined, _base: PlatformState): 
     orderTaxMeta: raw?.orderTaxMeta ?? {},
     checkoutIdempotency: raw?.checkoutIdempotency ?? {},
     orderAccessGrants: raw?.orderAccessGrants ?? [],
+    processedStripeEvents: raw?.processedStripeEvents ?? {},
   };
 }
 
@@ -288,6 +289,7 @@ async function savePostgresState(state: PlatformState) {
     orderTaxMeta: state.orderTaxMeta ?? {},
     checkoutIdempotency: state.checkoutIdempotency ?? {},
     orderAccessGrants: state.orderAccessGrants ?? [],
+    processedStripeEvents: state.processedStripeEvents ?? {},
   };
   const payload = JSON.stringify(meta);
   await sql`
@@ -399,6 +401,7 @@ async function saveMysqlState(state: PlatformState) {
     orderTaxMeta: state.orderTaxMeta ?? {},
     checkoutIdempotency: state.checkoutIdempotency ?? {},
     orderAccessGrants: state.orderAccessGrants ?? [],
+    processedStripeEvents: state.processedStripeEvents ?? {},
   };
   const payload = JSON.stringify(meta);
   const connection = await pool.getConnection();

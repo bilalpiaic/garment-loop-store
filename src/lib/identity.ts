@@ -89,6 +89,7 @@ export type CustomerAddress = {
 };
 
 export type SessionRecord = {
+  /** SHA-256 hex of the cookie token (legacy rows may still store the raw token). */
   id: string;
   kind: "customer" | "admin";
   userId: string;

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
-import type Stripe from "stripe";
-import { activateCircularSubscription, markOrderPaid } from "@/lib/platform";
+import {
+  activateCircularSubscription,
+  markOrderPaid,
+  markStripeWebhookEventProcessed,
+  wasStripeWebhookEventProcessed,
+} from "@/lib/platform";
 import {
   circularSubscriptionIdFromStripeSession,
   constructStripeWebhookEvent,
@@ -8,15 +12,17 @@ import {
   stripeConfigured,
   stripeWebhookConfigured,
 } from "@/lib/stripe";
+import { stripeWebhookAction } from "@/lib/stripe-webhook";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * Stripe webhook: checkout.session.completed + payment_intent.succeeded.
+ * Stripe webhook: checkout.session.completed / async payment + payment_intent.succeeded.
  * Configure endpoint to this URL and set STRIPE_WEBHOOK_SECRET.
  * When Stripe keys/secret are missing, responds safely without mutating orders.
  * markOrderPaid sends the order confirmation email once when payment flips to paid.
+ * Processed event IDs are stored after successful handling for idempotent delivery.
  */
 export async function POST(request: Request) {
   if (!stripeConfigured() || !stripeWebhookConfigured()) {
@@ -42,39 +48,46 @@ export async function POST(request: Request) {
   }
 
   const event = constructed.event;
+
+  if (await wasStripeWebhookEventProcessed(event.id)) {
+    return NextResponse.json({ received: true, duplicate: true, type: event.type });
+  }
+
   try {
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      if (session.mode === "subscription" || session.metadata?.circularSubscriptionId) {
-        const subscriptionId = circularSubscriptionIdFromStripeSession(session);
-        if (subscriptionId && session.status === "complete") {
-          const stripeSubscriptionId =
-            typeof session.subscription === "string"
-              ? session.subscription
-              : session.subscription?.id;
-          const stripeCustomerId =
-            typeof session.customer === "string" ? session.customer : session.customer?.id;
-          await activateCircularSubscription(subscriptionId, {
-            stripeSessionId: session.id,
-            stripeSubscriptionId,
-            stripeCustomerId,
-          });
-        }
-      } else if (session.payment_status === "paid" || session.status === "complete") {
-        const orderNumber = orderNumberFromStripeObject(session);
-        if (orderNumber) {
-          await markOrderPaid(orderNumber, session.id);
-        }
+    const action = stripeWebhookAction(event, {
+      orderNumberFromStripeObject,
+      circularSubscriptionIdFromStripeSession,
+    });
+
+    switch (action.type) {
+      case "mark_order_paid":
+        await markOrderPaid(action.orderNumber, action.stripeId);
+        break;
+      case "activate_subscription": {
+        const session = action.session;
+        const stripeSubscriptionId =
+          typeof session.subscription === "string"
+            ? session.subscription
+            : session.subscription?.id;
+        const stripeCustomerId =
+          typeof session.customer === "string" ? session.customer : session.customer?.id;
+        await activateCircularSubscription(action.subscriptionId, {
+          stripeSessionId: session.id,
+          stripeSubscriptionId,
+          stripeCustomerId,
+        });
+        break;
+      }
+      case "ignore":
+        break;
+      default: {
+        const _exhaustive: never = action;
+        void _exhaustive;
+        break;
       }
     }
 
-    if (event.type === "payment_intent.succeeded") {
-      const intent = event.data.object as Stripe.PaymentIntent;
-      const orderNumber = orderNumberFromStripeObject(intent);
-      if (orderNumber) {
-        await markOrderPaid(orderNumber, intent.id);
-      }
-    }
+    await markStripeWebhookEventProcessed(event.id);
   } catch (error) {
     console.error("[stripe:webhook]", error);
     return NextResponse.json(
