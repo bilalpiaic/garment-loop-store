@@ -29,7 +29,7 @@ export async function GET(
   }
 
   if (token || grant) {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "order-token-lookup"),
       limit: 60,
       windowMs: 15 * 60 * 1000,

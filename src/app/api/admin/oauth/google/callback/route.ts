@@ -47,7 +47,7 @@ async function loginRedirect(
 }
 
 export async function GET(request: Request) {
-  const limited = rateLimit({
+  const limited = await rateLimit({
     key: clientKeyFromRequest(request, "admin-google-callback"),
     limit: 30,
     windowMs: 15 * 60 * 1000,

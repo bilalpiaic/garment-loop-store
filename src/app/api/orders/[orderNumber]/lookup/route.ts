@@ -41,7 +41,7 @@ export async function POST(
   const emailKey = `order-email-lookup:email:${email.toLowerCase()}`;
 
   for (const key of [ipKey, orderKey, emailKey]) {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key,
       limit: 5,
       windowMs: 15 * 60 * 1000,

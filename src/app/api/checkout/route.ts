@@ -14,7 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const limited = rateLimit({
+  const limited = await rateLimit({
     key: clientKeyFromRequest(request, "checkout"),
     limit: 30,
     windowMs: 60 * 60 * 1000,

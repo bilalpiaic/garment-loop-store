@@ -95,6 +95,13 @@ async function applyPostgresSchema() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_session_id text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id text`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS access_token text`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+      bucket_key text PRIMARY KEY,
+      timestamps_json jsonb NOT NULL,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
   await sql.query(PLACE_ORDER_FN);
 
   for (const { variant } of allVariants()) {
@@ -165,6 +172,16 @@ async function applyMysqlSchema() {
   `);
   await pool.query(`
     INSERT IGNORE INTO order_number_seq (id, next_val) VALUES (1, 1)
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+      bucket_key VARCHAR(191) NOT NULL,
+      timestamps_json JSON NOT NULL,
+      updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+        ON UPDATE CURRENT_TIMESTAMP(3),
+      PRIMARY KEY (bucket_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
   // Additive columns for older MySQL installs (ignore duplicate-column errors).

@@ -23,7 +23,7 @@ export async function POST(
   context: { params: Promise<{ orderNumber: string }> },
 ) {
   const { orderNumber } = await context.params;
-  const limited = rateLimit({
+  const limited = await rateLimit({
     key: clientKeyFromRequest(request, "order-session"),
     limit: 40,
     windowMs: 15 * 60 * 1000,

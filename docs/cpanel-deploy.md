@@ -147,6 +147,8 @@ Create the DB in cPanel → **MySQL® Databases**. Put credentials only in serve
 
 **cPanel live:** add `OWNER_EMAIL=you@gmail.com` to `~/garment-loop-runtime/.env.production` (same file the start script sources), then restart the Node process. Do not paste the real address into git or chat.
 
+**Rate limits (MySQL):** after deploy, run `npm run db:migrate` (or let the app create `rate_limit_buckets` on first limited request). No Redis. The old `.data/rate-limit.json` file store is unused.
+
 **Proxy IP note:** With the current Apache `[P]` reverse proxy and no Cloudflare yet, leave `TRUSTED_PROXY_HOPS` unset (defaults to `1`) and leave `TRUST_CF_CONNECTING_IP` unset. After Cloudflare is enabled, set `TRUST_CF_CONNECTING_IP=1` (and/or raise `TRUSTED_PROXY_HOPS` to `2` if you keep relying on X-Forwarded-For).
 
 ### Storefront / analytics / shipping / tax (optional)

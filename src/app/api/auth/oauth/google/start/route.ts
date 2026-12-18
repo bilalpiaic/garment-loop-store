@@ -16,7 +16,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const limited = rateLimit({
+  const limited = await rateLimit({
     key: clientKeyFromRequest(request, "customer-google-start"),
     limit: 30,
     windowMs: 15 * 60 * 1000,

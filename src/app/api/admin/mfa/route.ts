@@ -46,7 +46,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-manage"),
       limit: 30,
       windowMs: 15 * 60 * 1000,

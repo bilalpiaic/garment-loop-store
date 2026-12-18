@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const early = rejectOversizedContentLength(request);
     if (early) return early;
 
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "public-upload"),
       limit: 8,
       windowMs: 60 * 60 * 1000,

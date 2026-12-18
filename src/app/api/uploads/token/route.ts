@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /** Issue a short-lived signed token for guest review photo uploads. */
 export async function POST(request: Request) {
   try {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "upload-token"),
       limit: 20,
       windowMs: 60 * 60 * 1000,
