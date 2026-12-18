@@ -99,6 +99,13 @@ import {
 } from "@/lib/circular";
 import { stripeConfigured } from "@/lib/stripe";
 import {
+  STOREFRONT_CACHE_TAGS,
+  cachedStorefrontRead,
+  invalidateStorefrontCatalog,
+  invalidateStorefrontContent,
+  invalidateStorefrontSettings,
+} from "@/lib/storefront-cache";
+import {
   emailConfigured,
   emailMode,
   publicEmailError,
@@ -378,19 +385,32 @@ async function ensureSeed(state: PlatformState) {
   return changed;
 }
 
+const listContentPagesCached = cachedStorefrontRead(
+  async () => readPlatform((state) => [...(state.pages ?? [])]),
+  ["storefront-content-pages"],
+  STOREFRONT_CACHE_TAGS.content,
+);
+
+const getContentPageCached = cachedStorefrontRead(
+  async (slug: string) =>
+    readPlatform((state) => (state.pages ?? []).find((page) => page.slug === slug) ?? null),
+  ["storefront-content-page"],
+  STOREFRONT_CACHE_TAGS.content,
+);
+
 export async function listContentPages() {
-  return readPlatform((state) => [...(state.pages ?? [])]);
+  return listContentPagesCached();
 }
 
 export async function getContentPage(slug: string) {
-  return readPlatform((state) => (state.pages ?? []).find((page) => page.slug === slug) ?? null);
+  return getContentPageCached(slug);
 }
 
 export async function saveContentPage(
   page: ContentPage & { previousSlug?: string },
   actorId?: string,
 ) {
-  return mutate((state) => {
+  const saved = await mutate((state) => {
     state.pages = state.pages ?? [];
     const previousSlug = page.previousSlug?.trim();
     const next: ContentPage = {
@@ -430,10 +450,12 @@ export async function saveContentPage(
     });
     return next;
   });
+  invalidateStorefrontContent();
+  return saved;
 }
 
 export async function deleteContentPage(slug: string, actorId?: string) {
-  return mutate((state) => {
+  await mutate((state) => {
     state.pages = state.pages ?? [];
     const before = state.pages.length;
     state.pages = state.pages.filter((item) => item.slug !== slug);
@@ -445,6 +467,7 @@ export async function deleteContentPage(slug: string, actorId?: string) {
       summary: `Deleted content page ${slug}`,
     });
   });
+  invalidateStorefrontContent();
 }
 
 export function persistenceInfo() {
@@ -520,10 +543,18 @@ function shippingFor(
   });
 }
 
+const getPublishedCatalogCached = cachedStorefrontRead(
+  async () => readPlatform((state) => publicCatalog(state)),
+  ["storefront-published-catalog"],
+  STOREFRONT_CACHE_TAGS.catalog,
+);
+
+/** Public catalogue (products/categories/collections + stock). Cross-request cached. */
 export const getPublishedCatalog = cache(async (): Promise<CatalogData> => {
-  return readPlatform((state) => publicCatalog(state));
+  return getPublishedCatalogCached();
 });
 
+/** Admin catalogue — never cross-request cached (includes drafts / full stock). */
 export const getAdminCatalog = cache(async (): Promise<CatalogData> => {
   return readPlatform((state) => mergeStockIntoCatalog(state));
 });
@@ -575,8 +606,15 @@ function mergeSettings(raw: Partial<StoreSettings> | undefined): StoreSettings {
   return { ...settings, chrome };
 }
 
+const getSettingsCached = cachedStorefrontRead(
+  async () => readPlatform((state) => mergeSettings(state.settings)),
+  ["storefront-settings"],
+  STOREFRONT_CACHE_TAGS.settings,
+);
+
+/** Public store settings/chrome. Cross-request cached — not sessions or admin-only fields. */
 export const getSettings = cache(async (): Promise<StoreSettings> => {
-  return readPlatform((state) => mergeSettings(state.settings));
+  return getSettingsCached();
 });
 
 /** Public storefront brand name from chrome / Settings (Navbar & Footer). */
@@ -585,7 +623,7 @@ export const getSiteName = cache(async (): Promise<string> => {
 });
 
 export async function updateSettings(patch: Partial<StoreSettings>, actorId?: string) {
-  return mutate((state) => {
+  const settings = await mutate((state) => {
     const next = { ...state.settings, ...patch };
     if (patch.whatsapp !== undefined) {
       next.whatsapp = normalizeWhatsAppDigits(patch.whatsapp);
@@ -632,6 +670,8 @@ export async function updateSettings(patch: Partial<StoreSettings>, actorId?: st
     });
     return mergeSettings(state.settings);
   });
+  invalidateStorefrontSettings();
+  return settings;
 }
 
 function applyDiscount(discount: Discount | undefined, subtotal: number) {
@@ -1005,6 +1045,8 @@ export async function createOrder(input: {
         console.error("[tax:commit]", error),
       );
     }
+    // Stock was reserved — refresh published catalogue availability.
+    invalidateStorefrontCatalog();
     return { ok: true, order: (await getOrder(order.orderNumber)) ?? order };
   } catch (error) {
     if (error instanceof PlatformError) {
@@ -1237,16 +1279,23 @@ export async function updateOrder(
       }
     }
 
-    return { order, becameShipped: previous !== "shipped" && order.status === "shipped" };
+    return {
+      order,
+      becameShipped: previous !== "shipped" && order.status === "shipped",
+      stockRestored: restoring,
+    };
   });
   if (result.becameShipped) {
     await sendShipmentNotice(result.order).catch((error) => console.error("[email]", error));
+  }
+  if (result.stockRestored) {
+    invalidateStorefrontCatalog();
   }
   return result.order;
 }
 
 export async function saveProduct(input: Product, actorId?: string) {
-  return mutate(async (state) => {
+  const product = await mutate(async (state) => {
     const product: Product = {
       ...input,
       id: input.id || slugify(input.title) || createId("prd"),
@@ -1309,21 +1358,25 @@ export async function saveProduct(input: Product, actorId?: string) {
     });
     return product;
   });
+  invalidateStorefrontCatalog();
+  return product;
 }
 
 export async function deleteProduct(id: string, actorId?: string) {
-  return mutate((state) => {
-    const product = state.catalog.products.find((item) => item.id === id);
-    if (!product) throw new PlatformError("Product not found.", 404);
-    product.status = "archived";
+  const product = await mutate((state) => {
+    const found = state.catalog.products.find((item) => item.id === id);
+    if (!found) throw new PlatformError("Product not found.", 404);
+    found.status = "archived";
     writeAudit(state, auditActor(state, actorId), {
       action: "product.archive",
       entity: "product",
-      entityId: product.id,
-      summary: `Archived product ${product.title}`,
+      entityId: found.id,
+      summary: `Archived product ${found.title}`,
     });
-    return product;
+    return found;
   });
+  invalidateStorefrontCatalog();
+  return product;
 }
 
 /** Owner-only permanent removal from catalog + inventory (not soft archive). */
@@ -1372,11 +1425,12 @@ export async function hardDeleteProduct(input: {
       console.error("[platform] Failed to prune inventory rows after hard delete.", error);
     }
   }
+  invalidateStorefrontCatalog();
   return result;
 }
 
 export async function bulkSetProductStatus(ids: string[], status: Product["status"], actorId?: string) {
-  return mutate((state) => {
+  const result = await mutate((state) => {
     let updated = 0;
     for (const id of ids) {
       const product = state.catalog.products.find((item) => item.id === id);
@@ -1393,10 +1447,12 @@ export async function bulkSetProductStatus(ids: string[], status: Product["statu
     });
     return { updated, status };
   });
+  invalidateStorefrontCatalog();
+  return result;
 }
 
 export async function setCollectionProducts(slug: string, productIds: string[], actorId?: string) {
-  return mutate((state) => {
+  const result = await mutate((state) => {
     const collection = state.catalog.collections.find((item) => item.slug === slug);
     if (!collection) throw new PlatformError("Collection not found.", 404);
     const idSet = new Set(productIds);
@@ -1416,6 +1472,8 @@ export async function setCollectionProducts(slug: string, productIds: string[], 
     });
     return { slug, count };
   });
+  invalidateStorefrontCatalog();
+  return result;
 }
 
 export async function bulkUpdateOrders(orderNumbers: string[], status: OrderStatus) {
@@ -1472,7 +1530,7 @@ export async function saveCategory(
   input: Category & { previousSlug?: string },
   actorId?: string,
 ) {
-  return mutate((state) => {
+  const category = await mutate((state) => {
     const slug = input.slug || slugify(input.name);
     const previousSlug = input.previousSlug?.trim();
     const next: Category = {
@@ -1514,10 +1572,12 @@ export async function saveCategory(
     });
     return next;
   });
+  invalidateStorefrontCatalog();
+  return category;
 }
 
 export async function deleteCategory(slug: string, actorId?: string) {
-  return mutate((state) => {
+  await mutate((state) => {
     const inUse = state.catalog.products.some(
       (product) => product.category === slug && product.status !== "archived",
     );
@@ -1530,13 +1590,14 @@ export async function deleteCategory(slug: string, actorId?: string) {
       summary: `Deleted category ${slug}`,
     });
   });
+  invalidateStorefrontCatalog();
 }
 
 export async function saveCollection(
   input: Collection & { previousSlug?: string },
   actorId?: string,
 ) {
-  return mutate((state) => {
+  const collection = await mutate((state) => {
     const slug = input.slug || slugify(input.name);
     const previousSlug = input.previousSlug?.trim();
     const next: Collection = {
@@ -1580,10 +1641,12 @@ export async function saveCollection(
     });
     return next;
   });
+  invalidateStorefrontCatalog();
+  return collection;
 }
 
 export async function deleteCollection(slug: string, actorId?: string) {
-  return mutate((state) => {
+  await mutate((state) => {
     state.catalog.products = state.catalog.products.map((product) => ({
       ...product,
       collections: product.collections.filter((item) => item !== slug),
@@ -1596,6 +1659,7 @@ export async function deleteCollection(slug: string, actorId?: string) {
       summary: `Deleted collection ${slug}`,
     });
   });
+  invalidateStorefrontCatalog();
 }
 
 export async function adjustInventory(input: {
@@ -1606,7 +1670,7 @@ export async function adjustInventory(input: {
   actorId?: string;
   warehouseId?: string;
 }) {
-  return mutate(async (state) => {
+  const stock = await mutate(async (state) => {
     const match = getVariant(input.variantId, state.catalog.products);
     if (!match) throw new PlatformError("Variant not found.", 404);
     const warehouses = state.settings.warehouses ?? DEFAULT_SETTINGS.warehouses ?? [];
@@ -1657,6 +1721,8 @@ export async function adjustInventory(input: {
     });
     return next;
   });
+  invalidateStorefrontCatalog();
+  return stock;
 }
 
 export async function listInventory() {
@@ -2680,7 +2746,7 @@ export async function previewProductCsv(csvText: string) {
 }
 
 export async function importProductCsv(csvText: string, actorId: string) {
-  return mutate(async (state) => {
+  const result = await mutate(async (state) => {
     const catalog = mergeStockIntoCatalog(state);
     const parsed = parseProductCsv(csvText, catalog.products);
     if (parsed.errors.length) {
@@ -2730,6 +2796,8 @@ export async function importProductCsv(csvText: string, actorId: string) {
       })),
     };
   });
+  invalidateStorefrontCatalog();
+  return result;
 }
 
 export async function exportProductCsv() {
@@ -3700,7 +3768,7 @@ export async function updateReturnRequest(
     refundNote = psp.mode === "stripe" ? `Stripe refund ${psp.refundId}` : psp.reason;
   }
 
-  return mutate(async (state) => {
+  const updated = await mutate(async (state) => {
     const request = (state.returns ?? []).find((item) => item.id === id);
     if (!request) throw new PlatformError("Return not found.", 404);
     const now = new Date().toISOString();
@@ -3749,6 +3817,9 @@ export async function updateReturnRequest(
       if (noteBits.length) {
         request.adminNote = noteBits.join(" — ");
       }
+    } else {
+      const _exhaustive: never = action;
+      throw new PlatformError(`Unsupported return action: ${String(_exhaustive)}`);
     }
     writeAudit(state, auditActor(state, actorId), {
       action: `return.${action}`,
@@ -3759,6 +3830,10 @@ export async function updateReturnRequest(
     });
     return request;
   });
+  if (action === "approve" || action === "restock") {
+    invalidateStorefrontCatalog();
+  }
+  return updated;
 }
 
 /* ─── Circular wardrobe: take-back / repair / subscriptions ─── */
