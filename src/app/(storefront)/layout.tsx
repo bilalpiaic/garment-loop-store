@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CatalogProvider } from "@/components/catalog-provider";
@@ -13,14 +14,16 @@ import { resolveStoreWhatsApp } from "@/lib/whatsapp";
 export const dynamic = "force-dynamic";
 
 export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
-  const [catalog, session, settings] = await Promise.all([
+  const [catalog, session, settings, headerStore] = await Promise.all([
     getPublishedCatalog(),
     getCustomerSession(),
     getSettings(),
+    headers(),
   ]);
   const chrome = settings.chrome;
   const siteName = resolveSiteName(settings);
   const whatsapp = resolveStoreWhatsApp(settings.whatsapp, chrome?.footerWhatsapp);
+  const nonce = headerStore.get("x-nonce") ?? undefined;
   return (
     <CatalogProvider catalog={catalog}>
       <a
@@ -37,7 +40,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
       <WhatsAppFab whatsapp={whatsapp} siteName={siteName} />
       <ConsentBanner />
       <NewsletterInvite />
-      <StorefrontAnalytics />
+      <StorefrontAnalytics nonce={nonce} />
       <WebVitalsReporter />
     </CatalogProvider>
   );

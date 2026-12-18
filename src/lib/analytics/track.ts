@@ -192,6 +192,8 @@ async function ensureStaffGtag(measurementId: string) {
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
     script.dataset.garmentloopGa = measurementId;
+    const nonce = document.querySelector("meta[name='csp-nonce']")?.getAttribute("content");
+    if (nonce) script.nonce = nonce;
     script.onload = () => {
       script.dataset.loaded = "1";
       window.gtag?.("js", new Date());

@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    // CSP is set per-request with a nonce in src/proxy.ts (not here — static CSP
+    // would conflict with nonce-based script-src).
     return [
       {
         source: "/:path*",
