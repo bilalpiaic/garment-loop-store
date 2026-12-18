@@ -61,7 +61,7 @@ export async function handleOtpRequest(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "customer-auth-start"),
       limit: 12,
       windowMs: 60 * 60 * 1000,
@@ -74,7 +74,7 @@ export async function handleOtpRequest(request: Request) {
     }
     // Per-email cap so a leaked order number / inbox guess cannot spam ownership OTPs.
     const emailKey = `customer-auth-start:email:${parsed.data.email.trim().toLowerCase()}`;
-    const emailLimited = rateLimit({
+    const emailLimited = await rateLimit({
       key: emailKey,
       limit: 5,
       windowMs: 60 * 60 * 1000,
@@ -93,7 +93,7 @@ export async function handleOtpVerify(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "customer-auth-verify"),
       limit: 40,
       windowMs: 60 * 60 * 1000,
@@ -128,7 +128,7 @@ export async function handleAdminLogin(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-login"),
       limit: 10,
       windowMs: 15 * 60 * 1000,
@@ -150,7 +150,7 @@ export async function handleAdminMfaVerify(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-verify"),
       limit: 20,
       windowMs: 15 * 60 * 1000,
@@ -172,7 +172,7 @@ export async function handleAdminMfaSetupComplete(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-setup"),
       limit: 20,
       windowMs: 15 * 60 * 1000,
@@ -195,7 +195,7 @@ export async function handleAdminMfaSetupRegenerate(request: Request) {
   try {
     const badOrigin = rejectBadOrigin(request);
     if (badOrigin) return badOrigin;
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-setup-regen"),
       limit: 10,
       windowMs: 15 * 60 * 1000,

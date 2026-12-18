@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Resume MFA verify/setup after Google OAuth redirect (uses gl_admin_mfa cookie). */
 export async function GET(request: Request) {
   try {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "admin-mfa-pending"),
       limit: 40,
       windowMs: 15 * 60 * 1000,

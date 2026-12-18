@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
-import {
-  flushRateLimitStore,
-  rateLimit,
-  rateLimitStorePath,
-  resetRateLimitBuckets,
-} from "./rate-limit";
+import { evaluateRateLimit, rateLimit, resetRateLimitBuckets } from "./rate-limit";
 import { cardDemoAllowed, rejectCardDemoIfDisallowed } from "./card-demo";
 import { demoFallbackAllowed } from "./db-policy";
 import { adminMfaRequiredByPolicy } from "./totp";
@@ -13,9 +8,6 @@ import { emailsMatch, tokensMatch } from "./safe-equal";
 import { publicCustomer } from "./public-identity";
 import { sealSecret, openSecret, totpSealKeyConfigured } from "./secret-box";
 import { dbInventoryActive, mysqlInventoryActive } from "./mysql-inventory";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 function setNodeEnv(value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
@@ -26,15 +18,39 @@ function setNodeEnv(value: string | undefined) {
 describe("rateLimit", () => {
   beforeEach(() => resetRateLimitBuckets());
 
-  it("allows up to the limit then blocks", () => {
+  it("allows up to the limit then blocks (async memory backend)", async () => {
     const key = "test:ip";
     for (let i = 0; i < 3; i += 1) {
-      const result = rateLimit({ key, limit: 3, windowMs: 60_000, now: 1_000 + i });
+      const result = await rateLimit({ key, limit: 3, windowMs: 60_000, now: 1_000 + i });
       assert.equal(result.ok, true);
     }
-    const blocked = rateLimit({ key, limit: 3, windowMs: 60_000, now: 1_010 });
+    const blocked = await rateLimit({ key, limit: 3, windowMs: 60_000, now: 1_010 });
     assert.equal(blocked.ok, false);
     if (!blocked.ok) assert.ok(blocked.retryAfterSec >= 1);
+  });
+
+  it("evaluateRateLimit is pure and sliding-window correct", () => {
+    const first = evaluateRateLimit({
+      timestamps: [],
+      limit: 2,
+      windowMs: 1_000,
+      now: 100,
+    });
+    assert.equal(first.ok, true);
+    const second = evaluateRateLimit({
+      timestamps: first.timestamps,
+      limit: 2,
+      windowMs: 1_000,
+      now: 150,
+    });
+    assert.equal(second.ok, true);
+    const third = evaluateRateLimit({
+      timestamps: second.timestamps,
+      limit: 2,
+      windowMs: 1_000,
+      now: 200,
+    });
+    assert.equal(third.ok, false);
   });
 });
 
@@ -148,28 +164,5 @@ describe("db inventory helpers", () => {
   it("reports inactive when no durable DB is configured", () => {
     assert.equal(mysqlInventoryActive(), false);
     assert.equal(dbInventoryActive(), false);
-  });
-});
-
-describe("SEC-018 durable rate-limit store", () => {
-  it("persists buckets across simulated process restart", () => {
-    const dir = mkdtempSync(join(tmpdir(), "gl-rl-"));
-    const prev = process.env.RATE_LIMIT_STORE_PATH;
-    process.env.RATE_LIMIT_STORE_PATH = join(dir, "rate-limit.json");
-    resetRateLimitBuckets({ persist: true, reload: true });
-
-    const key = "durable:ip";
-    assert.equal(rateLimit({ key, limit: 1, windowMs: 60_000, now: 1_000 }).ok, true);
-    flushRateLimitStore();
-    assert.equal(existsSync(rateLimitStorePath()), true);
-
-    // Simulate restart: empty memory, force disk reload.
-    resetRateLimitBuckets({ reload: true });
-    const blockedAfterReload = rateLimit({ key, limit: 1, windowMs: 60_000, now: 1_010 });
-    assert.equal(blockedAfterReload.ok, false);
-
-    if (prev === undefined) delete process.env.RATE_LIMIT_STORE_PATH;
-    else process.env.RATE_LIMIT_STORE_PATH = prev;
-    rmSync(dir, { recursive: true, force: true });
   });
 });

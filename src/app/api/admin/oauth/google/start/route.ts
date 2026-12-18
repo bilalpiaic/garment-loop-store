@@ -13,7 +13,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const limited = rateLimit({
+  const limited = await rateLimit({
     key: clientKeyFromRequest(request, "admin-google-start"),
     limit: 20,
     windowMs: 15 * 60 * 1000,

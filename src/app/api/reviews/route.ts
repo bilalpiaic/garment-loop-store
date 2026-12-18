@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const limited = rateLimit({
+    const limited = await rateLimit({
       key: clientKeyFromRequest(request, "review-submit"),
       limit: 10,
       windowMs: 60 * 60 * 1000,
