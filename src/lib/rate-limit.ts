@@ -11,6 +11,7 @@
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { clientIpFromRequest } from "@/lib/client-ip";
 
 type Bucket = { timestamps: number[] };
 
@@ -130,14 +131,9 @@ export function rateLimit(params: {
   return { ok: true, remaining: Math.max(0, params.limit - timestamps.length) };
 }
 
-/** Best-effort client key from request headers (proxy-aware). */
+/** Best-effort client key from request headers (proxy-aware; see client-ip.ts). */
 export function clientKeyFromRequest(request: Request, prefix: string) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
-  const ip =
-    (forwarded ? forwarded.split(",")[0]?.trim() : "") ||
-    realIp?.trim() ||
-    "unknown";
+  const ip = clientIpFromRequest(request) || "unknown";
   return `${prefix}:${ip}`;
 }
 
