@@ -9,7 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-heading: var(--font-heading);
+  /* Same Montserrat face as body — avoid a second next/font load */
+  --font-heading: var(--font-sans);
   /* Headings use Montserrat (PK fashion geometric) — font-serif alias kept for existing classes */
   --font-serif: var(--font-heading);
   --color-sidebar-ring: var(--sidebar-ring);
