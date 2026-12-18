@@ -12,6 +12,7 @@ function baseOrder(overrides: Partial<Order> = {}): Order {
       email: "buyer@example.com",
       phone: "03001234567",
       address: "1 Test St",
+      area: "Gulberg",
       city: "Lahore",
       country: "PK",
     },

@@ -14,6 +14,12 @@ import {
 } from "./google-oauth";
 import { adminRoleRequiresMfa } from "./totp";
 
+function setNodeEnv(value: string | undefined) {
+  const env = process.env as Record<string, string | undefined>;
+  if (value === undefined) delete env.NODE_ENV;
+  else env.NODE_ENV = value;
+}
+
 describe("google oauth helpers", () => {
   it("uses the OpenID Connect v1 userinfo endpoint", () => {
     assert.equal(GOOGLE_USERINFO_URL, "https://openidconnect.googleapis.com/v1/userinfo");
@@ -79,12 +85,12 @@ describe("google oauth helpers", () => {
     delete process.env.GOOGLE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_SECRET;
     delete process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
-    process.env.NODE_ENV = "production";
+    setNodeEnv("production");
     assert.equal(adminGoogleOAuthConfigured(), false);
     assert.equal(customerGoogleOAuthConfigured(), false);
     assert.equal(adminGoogleSignInEnforced(), true);
 
-    process.env.NODE_ENV = "development";
+    setNodeEnv("development");
     assert.equal(adminGoogleSignInEnforced(), false);
 
     process.env.GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
@@ -102,8 +108,7 @@ describe("google oauth helpers", () => {
     else process.env.GOOGLE_CLIENT_SECRET = prevSecret;
     if (prevAllow === undefined) delete process.env.ADMIN_ALLOW_PASSWORD_LOGIN;
     else process.env.ADMIN_ALLOW_PASSWORD_LOGIN = prevAllow;
-    if (prevEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prevEnv;
+    setNodeEnv(prevEnv);
   });
 });
 
@@ -119,7 +124,6 @@ describe("adminRoleRequiresMfa", () => {
     assert.equal(adminRoleRequiresMfa("staff"), false);
     if (flag === undefined) delete process.env.ADMIN_MFA_REQUIRED;
     else process.env.ADMIN_MFA_REQUIRED = flag;
-    if (prev === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prev;
+    setNodeEnv(prev);
   });
 });

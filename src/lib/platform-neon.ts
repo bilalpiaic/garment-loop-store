@@ -133,7 +133,7 @@ const EMPTY_CATALOG = {
   collections: [] as PlatformState["catalog"]["collections"],
 };
 
-function buildMeta(raw: Partial<StoredMeta> | undefined, _base: PlatformState): StoredMeta {
+function buildMeta(raw: Partial<StoredMeta> | undefined): StoredMeta {
   return {
     version: PLATFORM_VERSION,
     // Never fall back to a seeded catalog — missing/partial meta stays empty so live wipes stick.
@@ -177,7 +177,7 @@ async function loadPostgresState(): Promise<PlatformState> {
 
   const metaRows = await sql`SELECT data FROM platform_state WHERE id = 'default' LIMIT 1`;
   const raw = (metaRows[0] as { data?: StoredMeta } | undefined)?.data;
-  const meta = buildMeta(raw, base);
+  const meta = buildMeta(raw);
 
   const orderRows = await (db as import("@/db/client").PgDatabase)
     .select()
@@ -220,7 +220,7 @@ async function loadMysqlState(): Promise<PlatformState> {
   );
   const metaRow = (metaRows as Array<{ data: unknown }>)[0];
   const raw = parseJson<Partial<StoredMeta> | undefined>(metaRow?.data, undefined);
-  const meta = buildMeta(raw, base);
+  const meta = buildMeta(raw);
 
   const orderRows = await (db as import("@/db/client").MysqlDatabase)
     .select()

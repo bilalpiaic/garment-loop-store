@@ -35,6 +35,8 @@ const sampleOrder = {
       quantity: 1,
       unitPricePkr: 4500,
       totalPkr: 4500,
+      slug: "atelier-jacket",
+      image: "/uploads/atelier.jpg",
     },
   ],
   customer: {
@@ -48,7 +50,7 @@ const sampleOrder = {
     postalCode: "54000",
     notes: "",
   },
-} as Order;
+} as unknown as Order;
 
 describe("whatsapp helpers", () => {
   it("normalizes digits and rejects placeholder", () => {

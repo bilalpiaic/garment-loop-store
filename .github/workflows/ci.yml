@@ -25,6 +25,18 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Audit (high+)
+        run: npm run audit:high
+
+      - name: Typecheck app
+        run: npm run typecheck
+
+      - name: Typecheck tests
+        run: npm run typecheck:tests
+
       - name: Test
         run: npm test
 
