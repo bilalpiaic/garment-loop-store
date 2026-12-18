@@ -11,6 +11,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { appendAudit, type AuditEntry } from "@/lib/audit";
+import { escapeCsvCell } from "@/lib/csv-escape";
 import { buildProductsFromCsv, parseProductCsv, productsToCsv } from "@/lib/csv-products";
 import { hashPassword, sha256, verifyPassword } from "@/lib/password";
 import { createId, createOtpCode, createToken } from "@/lib/ids";
@@ -2751,10 +2752,7 @@ export async function exportOrdersAnalyticsCsv() {
       "totalPkr",
       "currency",
     ];
-    const escape = (value: string) => {
-      if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-      return value;
-    };
+    const escape = escapeCsvCell;
     const rows = [...state.orders]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((order) =>
