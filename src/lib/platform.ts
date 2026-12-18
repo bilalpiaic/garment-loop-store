@@ -113,7 +113,7 @@ import {
   DatabaseUnavailableError,
   demoFallbackAllowed,
 } from "@/lib/db-policy";
-import { emailsMatch, tokensMatch } from "@/lib/safe-equal";
+import { tokensMatch } from "@/lib/safe-equal";
 import { hashSessionToken, sessionTokenMatches } from "@/lib/session-token";
 import {
   isStripeEventProcessed,

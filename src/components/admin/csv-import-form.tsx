@@ -100,6 +100,8 @@ export function CsvImportForm() {
           type="button"
           variant="outline"
           nativeButton={false}
+          // API CSV download — not a Next.js page route.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- binary download endpoint
           render={<a href="/api/admin/products/export" />}
         >
           Export current CSV
