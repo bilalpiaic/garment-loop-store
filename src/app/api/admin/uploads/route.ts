@@ -13,8 +13,25 @@ import { writeUploadFile } from "@/lib/upload-storage";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/** Multipart overhead cushion on Content-Length early reject. */
+const CONTENT_LENGTH_SLACK = 64 * 1024;
+
+function rejectOversizedContentLength(request: Request) {
+  const raw = request.headers.get("content-length");
+  if (!raw) return null;
+  const length = Number.parseInt(raw, 10);
+  if (!Number.isFinite(length) || length < 0) return null;
+  if (length > MAX_PRODUCT_IMAGE_BYTES + CONTENT_LENGTH_SLACK) {
+    return NextResponse.json({ error: "Images must be 4.5 MB or smaller." }, { status: 413 });
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   try {
+    const early = rejectOversizedContentLength(request);
+    if (early) return early;
+
     const session = await requireAdmin();
     const role = session.user.role;
     if (

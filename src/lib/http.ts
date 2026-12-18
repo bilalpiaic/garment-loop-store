@@ -9,6 +9,16 @@ export function errorResponse(error: unknown) {
   if (error instanceof DatabaseUnavailableError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
+  if (
+    error instanceof Error &&
+    "status" in error &&
+    typeof (error as Error & { status?: unknown }).status === "number"
+  ) {
+    const status = (error as Error & { status: number }).status;
+    if (status >= 400 && status < 600) {
+      return NextResponse.json({ error: error.message }, { status });
+    }
+  }
   console.error(error);
   return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
 }

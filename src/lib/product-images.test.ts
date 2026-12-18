@@ -34,17 +34,15 @@ describe("product-images", () => {
     assert.deepEqual(detectImageKind(png), { mime: "image/png", ext: "png" });
   });
 
-  it("resolves image/jpg client MIME via sniff or type map", () => {
+  it("resolves only via magic bytes — never client MIME or extension fallback", () => {
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xdb]);
     assert.deepEqual(resolveUploadImage({ type: "image/jpg", name: "a.jpg" }, jpeg), {
       mime: "image/jpeg",
       ext: "jpg",
     });
     const fake = Buffer.from([0x00, 0x01, 0x02, 0x03]);
-    assert.deepEqual(resolveUploadImage({ type: "image/jpg", name: "a.jpg" }, fake), {
-      mime: "image/jpeg",
-      ext: "jpg",
-    });
+    assert.equal(resolveUploadImage({ type: "image/jpg", name: "a.jpg" }, fake), null);
+    assert.equal(resolveUploadImage({ type: "image/png", name: "evil.png" }, fake), null);
   });
 
   it("accepts local upload paths and https URLs", () => {
