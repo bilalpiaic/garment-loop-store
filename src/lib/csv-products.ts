@@ -1,4 +1,5 @@
 import type { Product, ProductStatus, ProductVariant } from "@/lib/catalog";
+import { escapeCsvCell } from "@/lib/csv-escape";
 import { isProductImageSrc } from "@/lib/product-images";
 import { slugify } from "@/lib/slug";
 
@@ -385,10 +386,7 @@ function parseBool(value: string) {
 }
 
 function escapeCsv(value: string) {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
+  return escapeCsvCell(value);
 }
 
 function splitCsvLine(line: string) {

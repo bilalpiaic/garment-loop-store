@@ -4,6 +4,7 @@ import { SECURITY_HEADERS } from "./src/lib/security-headers";
 const nextConfig: NextConfig = {
   // Smaller cPanel deploy under tight disk quota (copy .next/static + public beside it).
   output: "standalone",
+  poweredByHeader: false,
   images: {
     localPatterns: [{ pathname: "/uploads/**" }],
     remotePatterns: [
